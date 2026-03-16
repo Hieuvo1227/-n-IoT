@@ -1,0 +1,7 @@
+{
+  "name": "sams-shared",
+  "version": "1.0.0",
+  "description": "Thư viện chia sẻ DTO, events và types giữa backend và frontend của SAMS.",
+  "main": "index.ts"
+}
+

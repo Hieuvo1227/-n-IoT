@@ -1,0 +1,12 @@
+{
+  "name": "sams-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo quản lý backend, frontend và shared code cho hệ thống SAMS.",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "shared"
+  ]
+}
+
