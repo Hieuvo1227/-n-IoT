@@ -240,7 +240,7 @@ export default function DashboardPage() {
             
             {/* Center Label for Donut */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-8">
-              <span className="text-3xl font-black text-gray-900">1,000</span>
+              <span className="text-3xl font-bold font-sans text-gray-900">1,000</span>
               <span className="text-xs text-gray-500 font-medium">Total Events</span>
             </div>
           </div>

@@ -7,10 +7,12 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 @WebSocketGateway({
   cors: {
-    origin: '*', // Trong thực tế nên giới hạn lại 'http://localhost:3000'
+    origin: process.env.FRONTEND_URL || '*',
+    credentials: true,
   },
 })
 export class AlertWebsocketGateway
@@ -19,18 +21,33 @@ export class AlertWebsocketGateway
   @WebSocketServer()
   server: Server;
 
+  constructor(private readonly configService: ConfigService) {}
+
   private readonly logger = new Logger(AlertWebsocketGateway.name);
 
   afterInit() {
-    this.logger.log('AlertWebsocketGateway initialized');
+    this.logger.log(`AlertWebsocketGateway initialized with CORS origin: ${this.configService.get('FRONTEND_URL')}`);
   }
 
   handleConnection(client: Socket) {
     this.logger.log(`Client connected to AlertWebsocketGateway: ${client.id}`);
+    
+    // Check if user is authenticated via handshake query/auth
+    const userId = client.handshake.auth.userId || client.handshake.query.userId;
+    if (userId) {
+      client.join(`user_${userId}`);
+      this.logger.log(`Client ${client.id} joined room user_${userId}`);
+    }
   }
 
   handleDisconnect(client: Socket) {
     this.logger.log(`Client disconnected from AlertWebsocketGateway: ${client.id}`);
+  }
+
+  // Cài đặt phòng theo userId
+  joinUserRoom(client: Socket, userId: string) {
+    client.join(`user_${userId}`);
+    this.logger.log(`Manual join: Client ${client.id} -> user_${userId}`);
   }
 
   // Hàm để phát sự kiện truy cập thời gian thực

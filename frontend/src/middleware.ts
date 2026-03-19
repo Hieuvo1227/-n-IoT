@@ -6,12 +6,17 @@ export function middleware(request: NextRequest) {
   const token = request.cookies.get('token')?.value;
   const { pathname } = request.nextUrl;
 
-  // 1. Các đường dẫn không cần token
-  if (pathname.startsWith('/_next') || pathname === '/favicon.ico' || pathname.startsWith('/api')) {
+  // 1. Skip paths not needing authentication
+  if (
+    pathname.startsWith('/_next') || 
+    pathname === '/favicon.ico' || 
+    pathname.startsWith('/api') ||
+    pathname === '/403'
+  ) {
     return NextResponse.next();
   }
 
-  // 2. Nếu không có token và không phải login page
+  // 2. Handle unauthorized users
   if (!token) {
     if (pathname === '/login') {
       return NextResponse.next();
@@ -19,36 +24,52 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  // 3. Nếu có token
+  // 3. RBAC Logic
   try {
     const decoded: any = decodeJwt(token);
     const role = decoded.role;
 
-    // Nếu đã đăng nhập mà cố vào login -> redirect về dashboard
-    if (pathname === '/login') {
-      if (role === 'ADMIN') return NextResponse.redirect(new URL('/admin/dashboard', request.url));
-      if (role === 'SECURITY') return NextResponse.redirect(new URL('/security/live-monitor', request.url));
-      return NextResponse.redirect(new URL('/', request.url));
+    // Prevent recursive login loop
+    if (pathname === '/login' || pathname === '/') {
+      const dashboardMap: Record<string, string> = {
+        'SUPER_ADMIN': '/sysadmin/dashboard',
+        'HR': '/hr/dashboard',
+        'SECURITY': '/security/live-monitor',
+        'USER': '/user/dashboard'
+      };
+      
+      const targetPath = dashboardMap[role];
+      if (targetPath) {
+        return NextResponse.redirect(new URL(targetPath, request.url));
+      }
+      
+      // If role is unknown, treat as unauthorized and clear session
+      const response = NextResponse.redirect(new URL('/login', request.url));
+      response.cookies.delete('token');
+      return response;
     }
 
-    // Redirect root URL
-    if (pathname === '/') {
-      if (role === 'ADMIN') return NextResponse.redirect(new URL('/admin/dashboard', request.url));
-      if (role === 'SECURITY') return NextResponse.redirect(new URL('/security/live-monitor', request.url));
+    // Role-based Path Enforcement
+    if (pathname.startsWith('/sysadmin') && role !== 'SUPER_ADMIN') {
+      return NextResponse.redirect(new URL('/403', request.url));
+    }
+    
+    // SuperAdmin can access HR and Security but not vice versa
+    if (pathname.startsWith('/hr') && role !== 'HR' && role !== 'SUPER_ADMIN') {
+      return NextResponse.redirect(new URL('/403', request.url));
     }
 
-    // RBAC: Chặn ADMIN path
-    if (pathname.startsWith('/admin') && role !== 'ADMIN') {
-      return NextResponse.redirect(new URL('/unauthorized', request.url));
+    if (pathname.startsWith('/security') && role !== 'SECURITY' && role !== 'SUPER_ADMIN') {
+      return NextResponse.redirect(new URL('/403', request.url));
     }
 
-    // RBAC: Chặn SECURITY path
-    if (pathname.startsWith('/security') && role !== 'SECURITY' && role !== 'ADMIN') {
-      return NextResponse.redirect(new URL('/unauthorized', request.url));
+    const allRoles = ['SUPER_ADMIN', 'HR', 'SECURITY', 'USER'];
+    if (pathname.startsWith('/user') && !allRoles.includes(role)) {
+      return NextResponse.redirect(new URL('/403', request.url));
     }
 
   } catch (error) {
-    // Token không hợp lệ
+    // Malformed token
     const response = NextResponse.redirect(new URL('/login', request.url));
     response.cookies.delete('token');
     return response;
@@ -58,5 +79,13 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/login', '/admin/:path*', '/security/:path*', '/dashboard/:path*', '/live-monitor/:path*'],
+  matcher: [
+    '/', 
+    '/login', 
+    '/sysadmin/:path*', 
+    '/hr/:path*', 
+    '/security/:path*', 
+    '/user/:path*',
+    '/403'
+  ],
 };

@@ -35,7 +35,7 @@ export default function Header() {
         <div className="flex items-center">
           <div className="flex flex-col items-end mr-3">
             <span className="text-sm font-semibold text-gray-900">{user?.full_name || 'Khách'}</span>
-            <span className="text-xs text-gray-500 uppercase tracking-tighter">{user?.role || 'Guest'}</span>
+            <span className="text-xs text-gray-500 uppercase tracking-tight">{user?.role || 'Guest'}</span>
           </div>
           
           <div className="group relative">

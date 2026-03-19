@@ -1,11 +1,13 @@
-import { Users, MonitorSmartphone, LayoutDashboard, FileText } from 'lucide-react';
+"use client";
+import { Users, MonitorSmartphone, LayoutDashboard, FileText, ShieldCheck } from 'lucide-react';
 import BaseSidebar from './shared/BaseSidebar';
 
 const adminNavItems = [
   { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
-  { name: 'Quản lý User', href: '/admin/users', icon: Users },
-  { name: 'Cấu hình Cửa', href: '/admin/devices', icon: MonitorSmartphone },
-  { name: 'Báo cáo Hệ thống', href: '/admin/reports', icon: FileText },
+  { name: 'Nhân sự', href: '/admin/users', icon: Users },
+  { name: 'Thiết bị & Khu vực', href: '/admin/devices', icon: MonitorSmartphone },
+  { name: 'Quy tắc Truy cập', href: '/admin/access-rules', icon: ShieldCheck },
+  { name: 'Báo cáo', href: '/admin/reports', icon: FileText },
 ];
 
 export default function AdminSidebar() {

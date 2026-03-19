@@ -5,29 +5,35 @@ import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  const configService = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
+
+  const mqttUrl = configService.get<string>('MQTT_BROKER_URL');
+  const frontendUrl = configService.get<string>('FRONTEND_URL');
 
   // Cấu hình Microservice MQTT
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.MQTT,
     options: {
-      url: 'mqtt://broker.emqx.io', // Broker công cộng để test nội bộ
+      url: mqttUrl,
     },
   });
 
-  // Cho phép frontend (localhost:3000) gọi API cross-origin
+  // Cho phép frontend gọi API cross-origin
   app.enableCors({
-    origin: 'http://localhost:3000',
+    origin: frontendUrl,
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    credentials: true,
   });
 
-  // Thêm global prefix 'api' → tất cả routes sẽ là /api/users, /api/devices...
+  // Thêm global prefix 'api'
   app.setGlobalPrefix('api');
 
-  // Thiết lập Swagger để sinh giao diện tài liệu API dựa trên các DTO.
+  // Thiết lập Swagger
   const config = new DocumentBuilder()
     .setTitle('SAMS API')
     .setDescription('Tài liệu REST API cho hệ thống kiểm soát ra vào SAMS.')
@@ -38,11 +44,11 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);
 
-  // Khởi động các Microservices (MQTT)
+  // Khởi động các Microservices
   await app.startAllMicroservices();
-  logger.log('MQTT Microservice connected to broker.emqx.io');
+  logger.log(`MQTT Microservice connected to ${mqttUrl}`);
 
-  await app.listen(process.env.PORT || 3001);
+  await app.listen(configService.get('PORT') || 3001);
   logger.log(`HTTP Application is running on: ${await app.getUrl()}`);
 }
 

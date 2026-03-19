@@ -64,6 +64,18 @@ void MqttClient::setCallback(void (*callback)(char*, uint8_t*, unsigned int)) {
                     DoorController::openDoor();
                 } else if (strcmp(command, "DENY") == 0) {
                     DoorController::denyAccess();
+                } else if (strcmp(command, "LOCKDOWN_ENABLE") == 0) {
+                    isLockdownActive = true;
+                    Serial.println("!!! SYSTEM LOCKDOWN ENABLED !!!");
+                    // External indicators
+                    digitalWrite(LED_RED_PIN, HIGH);
+                    digitalWrite(LED_GREEN_PIN, LOW);
+                    tone(BUZZER_PIN, 1000); // Continuous tone
+                } else if (strcmp(command, "LOCKDOWN_DISABLE") == 0) {
+                    isLockdownActive = false;
+                    Serial.println("System Restored to Normal Operations.");
+                    digitalWrite(LED_RED_PIN, LOW);
+                    noTone(BUZZER_PIN);
                 }
             }
         });
@@ -77,9 +89,15 @@ void MqttClient::reconnect() {
 
     if (_client.connect(clientId.c_str())) {
         Serial.println("connected");
+        // Subscribing to specific device topic
         _client.subscribe(_subTopic);
+        // Subscribing to global system broadcast topic
+        _client.subscribe(TOPIC_SYSTEM_BROADCAST);
+        
         Serial.print("Subscribed to: ");
         Serial.println(_subTopic);
+        Serial.print("Subscribed to: ");
+        Serial.println(TOPIC_SYSTEM_BROADCAST);
     } else {
         Serial.print("failed, rc=");
         Serial.print(_client.state());

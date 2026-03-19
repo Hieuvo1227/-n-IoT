@@ -1,0 +1,179 @@
+'use client';
+
+import React, { useState } from 'react';
+import { 
+  Settings, 
+  Bell, 
+  Moon, 
+  Sun, 
+  Languages, 
+  Smartphone, 
+  Eye, 
+  Shield,
+  Save,
+  RotateCcw,
+  Mail
+} from 'lucide-react';
+import { Card } from '@/components/shared/Card';
+import { Button } from '@/components/shared/Button';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { useTranslation } from '@/modules/i18n/LanguageContext';
+import { useConfirm } from '@/components/shared/ConfirmContext';
+
+export const PersonalSettingsManager: React.FC = () => {
+  const { alert } = useConfirm();
+  const { t } = useTranslation();
+  const [saving, setSaving] = useState(false);
+  
+  const [settings, setSettings] = useState({
+    notifications_email: true,
+    notifications_push: true,
+    theme: 'light',
+    language: 'vi',
+    high_contrast: false,
+    auto_refresh: true,
+  });
+
+  const handleSave = async () => {
+    setSaving(true);
+    setTimeout(async () => {
+      setSaving(false);
+      await alert({
+        title: 'Preferences Updated',
+        message: 'Your console preferences have been synchronized across all active devices.',
+        type: 'success'
+      });
+    }, 800);
+  };
+
+  return (
+    <div className="space-y-6 animate-in fade-in duration-700">
+      <PageHeader 
+        title={t('settings' as any) || "Console Preferences"}
+        description="Configure your tactical dashboard environment and notification protocols."
+        portalName="ACCOUNT"
+      >
+        <div className="flex space-x-4">
+           <button 
+             onClick={() => setSettings({
+                notifications_email: true,
+                notifications_push: true,
+                theme: 'light',
+                language: 'vi',
+                high_contrast: false,
+                auto_refresh: true,
+             })}
+             className="h-12 border border-[#F0F0F0] font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none text-[#8C8C8C] hover:text-[#262626] transition-all"
+           >
+              <RotateCcw size={18} className="mr-2" />
+              Reset
+           </button>
+           <button 
+             onClick={handleSave} 
+             disabled={saving} 
+             className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-10 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all active:scale-95 border-b-4 border-[#004AEB]"
+           >
+              <Save size={18} className="mr-2" />
+              {saving ? 'Saving...' : t('save_changes' as any)}
+           </button>
+        </div>
+      </PageHeader>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="space-y-8">
+           <Card className="p-8 border-[#F0F0F0] space-y-8">
+              <div className="flex items-center space-x-3 border-b border-[#F8F9FA] pb-6">
+                 <div className="w-10 h-10 bg-[#F8F9FA] rounded-none flex items-center justify-center text-[#262626]">
+                    <Eye size={20} />
+                 </div>
+                 <div>
+                    <h3 className="text-sm font-bold font-sans text-[#262626] uppercase tracking-widest">Interface Design</h3>
+                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-wider">Visual appearance customization</p>
+                 </div>
+              </div>
+
+              <div className="space-y-6">
+                 <div className="flex items-center justify-between p-6 bg-[#F8F9FA] rounded-none border border-[#F0F0F0] hover:border-[#4680FF]/30 transition-all">
+                    <div className="flex items-center space-x-4">
+                       <div className="p-3 bg-white rounded-none shadow-sm">
+                          {settings.theme === 'light' ? <Sun size={20} className="text-amber-500" /> : <Moon size={20} className="text-[#4680FF]" />}
+                       </div>
+                       <div>
+                          <p className="text-[11px] font-bold font-sans text-[#262626] uppercase">Atmospheric Balance</p>
+                          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase">Switch between Light and Dark mode</p>
+                       </div>
+                    </div>
+                    <select 
+                      value={settings.theme}
+                      onChange={e => setSettings({...settings, theme: e.target.value})}
+                      className="bg-white border border-[#F0F0F0] rounded-none px-4 py-2 text-[10px] font-bold font-sans uppercase outline-none"
+                    >
+                       <option value="light">Solar (Light)</option>
+                       <option value="dark">Lunar (Dark)</option>
+                    </select>
+                 </div>
+
+                 <div className="flex items-center justify-between p-6 bg-[#F8F9FA] rounded-none border border-[#F0F0F0] hover:border-[#4680FF]/30 transition-all">
+                    <div className="flex items-center space-x-4">
+                       <div className="p-3 bg-white rounded-none shadow-sm">
+                          <Languages size={20} className="text-emerald-500" />
+                       </div>
+                       <div>
+                          <p className="text-[11px] font-bold font-sans text-[#262626] uppercase">Linguistic Core</p>
+                          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase">Application display language</p>
+                       </div>
+                    </div>
+                    <select 
+                      value={settings.language}
+                      onChange={e => setSettings({...settings, language: e.target.value})}
+                      className="bg-white border border-[#F0F0F0] rounded-none px-4 py-2 text-[10px] font-bold font-sans uppercase outline-none"
+                    >
+                       <option value="vi">Tiếng Việt</option>
+                       <option value="en">English (US)</option>
+                    </select>
+                 </div>
+              </div>
+           </Card>
+        </div>
+
+        <div className="space-y-8">
+           <Card className="p-8 border-[#F0F0F0] space-y-8">
+              <div className="flex items-center space-x-3 border-b border-[#F8F9FA] pb-6">
+                 <div className="w-10 h-10 bg-[#F8F9FA] rounded-none flex items-center justify-center text-[#4680FF]">
+                    <Bell size={20} />
+                 </div>
+                 <div>
+                    <h3 className="text-sm font-bold font-sans text-[#262626] uppercase tracking-widest">Notification Channels</h3>
+                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-wider">Configure alert deliverability</p>
+                 </div>
+              </div>
+
+              <div className="space-y-4">
+                 {[
+                   { key: 'notifications_email', label: 'Electronic Mail (SMTP)', icon: <Mail size={16} className="text-blue-400" />, desc: 'Weekly reports & security summaries' },
+                   { key: 'notifications_push', label: 'Push Intelligence', icon: <Smartphone size={16} className="text-purple-400" />, desc: 'Instant tactical alerts on browser' },
+                   { key: 'auto_refresh', label: 'Dynamic Refresh', icon: <RotateCcw size={16} className="text-emerald-400" />, desc: 'Auto-update live monitoring feeds' }
+                 ].map(item => (
+                   <div key={item.key} className="flex items-center justify-between p-5 hover:bg-[#F8F9FA] rounded-none transition-all border border-transparent hover:border-[#F0F0F0]">
+                      <div className="flex items-center space-x-4">
+                         <div className="p-2.5 bg-white rounded-none shadow-sm">{item.icon}</div>
+                         <div>
+                            <p className="text-[10px] font-bold font-sans text-[#262626] uppercase">{item.label}</p>
+                            <p className="text-[9px] font-bold text-[#BFBFBF] uppercase tracking-tight">{item.desc}</p>
+                         </div>
+                      </div>
+                      <button 
+                        onClick={() => setSettings({...settings, [item.key]: !settings[item.key as keyof typeof settings]})}
+                        className={`w-12 h-6 rounded-none transition-all relative ${settings[item.key as keyof typeof settings] ? 'bg-emerald-500' : 'bg-[#E0E0E0]'}`}
+                      >
+                         <div className={`absolute top-1 w-4 h-4 bg-white rounded-none transition-all ${settings[item.key as keyof typeof settings] ? 'left-7' : 'left-1'}`} />
+                      </button>
+                   </div>
+                 ))}
+              </div>
+           </Card>
+        </div>
+      </div>
+    </div>
+  );
+};

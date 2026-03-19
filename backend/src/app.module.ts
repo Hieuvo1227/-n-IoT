@@ -13,6 +13,16 @@ import { AccessControlModule } from './access-control/access-control.module';
 import { LiveModule } from './live/live.module';
 import { WebsocketModule } from './websocket/websocket.module';
 import { AuthModule } from './auth/auth.module';
+import { AlertsModule } from './alerts/alerts.module';
+import { AccessRulesModule } from './access-rules/access-rules.module';
+import { StatsModule } from './stats/stats.module';
+import { AuditModule } from './audit/audit.module';
+import { SecurityModule } from './security/security.module';
+import { SettingsModule } from './settings/settings.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { MockDataModule } from './mock-data/mock-data.module';
+import { ReportsModule } from './reports/reports.module';
+import { EmailModule } from './common/email.module';
 
 @Module({
   imports: [
@@ -27,7 +37,7 @@ import { AuthModule } from './auth/auth.module';
         type: 'postgres',
         url: process.env.DATABASE_URL,
         autoLoadEntities: true,
-        synchronize: false,
+        synchronize: true,
       }),
     }),
 
@@ -46,6 +56,16 @@ import { AuthModule } from './auth/auth.module';
     LiveModule,
     WebsocketModule,
     AuthModule,
+    AlertsModule,
+    AccessRulesModule,
+    StatsModule,
+    AuditModule,
+    SecurityModule,
+    SettingsModule,
+    NotificationsModule,
+    MockDataModule,
+    ReportsModule,
+    EmailModule,
   ],
   controllers: [],
   providers: [],

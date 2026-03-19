@@ -25,6 +25,70 @@ export class User {
   @Column({ type: 'varchar', length: 100, unique: true })
   email: string;
 
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  secondary_email: string | null;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  phone: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  address: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  administrative_bio: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  emergency_contact_name: string | null;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  emergency_contact_phone: string | null;
+
+  // HRIS Detailed Fields
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  id_card_number: string | null;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  id_card_date: string | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  id_card_location: string | null;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  tax_id: string | null;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  tax_id_date: string | null;
+
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  gender: string | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  hometown: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  nationality: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  ethnicity: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  religion: string | null;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  birthday: string | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  birth_place: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  marital_status: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  education_level: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  degree: string | null;
+
   @ManyToOne(() => Role, (role) => role.users, { nullable: true })
   @JoinColumn({ name: 'role_id' })
   role: Role | null;
@@ -37,6 +101,16 @@ export class User {
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   created_at: Date;
+
+  /**
+   * Token đặt lại mật khẩu (sha256 hex). select:false để không bao giờ lộ qua API.
+   */
+  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+  password_reset_token: string | null;
+
+  /** Thời gian hết hạn của reset token — 15 phút sau khi tạo */
+  @Column({ type: 'timestamp', nullable: true, select: false })
+  reset_token_expires: Date | null;
 
   @OneToMany(() => Credential, (credential) => credential.user)
   credentials: Credential[];

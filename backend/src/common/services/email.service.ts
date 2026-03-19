@@ -1,0 +1,133 @@
+import { Injectable, Logger } from '@nestjs/common';
+import * as nodemailer from 'nodemailer';
+
+@Injectable()
+export class EmailService {
+  private readonly logger = new Logger(EmailService.name);
+  private transporter: nodemailer.Transporter;
+
+  constructor() {
+    this.transporter = nodemailer.createTransport({
+      host: process.env.MAIL_HOST || 'smtp.gmail.com',
+      port: parseInt(process.env.MAIL_PORT || '587'),
+      secure: false,
+      auth: {
+        user: process.env.MAIL_USER,
+        pass: process.env.MAIL_PASS,
+      },
+    });
+  }
+
+  /**
+   * Gửi email đặt lại mật khẩu.
+   * Link reset: FRONTEND_URL/reset-password?token=<token>
+   */
+  async sendPasswordReset(to: string, fullName: string, resetToken: string): Promise<void> {
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const resetLink = `${frontendUrl}/reset-password?token=${resetToken}`;
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #f9fafb; border-radius: 8px;">
+        <h2 style="color: #1e293b; font-size: 22px; font-weight: 700; margin-bottom: 8px;">🔐 Đặt lại mật khẩu SAMS</h2>
+        <p style="color: #64748b; font-size: 14px;">Xin chào <strong>${fullName}</strong>,</p>
+        <p style="color: #64748b; font-size: 14px;">Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Nhấn nút bên dưới để tiếp tục:</p>
+        
+        <div style="text-align: center; margin: 32px 0;">
+          <a href="${resetLink}" 
+             style="display: inline-block; padding: 14px 32px; background: #4680FF; color: white; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 14px; letter-spacing: 0.05em; text-transform: uppercase;">
+            Đặt lại mật khẩu
+          </a>
+        </div>
+        
+        <p style="color: #94a3b8; font-size: 12px; text-align: center;">Link có hiệu lực trong <strong>15 phút</strong>. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.</p>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+        <p style="color: #cbd5e1; font-size: 11px; text-align: center;">SAMS — Smart Access Management System</p>
+      </div>
+    `;
+
+    try {
+      await this.transporter.sendMail({
+        from: `"SAMS System" <${process.env.MAIL_USER}>`,
+        to,
+        subject: '[SAMS] Đặt lại mật khẩu của bạn',
+        html,
+      });
+      this.logger.log(`Password reset email sent to ${to}`);
+    } catch (err) {
+      this.logger.error(`Failed to send password reset email to ${to}`, err);
+      throw err;
+    }
+  }
+
+  /**
+   * Gửi thông báo qua email khi có cảnh báo bảo mật mới.
+   */
+  async sendAlertNotification(to: string, alertTitle: string, alertLevel: string, alertDesc: string): Promise<void> {
+    const levelColors: Record<string, string> = {
+      CRITICAL: '#dc2626',
+      WARNING: '#d97706',
+      INFO: '#4680FF',
+    };
+    const color = levelColors[alertLevel] || '#4680FF';
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #f9fafb;">
+        <div style="border-left: 4px solid ${color}; padding-left: 16px; margin-bottom: 20px;">
+          <span style="display: inline-block; padding: 3px 10px; background: ${color}; color: white; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 2px;">${alertLevel}</span>
+          <h2 style="color: #1e293b; font-size: 18px; font-weight: 700; margin: 8px 0 4px;">${alertTitle}</h2>
+          <p style="color: #64748b; font-size: 13px; margin: 0;">${alertDesc}</p>
+        </div>
+        <p style="color: #94a3b8; font-size: 12px;">Đăng nhập vào hệ thống SAMS để xem chi tiết và xử lý cảnh báo này.</p>
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
+        <p style="color: #cbd5e1; font-size: 11px; text-align: center;">SAMS — Smart Access Management System • ${new Date().toLocaleString('vi-VN')}</p>
+      </div>
+    `;
+
+    try {
+      await this.transporter.sendMail({
+        from: `"SAMS Alerts" <${process.env.MAIL_USER}>`,
+        to,
+        subject: `[SAMS ${alertLevel}] ${alertTitle}`,
+        html,
+      });
+      this.logger.log(`Alert notification email sent to ${to}`);
+    } catch (err) {
+      this.logger.error(`Failed to send alert notification email to ${to}`, err);
+      // Không throw — email failure không nên block luồng chính
+    }
+  }
+
+  /**
+   * Gửi thông báo push qua email khi user nhận được notification mới.
+   */
+  async sendNewNotification(
+    to: string,
+    fullName: string,
+    notificationTitle: string,
+    notificationMessage: string,
+  ): Promise<void> {
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #f9fafb;">
+        <h2 style="color: #1e293b; font-size: 18px;">🔔 Thông báo mới từ SAMS</h2>
+        <p style="color: #64748b; font-size: 14px;">Xin chào <strong>${fullName}</strong>, bạn có một thông báo mới:</p>
+        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 16px 0;">
+          <p style="color: #1e293b; font-weight: 700; margin: 0 0 8px;">${notificationTitle}</p>
+          <p style="color: #64748b; font-size: 13px; margin: 0;">${notificationMessage}</p>
+        </div>
+        <p style="color: #94a3b8; font-size: 12px; text-align: center;">Đăng nhập vào SAMS để xem toàn bộ thông báo.</p>
+        <p style="color: #cbd5e1; font-size: 11px; text-align: center;">SAMS — Smart Access Management System</p>
+      </div>
+    `;
+
+    try {
+      await this.transporter.sendMail({
+        from: `"SAMS" <${process.env.MAIL_USER}>`,
+        to,
+        subject: `[SAMS] ${notificationTitle}`,
+        html,
+      });
+    } catch (err) {
+      this.logger.error(`Failed to send notification email to ${to}`, err);
+    }
+  }
+}

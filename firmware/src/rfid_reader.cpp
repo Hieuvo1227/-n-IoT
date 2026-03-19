@@ -36,7 +36,19 @@ void RFIDReader::loop() {
     Serial.print("Card detected! UID: ");
     Serial.println(uid);
 
-    publishAccessRequest(uid);
+    if (isLockdownActive) {
+        Serial.println("LOCKDOWN ACTIVE: Access locally denied.");
+        // Play local "Deny" signal without publishing to cloud
+        digitalWrite(LED_RED_PIN, HIGH);
+        delay(200);
+        digitalWrite(LED_RED_PIN, LOW);
+        delay(100);
+        digitalWrite(LED_RED_PIN, HIGH);
+        delay(500);
+        digitalWrite(LED_RED_PIN, LOW);
+    } else {
+        publishAccessRequest(uid);
+    }
     
     _lastReadTime = currentTime;
 

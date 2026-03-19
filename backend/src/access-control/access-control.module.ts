@@ -1,6 +1,7 @@
 // Module AccessControl điều phối luồng verifyAccess và tích hợp RiskEngine + AccessLog (MongoDB).
 
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AccessControlService } from './access-control.service';
@@ -15,6 +16,10 @@ import { LiveModule } from '../live/live.module';
 import { WebsocketModule } from '../websocket/websocket.module';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { MqttController } from './mqtt.controller';
+import { AuthModule } from '../auth/auth.module';
+import { DevicesModule } from '../devices/devices.module';
+import { AccessLogsController } from './access-logs.controller';
+import { SettingsModule } from '../settings/settings.module';
 
 @Module({
   imports: [
@@ -22,19 +27,25 @@ import { MqttController } from './mqtt.controller';
     MongooseModule.forFeature([
       { name: AccessLog.name, schema: AccessLogSchema },
     ]),
-    ClientsModule.register([
+    ClientsModule.registerAsync([
       {
         name: 'MQTT_CLIENT',
-        transport: Transport.MQTT,
-        options: {
-          url: 'mqtt://broker.emqx.io', // Public broker cho test nội bộ
-        },
+        inject: [ConfigService],
+        useFactory: (config: ConfigService) => ({
+          transport: Transport.MQTT,
+          options: {
+            url: config.get<string>('MQTT_BROKER_URL'),
+          },
+        }),
       },
     ]),
     LiveModule,
     WebsocketModule,
+    AuthModule,
+    DevicesModule,
+    SettingsModule,
   ],
   providers: [AccessControlService, RiskEngineService],
-  controllers: [AccessControlController, MqttController],
+  controllers: [AccessControlController, MqttController, AccessLogsController],
 })
 export class AccessControlModule {}

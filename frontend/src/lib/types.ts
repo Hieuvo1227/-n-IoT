@@ -44,3 +44,12 @@ export interface AccessLog {
   };
   createdAt: string;
 }
+
+export interface AccessRule {
+  id: number;
+  zone: Zone;
+  role: Role;
+  allowed_days: string;
+  start_time: string;
+  end_time: string;
+}

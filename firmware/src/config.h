@@ -15,6 +15,10 @@ const char* DEVICE_MAC = "AA:BB:CC:11:22:33";
 // MQTT Topics
 const char* TOPIC_DOOR_REQUEST = "sams/door/request";
 const char* TOPIC_DOOR_RESPONSE_PREFIX = "sams/door/response/";
+const char* TOPIC_SYSTEM_BROADCAST = "sams/system/broadcast";
+
+// System State
+extern volatile bool isLockdownActive;
 
 // Hardware Pins
 #define RST_PIN 22

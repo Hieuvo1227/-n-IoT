@@ -14,7 +14,7 @@ interface TableProps<T> {
 
 export function Table<T>({ columns, data, isLoading }: TableProps<T>) {
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div className="w-full overflow-hidden rounded-none border border-gray-200 bg-white shadow-sm">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">

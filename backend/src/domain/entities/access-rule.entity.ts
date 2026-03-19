@@ -27,8 +27,8 @@ export class AccessRule {
   @JoinColumn({ name: 'role_id' })
   role: Role;
 
-  @Column({ type: 'varchar', length: 50 })
-  allowed_days: string;
+  @Column({ type: 'simple-array' })
+  allowed_days: string[];
 
   @Column({ type: 'time' })
   start_time: string;

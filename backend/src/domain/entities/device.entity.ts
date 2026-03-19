@@ -29,5 +29,14 @@ export class Device {
 
   @Column({ type: 'varchar', length: 20, default: 'OFFLINE' })
   status: string;
+
+  @Column({ type: 'timestamp', nullable: true })
+  last_heartbeat: Date | null;
+
+  @Column({ type: 'int', default: 0 })
+  uptime: number;
+
+  @Column({ type: 'int', default: 0 })
+  memory_usage: number;
 }
 

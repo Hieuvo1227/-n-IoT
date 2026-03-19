@@ -1,3 +1,4 @@
+"use client";
 import { Activity, ShieldAlert } from 'lucide-react';
 import BaseSidebar from './shared/BaseSidebar';
 

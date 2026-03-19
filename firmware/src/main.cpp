@@ -6,6 +6,8 @@
 #include "rfid_reader.h"
 #include "door_controller.h"
 
+volatile bool isLockdownActive = false;
+
 // Forward declarations for MQTT callback
 void onMqttMessage(char* topic, uint8_t* payload, unsigned int length);
 

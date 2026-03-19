@@ -33,6 +33,9 @@ export class SecurityAlert {
   @Prop({ type: String })
   resolution_note?: string;
 
+  @Prop({ type: String })
+  resolved_by?: string;
+
   @Prop({ type: Date })
   createdAt: Date;
 }

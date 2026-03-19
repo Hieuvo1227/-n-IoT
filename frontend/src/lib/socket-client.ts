@@ -1,7 +1,7 @@
 // Socket.io client singleton — kết nối tới NestJS WebSocket Gateway tại port 3001
 import { io, Socket } from 'socket.io-client';
 
-const BACKEND_WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:3001';
+const BACKEND_WS_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3001';
 
 let socket: Socket | null = null;
 

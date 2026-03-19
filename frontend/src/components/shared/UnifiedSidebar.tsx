@@ -1,0 +1,109 @@
+'use client';
+
+import React from 'react';
+import { usePathname } from 'next/navigation';
+import { useAuth } from '@/modules/auth/AuthContext';
+import { useTranslation } from '@/modules/i18n/LanguageContext';
+import { 
+  LayoutDashboard, 
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  Settings
+} from 'lucide-react';
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ReactNode;
+}
+
+export interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+interface UnifiedSidebarProps {
+  groups: NavGroup[];
+}
+
+export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
+  const { user, logout } = useAuth();
+  const { t } = useTranslation();
+  const pathname = usePathname();
+
+  const handleLogout = () => {
+    logout();
+    window.location.href = '/login';
+  };
+
+  const getPortalColor = () => {
+    switch (user?.role) {
+      case 'SUPER_ADMIN': return 'var(--role-admin)';
+      case 'HR': return 'var(--role-hr)';
+      case 'SECURITY': return 'var(--role-security)';
+      default: return 'var(--role-user)';
+    }
+  };
+
+  const portalColor = getPortalColor();
+
+  return (
+    <aside className="w-64 bg-white border-r border-[#E1E8ED] h-screen flex flex-col sticky top-0 overflow-hidden shrink-0 group/sidebar">
+      {/* Role Color Accent Bar (Left Corner) */}
+      <div className="absolute left-0 top-0 w-1 h-20" style={{ backgroundColor: portalColor }} />
+
+      {/* Brand area simplified for Bizfly style */}
+      <div className="h-16 px-6 flex items-center mb-2">
+         <div className="flex flex-col">
+            <span className="text-[10px] font-bold font-sans text-gray-400 uppercase tracking-widest">{user?.role || 'Guest'}</span>
+            <h3 className="text-sm font-bold font-sans text-gray-800 tracking-tight uppercase">Dashboard</h3>
+         </div>
+      </div>
+
+
+
+      {/* Navigation Groups */}
+      <nav className="flex-1 overflow-y-auto px-2 space-y-6 pb-8 scrollbar-hide">
+        {groups.map((group, gIndex) => (
+          <div key={gIndex} className="space-y-1">
+            <h3 className="px-4 text-[9px] font-bold font-sans text-gray-400 uppercase tracking-[0.15em] mb-2">{group.title}</h3>
+            <div className="space-y-0.5">
+              {group.items.map((item, iIndex) => {
+                const isActive = pathname === item.href;
+                return (
+                  <a 
+                    key={iIndex}
+                    href={item.href}
+                    className={`flex items-center space-x-3 px-4 py-2.5 rounded-none transition-all duration-150 group/item ${
+                      isActive 
+                        ? 'bg-[#F0F4FF] text-[#0066ff] border-l-2 border-[#0066ff]' 
+                        : 'text-gray-600 hover:bg-gray-50 hover:text-blue-500'
+                    }`}
+                  >
+                    <div className={`${isActive ? 'text-[#0066ff]' : 'text-gray-400 group-hover/item:text-blue-500'} transition-colors`}>
+                      {React.cloneElement(item.icon as React.ReactElement, { size: 18 })}
+                    </div>
+                    <span className="flex-1 text-[13px] font-medium tracking-tight">{item.label}</span>
+                    {isActive && <div className="w-1 h-1 bg-blue-500 rounded-full" />}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Logout Action */}
+      <div className="p-4 border-t border-[#E1E8ED] bg-gray-50/50">
+        <button 
+          onClick={handleLogout}
+          className="w-full h-10 flex items-center justify-center space-x-2 text-gray-500 hover:text-red-500 transition-all font-bold uppercase text-[9px] tracking-widest"
+        >
+          <LogOut size={14} />
+          <span>{t('exit_system')}</span>
+        </button>
+      </div>
+    </aside>
+  );
+};

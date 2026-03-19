@@ -1,8 +1,7 @@
-// Service Devices cung cấp API tạo và lấy danh sách thiết bị, gắn thiết bị với zone nếu có zoneId hợp lệ.
-
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ClientProxy } from '@nestjs/microservices';
 import { CreateDeviceDto } from './dto/create-device.dto';
 import { UpdateDeviceDto } from './dto/update-device.dto';
 import { Device } from '../domain/entities/device.entity';
@@ -15,6 +14,7 @@ export class DevicesService {
     private readonly deviceRepo: Repository<Device>,
     @InjectRepository(Zone)
     private readonly zoneRepo: Repository<Zone>,
+    @Inject('MQTT_CLIENT') private readonly mqttClient: ClientProxy,
   ) {}
 
   async create(createDeviceDto: CreateDeviceDto): Promise<Device> {
@@ -43,18 +43,39 @@ export class DevicesService {
     return this.deviceRepo.find({ relations: ['zone'] });
   }
 
-  findOne(id: number) {
+  findOne(id: string) {
     return this.deviceRepo.findOne({
       where: { id: id as any },
       relations: ['zone'],
     });
   }
 
-  update(id: number, updateDeviceDto: UpdateDeviceDto) {
+  update(id: string, updateDeviceDto: UpdateDeviceDto) {
     return this.deviceRepo.update(id as any, updateDeviceDto);
   }
 
-  remove(id: number) {
+  remove(id: string) {
     return this.deviceRepo.delete(id as any);
+  }
+
+  async updateMetrics(mac: string, uptime: number, memory: number) {
+    const device = await this.deviceRepo.findOne({ where: { mac_address: mac } });
+    if (device) {
+      device.uptime = uptime;
+      device.memory_usage = memory;
+      device.last_heartbeat = new Date();
+      device.status = 'ONLINE';
+      await this.deviceRepo.save(device);
+    }
+  }
+
+  async reboot(id: string) {
+    const device = await this.findOne(id);
+    if (!device) throw new NotFoundException('Device not found');
+
+    const topic = `sams/door/response/${device.mac_address}`;
+    this.mqttClient.emit(topic, { command: 'REBOOT' });
+    
+    return { success: true, message: `Reboot command sent to ${device.device_name}` };
   }
 }

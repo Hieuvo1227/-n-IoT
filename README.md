@@ -55,3 +55,8 @@ Sử dụng PlatformIO trong VS Code:
 
 ## 🔗 Liên kết Git
 Repository: [https://github.com/Hieuvo1227/-n-IoT.git](https://github.com/Hieuvo1227/-n-IoT.git)
+
+Thông tin đăng nhập mẫu dành cho SAMS Dashboard:
+Email: admin@example.com
+Mật khẩu: admin123
+Vai trò: ADMIN (Toàn quyền quản trị)

@@ -6,7 +6,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { Device } from '../domain/entities/device.entity';
 import { Credential } from '../domain/entities/credential.entity';
 import { User } from '../domain/entities/user.entity';
@@ -15,6 +15,7 @@ import { AccessLog, AccessLogDocument } from '../domain/schemas/access-log.schem
 import { RiskEngineService } from './risk-engine.service';
 import { LiveGateway } from '../live/live.gateway';
 import { AlertWebsocketGateway } from '../websocket/alert.gateway';
+import { JwtService } from '@nestjs/jwt';
 
 @Injectable()
 export class AccessControlService {
@@ -32,6 +33,7 @@ export class AccessControlService {
     private readonly riskEngine: RiskEngineService,
     private readonly liveGateway: LiveGateway,
     private readonly alertGateway: AlertWebsocketGateway,
+    private readonly jwtService: JwtService,
   ) {}
 
   async verifyAccess(params: {
@@ -154,6 +156,7 @@ export class AccessControlService {
     }
 
     const command: 'OPEN' | 'DENY' = status === 'GRANTED' ? 'OPEN' : 'DENY';
+    console.log(`Access verification for UID ${rfid_uid}: ${command} (Risk: ${riskResult.risk_score})`);
     return { command, risk_score: riskResult.risk_score };
   }
 
@@ -178,5 +181,85 @@ export class AccessControlService {
       risk_assessment: input.risk_assessment ?? undefined,
     });
     return doc.save();
+  }
+
+  async verifyQrAccess(jwtToken: string): Promise<{ command: 'OPEN' | 'DENY' }> {
+    try {
+      // 1. Verify JWT cryptographically
+      const payload = await this.jwtService.verifyAsync(jwtToken);
+      const userId = payload.sub || payload.id;
+
+      if (!userId) {
+        return { command: 'DENY' };
+      }
+
+      // 2. Ensure user status is ACTIVE
+      const user = await this.userRepo.findOne({ 
+        where: { id: userId, status: 'ACTIVE' },
+        relations: ['role']
+      });
+
+      if (!user) {
+        console.warn(`QR Access Denied: User ${userId} not active or not found`);
+        return { command: 'DENY' };
+      }
+
+      // 3. Simple Access Matrix Evaluation (Placeholder for Phase 22 logic)
+      // In a full implementation, this would match user.role against the requested zone rules.
+      // For now, if the user is ACTIVE, we permit access as a base logic.
+      console.log(`QR Access Granted for User: ${user.full_name} (${user.id})`);
+      
+      // Emit live feed for QR success
+      this.liveGateway.emitLiveFeed({
+        user_id: user.id,
+        user_name: user.full_name,
+        device_id: 'QR_SCANNER_VIRTUAL',
+        zone_name: 'Smart Gateway',
+        status: 'GRANTED',
+        risk_score: 0,
+        timestamp: new Date().toISOString(),
+      });
+
+      return { command: 'OPEN' };
+    } catch (error: any) {
+      console.error('QR Verification Failed:', error.message);
+      return { command: 'DENY' };
+    }
+  }
+
+  async findUserLogs(userId: string): Promise<any[]> {
+    // 1. Fetch raw logs from MongoDB
+    const rawLogs = await this.accessLogModel
+      .find({ user_id: userId })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean()
+      .exec();
+
+    if (rawLogs.length === 0) return [];
+
+    // 2. Extract unique IDs for enrichment
+    const zoneIds = [...new Set(rawLogs.map(l => l.zone_id).filter(id => id !== null))];
+    const deviceIds = [...new Set(rawLogs.map(l => l.device_id).filter(id => id !== null))];
+
+    // 3. Fetch enrichment data from Postgres
+    const [zones, devices] = await Promise.all([
+      this.zoneRepo.find({ where: { id: In(zoneIds) } }),
+      this.deviceRepo.find({ where: { id: In(deviceIds) } }),
+    ]);
+
+    const zoneMap = new Map(zones.map(z => [z.id, z]));
+    const deviceMap = new Map(devices.map(d => [d.id, d]));
+
+    // 4. Enrich and format
+    return rawLogs.map(log => ({
+      id: (log as any)._id,
+      timestamp: (log as any).createdAt,
+      status: log.status,
+      deny_reason: log.deny_reason,
+      risk_score: log.risk_assessment?.risk_score ?? 0,
+      zone: zoneMap.has(log.zone_id) ? { zone_name: zoneMap.get(log.zone_id)!.zone_name } : { zone_name: 'Unknown Zone' },
+      device: deviceMap.has(log.device_id) ? { device_name: deviceMap.get(log.device_id)!.device_name } : { device_name: 'Unknown Device' },
+    }));
   }
 }
