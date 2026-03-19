@@ -8,6 +8,8 @@ import { Card } from '@/components/shared/Card';
 import { Modal } from '@/components/shared/Modal';
 import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
 import { useConfirm } from '@/components/shared/ConfirmContext';
+import { useToast } from '@/components/shared/Toast';
+import { Skeleton } from '@/components/shared/Skeleton';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 
@@ -18,7 +20,8 @@ interface Zone {
 }
 
 export default function ZoneConfigurationPage() {
-  const { confirm, alert } = useConfirm();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const { t } = useTranslation();
   const [zones, setZones] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,16 +71,26 @@ export default function ZoneConfigurationPage() {
     try {
       if (editingZone) {
         await apiClient.patch(`/zones/${editingZone.id}`, formData);
+        toast({
+          title: 'Architecture Updated',
+          message: `Zone "${formData.zone_name}" configuration synchronized successfully.`,
+          variant: 'success'
+        });
       } else {
         await apiClient.post('/zones', formData);
+        toast({
+          title: 'New Zone Initialized',
+          message: `Zone "${formData.zone_name}" has been mapped to the spatial database.`,
+          variant: 'success'
+        });
       }
       setIsModalOpen(false);
       fetchZones();
     } catch (error) {
-      alert({
+      toast({
         title: 'Architectural Error',
         message: 'Failed to synchronize zone configuration with the spatial database.',
-        type: 'danger'
+        variant: 'error'
       });
     }
   };
@@ -140,7 +153,16 @@ export default function ZoneConfigurationPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {loading ? (
-          Array(4).fill(0).map((_, i) => <Card key={i} className="h-40 animate-pulse bg-white border-[#F0F0F0]"><div /></Card>)
+          Array(4).fill(0).map((_, i) => (
+            <Card key={i} className="p-6 border-slate-100 flex flex-col justify-between h-[200px]">
+               <div className="space-y-4">
+                  <Skeleton className="w-12 h-12 rounded-xl" />
+                  <Skeleton className="h-6 w-32" />
+                  <Skeleton className="h-4 w-20" />
+               </div>
+               <Skeleton className="h-4 w-24" />
+            </Card>
+          ))
         ) : filteredZones.length === 0 ? (
           <div className="col-span-full py-20 bg-white border border-dashed border-[#F0F0F0] rounded-[2rem] flex flex-col items-center justify-center space-y-4">
              <div className="w-16 h-16 bg-[#F8F9FA] rounded-2xl flex items-center justify-center text-[#BFBFBF]">

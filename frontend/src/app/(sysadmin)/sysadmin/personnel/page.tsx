@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/modules/auth/AuthContext';
 import { useConfirm } from '@/components/shared/ConfirmContext';
+import { useToast } from '@/components/shared/Toast';
+import { Skeleton } from '@/components/shared/Skeleton';
 import { Users, ShieldCheck, BadgeCheck, UserPlus, Trash2, Mail, Shield, Check, X, ShieldAlert, Search } from 'lucide-react';
 import { Card } from '@/components/shared/Card';
 import { Modal } from '@/components/shared/Modal';
@@ -28,7 +30,8 @@ interface User {
 
 export default function PersonnelManagementPage() {
   const { user: currentUser } = useAuth();
-  const { confirm, alert } = useConfirm();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const { t } = useTranslation();
   const [personnel, setPersonnel] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -99,13 +102,18 @@ export default function PersonnelManagementPage() {
         roleId: '',
         employee_code: '',
       });
+      toast({
+        title: 'Personnel Provisioned',
+        message: `Manager "${formData.full_name}" has been successfully granted system access.`,
+        variant: 'success'
+      });
       fetchData();
     } catch (error) {
       console.error('Provisioning failed', error);
-      alert({
+      toast({
         title: 'Provisioning Error',
         message: 'Failed to provision new manager. Email might already be in use.',
-        type: 'danger'
+        variant: 'error'
       });
     } finally {
       setSubmitLoading(false);
@@ -123,9 +131,19 @@ export default function PersonnelManagementPage() {
     if (isConfirmed) {
       try {
         await apiClient.delete(`/users/${id}`);
+        toast({
+          title: 'Account Decommissioned',
+          message: 'The administrative account has been successfully removed from the registry.',
+          variant: 'success'
+        });
         fetchData();
       } catch (error) {
         console.error('Deletion failed', error);
+        toast({
+          title: 'Registry Error',
+          message: 'Failed to decommissioning account. Audit log might be locked.',
+          variant: 'error'
+        });
       }
     }
   };

@@ -46,6 +46,7 @@ export class LiveGateway
   emitLiveFeed(payload: {
     user_id: string | null;
     user_name: string | null;
+    avatar_url?: string | null;
     device_id: string;
     zone_name: string | null;
     status: 'GRANTED' | 'DENIED';

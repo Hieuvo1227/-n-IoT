@@ -72,3 +72,80 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   }
 );
 Select.displayName = 'Select';
+
+interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  label?: string;
+}
+
+export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
+  ({ className = '', label, ...props }, ref) => {
+    return (
+      <label className="flex items-center space-x-3 cursor-pointer group">
+        <div className="relative flex items-center">
+          <input
+            type="checkbox"
+            ref={ref}
+            className={`
+              peer h-5 w-5 cursor-pointer appearance-none border border-gray-200 bg-gray-50 
+              checked:bg-[#4680FF] checked:border-[#4680FF] transition-all 
+              focus:ring-2 focus:ring-[#4680FF]/20 focus:outline-none rounded-none
+              ${className}
+            `}
+            {...props}
+          />
+          <svg
+            className="absolute h-3.5 w-3.5 text-white opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="3.5"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        {label && (
+          <span className="text-sm font-bold text-gray-600 group-hover:text-[#4680FF] transition-colors uppercase tracking-tight">
+            {label}
+          </span>
+        )}
+      </label>
+    );
+  }
+);
+Checkbox.displayName = 'Checkbox';
+
+interface SwitchProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label?: string;
+  disabled?: boolean;
+}
+
+export const Switch: React.FC<SwitchProps> = ({ checked, onChange, label, disabled = false }) => {
+  return (
+    <label className={`flex items-center space-x-3 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} group`}>
+      <div 
+        onClick={() => !disabled && onChange(!checked)}
+        className={`
+          relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-none border-2 border-transparent 
+          transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#4680FF]/20 
+          ${checked ? 'bg-[#4680FF]' : 'bg-gray-200'}
+        `}
+      >
+        <span
+          aria-hidden="true"
+          className={`
+            pointer-events-none inline-block h-5 w-5 transform bg-white shadow ring-0 
+            transition duration-200 ease-in-out rounded-none
+            ${checked ? 'translate-x-5' : 'translate-x-0'}
+          `}
+        />
+      </div>
+      {label && (
+        <span className="text-sm font-bold text-gray-600 group-hover:text-[#262626] transition-colors uppercase tracking-tight">
+          {label}
+        </span>
+      )}
+    </label>
+  );
+};

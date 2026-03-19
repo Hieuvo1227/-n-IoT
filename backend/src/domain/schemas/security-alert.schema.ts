@@ -15,13 +15,23 @@ export class SecurityAlert {
 
   @Prop({
     type: String,
-    enum: ['HIGH_RISK_ACCESS', 'DEVICE_OFFLINE', 'FORCED_OPEN'],
+    enum: ['HIGH_RISK_ACCESS', 'DEVICE_OFFLINE', 'FORCED_OPEN', 'LONG_DURATION_QR_REQUESTED'],
     required: true,
   })
-  alert_type: 'HIGH_RISK_ACCESS' | 'DEVICE_OFFLINE' | 'FORCED_OPEN';
+  alert_type: 'HIGH_RISK_ACCESS' | 'DEVICE_OFFLINE' | 'FORCED_OPEN' | 'LONG_DURATION_QR_REQUESTED';
 
   @Prop({ type: String, required: true })
   message: string;
+
+  @Prop({ type: String })
+  description?: string;
+
+  @Prop({
+    type: String,
+    enum: ['CRITICAL', 'WARNING', 'INFO'],
+    default: 'INFO',
+  })
+  severity: 'CRITICAL' | 'WARNING' | 'INFO';
 
   @Prop({
     type: String,
@@ -35,6 +45,9 @@ export class SecurityAlert {
 
   @Prop({ type: String })
   resolved_by?: string;
+
+  @Prop({ type: Object })
+  metadata?: Record<string, any>;
 
   @Prop({ type: Date })
   createdAt: Date;

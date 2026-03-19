@@ -8,6 +8,7 @@ import { Modal } from '@/components/shared/Modal';
 import { Button } from '@/components/shared/Button';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import apiClient from '@/lib/api-client';
+import { useToast } from '@/components/shared/Toast';
 
 interface CredentialRecord {
   id: string;
@@ -27,6 +28,7 @@ interface UserRecord {
 
 export default function RfidManagementPage() {
   const { t } = useTranslation();
+  const { toast } = useToast();
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -66,12 +68,21 @@ export default function RfidManagementPage() {
     if (!assignModal.user || !rfidInput.trim()) return;
     try {
       setAssigning(true);
-      await apiClient.post(`/users/${assignModal.user.id}/assign-rfid`, { rfid_uid: rfidInput.trim() });
+      await apiClient.put(`/users/${assignModal.user.id}/rfid`, { rfid_uid: rfidInput.trim() });
       setAssignModal({ open: false, user: null });
       setRfidInput('');
+      toast({
+        title: 'Thẻ đã gán',
+        message: `Thẻ RFID đã được gán thành công cho ${assignModal.user.full_name}.`,
+        variant: 'success'
+      });
       fetchUsers();
     } catch (e: any) {
-      alert(e?.response?.data?.message || 'Lỗi khi gán thẻ.');
+      toast({
+        title: 'Lỗi gán thẻ',
+        message: e?.response?.data?.message || 'Không thể gán thẻ. Vui lòng kiểm tra UID.',
+        variant: 'error'
+      });
     } finally {
       setAssigning(false);
     }

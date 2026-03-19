@@ -19,9 +19,11 @@ import { Button } from '@/components/shared/Button';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { useConfirm } from '@/components/shared/ConfirmContext';
+import { useToast } from '@/components/shared/Toast';
 
 export const PersonalSettingsManager: React.FC = () => {
   const { alert } = useConfirm();
+  const { toast } = useToast();
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   
@@ -38,10 +40,10 @@ export const PersonalSettingsManager: React.FC = () => {
     setSaving(true);
     setTimeout(async () => {
       setSaving(false);
-      await alert({
+      toast({
         title: 'Preferences Updated',
         message: 'Your console preferences have been synchronized across all active devices.',
-        type: 'success'
+        variant: 'success'
       });
     }, 800);
   };

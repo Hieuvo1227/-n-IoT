@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import apiClient from '@/lib/api-client';
 import { useConfirm } from '@/components/shared/ConfirmContext';
+import { useToast } from '@/components/shared/Toast';
+import { Skeleton } from '@/components/shared/Skeleton';
 import { Button } from '@/components/shared/Button';
 import { Card } from '@/components/shared/Card';
 import { Modal } from '@/components/shared/Modal';
@@ -44,7 +46,8 @@ interface Zone {
 }
 
 export default function DeviceManagementPage() {
-  const { confirm, alert } = useConfirm();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const { t } = useTranslation();
   const [devices, setDevices] = useState<Device[]>([]);
   const [zones, setZones] = useState<Zone[]>([]);
@@ -112,16 +115,26 @@ export default function DeviceManagementPage() {
     try {
       if (editingDevice) {
         await apiClient.patch(`/devices/${editingDevice.id}`, formData);
+        toast({
+          title: 'Infrastructure Synced',
+          message: `Node "${formData.device_name}" updated in the network registry.`,
+          variant: 'success'
+        });
       } else {
         await apiClient.post('/devices', formData);
+        toast({
+          title: 'Node Provisioned',
+          message: `New hardware node "${formData.device_name}" added to the surveillance grid.`,
+          variant: 'success'
+        });
       }
       setIsModalOpen(false);
       fetchData();
     } catch (error) {
-      alert({
-        title: 'Operation Failed',
-        message: 'Problem syncing changes with infrastructure. Please check inputs.',
-        type: 'danger'
+      toast({
+        title: 'Registry Error',
+        message: 'Problem syncing changes with infrastructure. Please check sensor parameters.',
+        variant: 'error'
       });
     }
   };
@@ -135,8 +148,21 @@ export default function DeviceManagementPage() {
     });
 
     if (isConfirmed) {
-      await apiClient.delete(`/devices/${id}`);
-      fetchData();
+      try {
+        await apiClient.delete(`/devices/${id}`);
+        toast({
+          title: 'Node Decommissioned',
+          message: 'Hardware node removed from active service.',
+          variant: 'success'
+        });
+        fetchData();
+      } catch (error) {
+        toast({
+          title: 'Decommission Failure',
+          message: 'Failed to off-board node. Critical link active.',
+          variant: 'error'
+        });
+      }
     }
   };
 
@@ -151,16 +177,16 @@ export default function DeviceManagementPage() {
     if (isConfirmed) {
       try {
         await apiClient.post(`/devices/${id}/reboot`);
-        alert({
+        toast({
           title: 'Command Dispatched',
-          message: `Reboot command successfully sent to ${name}. Deployment pending update.`,
-          type: 'success'
+          message: `Emergency reboot command successfully sent to ${name}. Deployment pending update.`,
+          variant: 'success'
         });
       } catch (error) {
-        alert({
+        toast({
           title: 'Communication Failure',
           message: 'Failed to send reboot command. Check network stability.',
-          type: 'danger'
+          variant: 'error'
         });
       }
     }
@@ -248,7 +274,19 @@ export default function DeviceManagementPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {loading ? (
-          Array(6).fill(0).map((_, i) => <Card key={i} className="h-64 animate-pulse bg-white/50"><div /></Card>)
+          Array(6).fill(0).map((_, i) => (
+            <Card key={i} className="h-64 border-[#F0F0F0] p-6 space-y-6">
+               <div className="flex justify-between items-start">
+                  <Skeleton className="w-12 h-12 rounded-none" />
+                  <Skeleton className="h-4 w-16" />
+               </div>
+               <div className="space-y-4">
+                  <Skeleton className="h-6 w-32" />
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-12 w-full mt-2" />
+               </div>
+            </Card>
+          ))
         ) : filteredDevices.length === 0 ? (
           <div className="col-span-full py-20 bg-white border border-[#F0F0F0] rounded-none flex flex-col items-center justify-center space-y-4">
              <div className="w-16 h-16 bg-[#F8F9FA] rounded-none flex items-center justify-center text-[#BFBFBF]">

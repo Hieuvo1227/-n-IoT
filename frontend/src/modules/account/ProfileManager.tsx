@@ -28,12 +28,14 @@ import { Button } from '@/components/shared/Button';
 import { FormField, Input } from '@/components/shared/FormPrimitives';
 import { useAuth } from '@/modules/auth/AuthContext';
 import { useConfirm } from '@/components/shared/ConfirmContext';
+import { useToast } from '@/components/shared/Toast';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { PageHeader } from '@/components/shared/PageHeader';
 
 export const ProfileManager: React.FC = () => {
   const { user } = useAuth();
   const { alert } = useConfirm();
+  const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { t, language } = useTranslation();
   const [saving, setSaving] = useState(false);
@@ -163,10 +165,10 @@ export const ProfileManager: React.FC = () => {
       await apiClient.patch('/users/me', payload);
       
       setSaving(false);
-      await alert({
+      toast({
         title: 'Vault Sync Complete',
         message: 'Your administrative identity has been synchronized with the security vault.',
-        type: 'success'
+        variant: 'success'
       });
       // Clear password fields after success
       setPasswords({ password: '', confirmPassword: '' });
@@ -190,10 +192,10 @@ export const ProfileManager: React.FC = () => {
       const url = URL.createObjectURL(file);
       setAvatarPreview(url);
       
-      alert({
+      toast({
         title: 'Avatar Updated Local',
         message: `Image "${file.name}" has been mapped to your tactical profile. Click [Update Identity] to synchronize.`,
-        type: 'info'
+        variant: 'info'
       });
     }
   };

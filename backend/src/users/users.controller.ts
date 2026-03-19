@@ -1,11 +1,11 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, Put } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -15,11 +15,14 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('me')
+  @ApiOperation({ summary: 'Lấy thông tin profile của chính mình' })
   findMe(@Req() req: any) {
     return this.usersService.findOne(req.user.sub);
   }
 
   @Patch('me')
+  @ApiOperation({ summary: 'Cập nhật profile cá nhân' })
+  @ApiBody({ type: UpdateUserDto })
   updateMe(@Req() req: any, @Body() updateUserDto: UpdateUserDto) {
     return this.usersService.update(req.user.sub, updateUserDto);
   }
@@ -35,44 +38,55 @@ export class UsersController {
 
   @Get('admins')
   @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Danh sách nhân sự cấp cao (Admins)' })
   findAdmins() {
     return this.usersService.findAdminLevelUsers();
   }
 
   @Post('admins')
   @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Tạo tài khoản Admin mới' })
+  @ApiBody({ type: CreateUserDto })
   createAdmin(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
 
   @Post()
   @Roles('ADMIN')
+  @ApiOperation({ summary: 'Tạo nhân viên mới' })
+  @ApiBody({ type: CreateUserDto })
   create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
 
   @Get()
+  @ApiOperation({ summary: 'Danh sách tất cả nhân sự' })
   findAll() {
     return this.usersService.findAll();
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Lấy thông tin chi tiết một nhân viên' })
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Cập nhật thông tin nhân viên theo ID' })
+  @ApiBody({ type: UpdateUserDto })
   update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
     return this.usersService.update(id, updateUserDto);
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Xóa nhân viên khỏi hệ thống' })
   remove(@Param('id') id: string) {
     return this.usersService.remove(id);
   }
 
   @Patch(':id/revoke')
   @Roles('HR', 'ADMIN')
+  @ApiOperation({ summary: 'Thu hồi toàn bộ quyền truy cập của nhân viên' })
   revoke(@Param('id') id: string) {
     return this.usersService.revoke(id);
   }
@@ -85,9 +99,9 @@ export class UsersController {
     return this.usersService.listCredentials(id);
   }
 
-  @Post(':id/assign-rfid')
+  @Put(':id/rfid')
   @Roles('HR', 'ADMIN')
-  @ApiOperation({ summary: 'Gán thẻ RFID mới cho user (thẻ cũ bị vô hiệu hóa tự động)' })
+  @ApiOperation({ summary: 'Gán/Cập nhật thẻ RFID cho user (thẻ cũ bị vô hiệu hóa)' })
   assignRfid(@Param('id') id: string, @Body('rfid_uid') rfidUid: string) {
     return this.usersService.assignRfid(id, rfidUid);
   }

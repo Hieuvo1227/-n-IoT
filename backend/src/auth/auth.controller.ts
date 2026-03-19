@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, UnauthorizedException, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Get, Body, UnauthorizedException, UseGuards, Request, Query, ParseIntPipe } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -28,6 +28,21 @@ export class AuthController {
   @ApiOperation({ summary: 'Sinh QR token ngắn hạn 30s để mở cửa' })
   async getQrToken(@Request() req: any) {
     return this.authService.generateQrToken(req.user.sub);
+  }
+
+  /**
+   * Sinh token QR dài hạn (2-4 tiếng).
+   * Yêu cầu JWT hợp lệ. Hành động này sẽ được báo cáo cho Admin.
+   */
+  @Get('qr-extended')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Sinh QR token dài hạn (2-4h) để mở cửa' })
+  async getExtendedQrToken(
+    @Request() req: any,
+    @Query('hours', new ParseIntPipe()) hours: number,
+  ) {
+    return this.authService.generateExtendedQrToken(req.user.sub, hours);
   }
 
   /**

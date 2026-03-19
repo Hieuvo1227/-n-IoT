@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 import * as nodemailer from 'nodemailer';
 
 @Injectable()
@@ -19,10 +20,11 @@ export class EmailService {
   }
 
   /**
-   * Gửi email đặt lại mật khẩu.
-   * Link reset: FRONTEND_URL/reset-password?token=<token>
+   * Listen for password reset event
    */
-  async sendPasswordReset(to: string, fullName: string, resetToken: string): Promise<void> {
+  @OnEvent('auth.password_reset')
+  async handlePasswordReset(payload: { to: string; fullName: string; resetToken: string }) {
+    const { to, fullName, resetToken } = payload;
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
     const resetLink = `${frontendUrl}/reset-password?token=${resetToken}`;
 
@@ -55,14 +57,18 @@ export class EmailService {
       this.logger.log(`Password reset email sent to ${to}`);
     } catch (err) {
       this.logger.error(`Failed to send password reset email to ${to}`, err);
-      throw err;
     }
   }
 
   /**
-   * Gửi thông báo qua email khi có cảnh báo bảo mật mới.
+   * Listen for critical security events
    */
-  async sendAlertNotification(to: string, alertTitle: string, alertLevel: string, alertDesc: string): Promise<void> {
+  @OnEvent('security.critical')
+  async handleCriticalAlert(payload: { alertTitle: string; alertLevel: string; alertDesc: string }) {
+    const { alertTitle, alertLevel, alertDesc } = payload;
+    const adminEmail = process.env.MAIL_USER; // Default to sender for testing/demo
+    if (!adminEmail) return;
+
     const levelColors: Record<string, string> = {
       CRITICAL: '#dc2626',
       WARNING: '#d97706',
@@ -86,33 +92,29 @@ export class EmailService {
     try {
       await this.transporter.sendMail({
         from: `"SAMS Alerts" <${process.env.MAIL_USER}>`,
-        to,
+        to: adminEmail,
         subject: `[SAMS ${alertLevel}] ${alertTitle}`,
         html,
       });
-      this.logger.log(`Alert notification email sent to ${to}`);
+      this.logger.log(`Critical alert email sent to ${adminEmail}`);
     } catch (err) {
-      this.logger.error(`Failed to send alert notification email to ${to}`, err);
-      // Không throw — email failure không nên block luồng chính
+      this.logger.error(`Failed to send alert notification email to ${adminEmail}`, err);
     }
   }
 
   /**
-   * Gửi thông báo push qua email khi user nhận được notification mới.
+   * Listen for new notification events
    */
-  async sendNewNotification(
-    to: string,
-    fullName: string,
-    notificationTitle: string,
-    notificationMessage: string,
-  ): Promise<void> {
+  @OnEvent('notification.new')
+  async handleNewNotification(payload: { to: string; fullName: string; title: string; message: string }) {
+    const { to, fullName, title, message } = payload;
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #f9fafb;">
         <h2 style="color: #1e293b; font-size: 18px;">🔔 Thông báo mới từ SAMS</h2>
         <p style="color: #64748b; font-size: 14px;">Xin chào <strong>${fullName}</strong>, bạn có một thông báo mới:</p>
         <div style="background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 16px 0;">
-          <p style="color: #1e293b; font-weight: 700; margin: 0 0 8px;">${notificationTitle}</p>
-          <p style="color: #64748b; font-size: 13px; margin: 0;">${notificationMessage}</p>
+          <p style="color: #1e293b; font-weight: 700; margin: 0 0 8px;">${title}</p>
+          <p style="color: #64748b; font-size: 13px; margin: 0;">${message}</p>
         </div>
         <p style="color: #94a3b8; font-size: 12px; text-align: center;">Đăng nhập vào SAMS để xem toàn bộ thông báo.</p>
         <p style="color: #cbd5e1; font-size: 11px; text-align: center;">SAMS — Smart Access Management System</p>
@@ -123,7 +125,7 @@ export class EmailService {
       await this.transporter.sendMail({
         from: `"SAMS" <${process.env.MAIL_USER}>`,
         to,
-        subject: `[SAMS] ${notificationTitle}`,
+        subject: `[SAMS] ${title}`,
         html,
       });
     } catch (err) {

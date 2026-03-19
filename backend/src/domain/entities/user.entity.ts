@@ -53,6 +53,9 @@ export class User {
   @Column({ type: 'varchar', length: 255, nullable: true })
   id_card_location: string | null;
 
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  department: string | null;
+
   @Column({ type: 'varchar', length: 50, nullable: true })
   tax_id: string | null;
 
@@ -96,21 +99,20 @@ export class User {
   @Column({ type: 'varchar', length: 255, nullable: true, select: false })
   password: string | null;
 
+  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+  reset_password_token: string | null;
+
+  @Column({ type: 'timestamp', nullable: true, select: false })
+  reset_password_expires: Date | null;
+
   @Column({ type: 'varchar', length: 20, default: 'ACTIVE' })
   status: string;
 
+  @Column({ type: 'text', nullable: true })
+  avatar_url: string | null;
+
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   created_at: Date;
-
-  /**
-   * Token đặt lại mật khẩu (sha256 hex). select:false để không bao giờ lộ qua API.
-   */
-  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
-  password_reset_token: string | null;
-
-  /** Thời gian hết hạn của reset token — 15 phút sau khi tạo */
-  @Column({ type: 'timestamp', nullable: true, select: false })
-  reset_token_expires: Date | null;
 
   @OneToMany(() => Credential, (credential) => credential.user)
   credentials: Credential[];

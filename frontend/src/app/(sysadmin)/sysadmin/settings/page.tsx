@@ -24,6 +24,7 @@ import apiClient from '@/lib/api-client';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { useConfirm } from '@/components/shared/ConfirmContext';
+import { useToast } from '@/components/shared/Toast';
 
 interface SettingsData {
   qr_token_ttl: number;
@@ -33,7 +34,8 @@ interface SettingsData {
 }
 
 export default function GlobalSettingsPage() {
-  const { confirm, alert } = useConfirm();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -77,17 +79,17 @@ export default function GlobalSettingsPage() {
     try {
       setSaving(true);
       await apiClient.patch('/settings', data);
-      alert({
+      toast({
         title: 'Settings Synchronized',
         message: 'Global architectural parameters updated successfully.',
-        type: 'success'
+        variant: 'success'
       });
     } catch (error) {
       console.error('Update failed', error);
-      alert({
+      toast({
         title: 'Sync Failure',
         message: 'Failed to update settings. Please check network connectivity.',
-        type: 'danger'
+        variant: 'error'
       });
     } finally {
       setSaving(false);
@@ -105,10 +107,10 @@ export default function GlobalSettingsPage() {
     if (isConfirmed) {
       try {
         // Placeholder for purge API
-        alert({
+        toast({
           title: 'Purge Initialized',
-          message: 'Audit log purge sequence started. System resources may be affected for a few minutes.',
-          type: 'info'
+          message: 'Audit log purge sequence started. System resources may be affected.',
+          variant: 'info'
         });
       } catch (error) {
         console.error('Purge failed', error);

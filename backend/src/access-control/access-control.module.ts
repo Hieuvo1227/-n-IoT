@@ -20,6 +20,7 @@ import { AuthModule } from '../auth/auth.module';
 import { DevicesModule } from '../devices/devices.module';
 import { AccessLogsController } from './access-logs.controller';
 import { SettingsModule } from '../settings/settings.module';
+import { AlertsModule } from '../alerts/alerts.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { SettingsModule } from '../settings/settings.module';
     AuthModule,
     DevicesModule,
     SettingsModule,
+    AlertsModule,
   ],
   providers: [AccessControlService, RiskEngineService],
   controllers: [AccessControlController, MqttController, AccessLogsController],

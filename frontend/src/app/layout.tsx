@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 
 import { LanguageProvider } from '@/modules/i18n/LanguageContext';
 import { ConfirmProvider } from '@/components/shared/ConfirmContext';
+import { ToastProvider } from '@/components/shared/Toast';
 
 export default function RootLayout({
   children,
@@ -23,7 +24,9 @@ export default function RootLayout({
           <LanguageProvider>
             <AuthProvider>
               <ConfirmProvider>
-                {children}
+                <ToastProvider>
+                  {children}
+                </ToastProvider>
               </ConfirmProvider>
             </AuthProvider>
           </LanguageProvider>

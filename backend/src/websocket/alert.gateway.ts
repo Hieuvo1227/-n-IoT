@@ -59,4 +59,9 @@ export class AlertWebsocketGateway
   broadcastSecurityAlert(data: any) {
     this.server.emit('security-alert', data);
   }
+
+  // Hàm để báo trạng thái LOCKDOWN toàn hệ thống
+  broadcastLockdown(locked: boolean) {
+    this.server.emit('system-lockdown', { locked });
+  }
 }

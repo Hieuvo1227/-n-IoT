@@ -14,16 +14,20 @@ import {
   Zap,
   Loader2
 } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
 import { Card } from '@/components/shared/Card';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
+import { useConfirm } from '@/components/shared/ConfirmContext';
+import { useToast } from '@/components/shared/Toast';
 import apiClient from '@/lib/api-client';
 
 const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
 
 export default function SysAdminDashboard() {
   const { t } = useTranslation();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   
   // SWR automatically handles caching, revalidation, and retry on error
   const { data, error, isLoading, mutate } = useSWR('/stats/overview', fetcher, {
@@ -49,7 +53,35 @@ export default function SysAdminDashboard() {
     );
   }
 
-  const { totalUsers, totalDevices, totalZones, onlineDevices, pendingAlerts, todayEntries, trends, recentAlerts } = data;
+  const { totalUsers, totalDevices, totalZones, onlineDevices, pendingAlerts, todayEntries, trends, recentAlerts, zoneHeatmap } = data;
+
+  const COLORS = ['#4680FF', '#1890FF', '#004AEB', '#85A5FF', '#ADC6FF'];
+
+  const handleRebootCluster = async () => {
+    const isConfirmed = await confirm({
+      title: 'Xác nhận khởi động lại Cluster',
+      message: 'Bạn có chắc chắn muốn khởi động lại toàn bộ Cluster MQTT? Tất cả thiết bị sẽ bị ngắt kết nối tạm thời và dữ liệu realtime có thể bị gián đoạn.',
+      type: 'danger',
+      confirmText: 'Khởi động lại ngay'
+    });
+
+    if (!isConfirmed) return;
+
+    try {
+      await apiClient.put('/devices/reboot-all');
+      toast({
+        title: 'Cluster Rebooted',
+        message: 'Lệnh Reboot đã được phát tới toàn bộ thiết bị trong surveillance grid.',
+        variant: 'success'
+      });
+    } catch (e: any) {
+      toast({
+        title: 'Neural Link Failure',
+        message: e?.response?.data?.message || 'Lỗi khi phát lệnh reboot tới cluster.',
+        variant: 'error'
+      });
+    }
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -58,8 +90,8 @@ export default function SysAdminDashboard() {
         description="Giám sát tổng quan hệ thống SAMS, trạng thái thiết bị IoT và phân tích an ninh theo thời gian thực."
         portalName="SYSADMIN"
       />
-
-      {/* Global Metrics Grid */}
+      
+      {/* Rest of the metrics grid remains the same... */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6 border-[#F0F0F0]">
            <div className="flex items-start justify-between">
@@ -158,30 +190,62 @@ export default function SysAdminDashboard() {
            </div>
         </Card>
 
-        {/* Action Panel & Overview */}
-        <div className="space-y-6">
-           {/* Zone info */}
-           <Card className="bg-[#F8F9FA] border-none shadow-sm flex items-center justify-between p-6">
-              <div className="space-y-1">
-                <p className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest">Khu vực kiểm soát (Zones)</p>
-                <p className="text-2xl font-bold text-[#262626] font-sans">{totalZones}</p>
+        {/* Action Panel & Heatmap */}
+        <div className="space-y-6 lg:col-span-1">
+           <Card title="Zone Intelligence" description="Real-time personnel density (24h)" className="border-none shadow-sm relative overflow-hidden bg-white">
+              <div className="h-[280px] mt-4">
+                 <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={zoneHeatmap} layout="vertical" margin={{ left: 10, right: 30, top: 0, bottom: 0 }}>
+                       <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f0f0f0" />
+                       <XAxis type="number" hide />
+                       <YAxis 
+                         dataKey="zone" 
+                         type="category" 
+                         axisLine={false} 
+                         tickLine={false} 
+                         tick={{ fill: '#8C8C8C', fontSize: 10, fontWeight: 'bold' }}
+                         width={100}
+                       />
+                       <Tooltip 
+                        cursor={{ fill: '#F0F4FF' }}
+                        contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '12px', fontWeight: 'bold' }}
+                       />
+                       <Bar 
+                         dataKey="count" 
+                         fill="#4680FF" 
+                         radius={[0, 4, 4, 0]} 
+                         barSize={24}
+                       >
+                         {zoneHeatmap.map((entry: any, index: number) => (
+                           <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                         ))}
+                       </Bar>
+                    </BarChart>
+                 </ResponsiveContainer>
               </div>
-              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-[#4680FF] shadow-sm">
-                 <MapPin size={24} />
+              <div className="mt-4 flex items-center justify-between px-2">
+                 <div className="flex items-center space-x-2">
+                    <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                    <span className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">Live Flow Stream</span>
+                 </div>
+                 <span className="text-[10px] font-bold text-[#4680FF] uppercase tracking-widest bg-blue-50 px-2 py-0.5 rounded">Neural Analysis</span>
               </div>
            </Card>
 
-           <Card title="Operational Desk" description="Critical system interventions" className="bg-[#F0F4FF]/30 border-[#4680FF]/10 h-full">
-              <div className="space-y-4">
-                 <button className="w-full h-12 bg-[#4680FF] text-white rounded-none font-bold uppercase text-[10px] tracking-widest shadow-lg shadow-[#4680FF]/20 hover:bg-[#004AEB] transition-all flex items-center justify-center space-x-2">
+           <Card title="Operational Desk" description="Critical system interventions" className="bg-[#F0F4FF]/30 border-[#4680FF]/10">
+              <div className="space-y-3">
+                 <button 
+                    onClick={handleRebootCluster}
+                    className="w-full h-11 bg-[#4680FF] text-white rounded-none font-bold uppercase text-[10px] tracking-widest shadow-lg shadow-[#4680FF]/20 hover:bg-[#004AEB] transition-all flex items-center justify-center space-x-2"
+                 >
                     <RefreshCw size={14} />
                     <span>Reboot MQTT Cluster</span>
                  </button>
-                 <button className="w-full h-12 bg-white text-[#262626] border border-[#F0F0F0] rounded-none font-bold uppercase text-[10px] tracking-widest hover:border-[#4680FF] transition-all flex items-center justify-center space-x-2">
+                 <button className="w-full h-11 bg-white text-[#262626] border border-[#F0F0F0] rounded-none font-bold uppercase text-[10px] tracking-widest hover:border-[#4680FF] transition-all flex items-center justify-center space-x-2">
                     <Layers size={14} />
                     <span>Sync Node Configs</span>
                  </button>
-                 <button className="w-full h-12 bg-transparent text-red-500 border border-red-100 rounded-none font-bold uppercase text-[10px] tracking-widest hover:bg-red-50 hover:border-red-200 transition-all flex items-center justify-center space-x-2">
+                 <button className="w-full h-11 bg-transparent text-red-500 border border-red-100 rounded-none font-bold uppercase text-[10px] tracking-widest hover:bg-red-50 hover:border-red-200 transition-all flex items-center justify-center space-x-2">
                     <Zap size={14} />
                     <span>Emergency Stop</span>
                  </button>

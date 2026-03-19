@@ -67,7 +67,7 @@ export class UsersService {
   }
 
   findAll(): Promise<User[]> {
-    return this.userRepo.find({ relations: ['role'] });
+    return this.userRepo.find({ relations: ['role', 'credentials'] });
   }
 
   findOneByEmail(email: string): Promise<User | null> {
@@ -176,22 +176,33 @@ export class UsersService {
 
   /**
    * Gán thẻ RFID mới cho user.
-   * Hành động này tự động vô hiệu hóa tất cả thẻ RFID cũ để tránh song song.
+   * Hành động này tự động vô hiệu hóa tất cả thẻ RFID cũ của user này
+   * và đảm bảo UID mới không bị trùng lặp với bất kỳ thẻ đang active nào khác.
    */
   async assignRfid(
     userId: string,
     rfidUid: string,
   ): Promise<Credential> {
+    // 1. Kiểm tra UID có đang được sử dụng bởi ai đó khác không
+    const existing = await this.credentialRepo.findOne({
+      where: { cred_value: rfidUid, is_active: true },
+      relations: ['user'],
+    });
+
+    if (existing && existing.user?.id !== userId) {
+      throw new Error(`Thẻ RFID UID ${rfidUid} đang được sử dụng bởi nhân viên khác (${existing.user?.full_name}).`);
+    }
+
     const user = await this.userRepo.findOne({ where: { id: userId } });
     if (!user) throw new NotFoundException('User not found');
 
-    // Vô hiệu hóa tất cả thẻ RFID cũ đang active
+    // 2. Vô hiệu hóa tất cả thẻ RFID cũ của user này
     await this.credentialRepo.update(
       { user: { id: userId }, cred_type: 'RFID', is_active: true },
       { is_active: false },
     );
 
-    // Tạo credential mới
+    // 3. Tạo/Cập nhật credential mới
     const credential = this.credentialRepo.create({
       user,
       cred_type: 'RFID',

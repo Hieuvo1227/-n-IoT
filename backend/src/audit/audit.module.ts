@@ -4,7 +4,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AuditService } from './audit.service';
 import { AuditController } from './audit.controller';
 import { SystemAuditLog, SystemAuditLogSchema } from '../domain/schemas/system-audit-log.schema';
-import { AuditLogInterceptor } from '../common/interceptors/audit-log.interceptor';
+import { AuditLogInterceptor } from './audit.interceptor';
 
 @Module({
   imports: [

@@ -33,6 +33,7 @@ export class AccessControlService {
     private readonly riskEngine: RiskEngineService,
     private readonly liveGateway: LiveGateway,
     private readonly alertGateway: AlertWebsocketGateway,
+    private readonly alertsService: import('../alerts/alerts.service').AlertsService,
     private readonly jwtService: JwtService,
   ) {}
 
@@ -73,6 +74,7 @@ export class AccessControlService {
       this.liveGateway.emitLiveFeed({
         user_id: null,
         user_name: null,
+        avatar_url: null,
         device_id: device.id,
         zone_name: device.zone?.zone_name ?? null,
         status: 'DENIED',
@@ -129,6 +131,7 @@ export class AccessControlService {
     this.liveGateway.emitLiveFeed({
       user_id: user.id,
       user_name: user.full_name,
+      avatar_url: user.avatar_url,
       device_id: device.id,
       zone_name: device.zone?.zone_name ?? null,
       status,
@@ -137,8 +140,18 @@ export class AccessControlService {
       timestamp: now.toISOString(),
     });
 
-    // 7. Nếu HIGH RISK → phát thêm critical-alert
+    // 7. Nếu HIGH RISK → phát thêm critical-alert và lưu vào DB
     if (riskResult.risk_score >= 75) {
+      // Lưu alert vào MongoDB (điều này sẽ kích hoạt EmailService qua EventEmitter trong AlertsService)
+      await this.alertsService.create({
+        device_id: device.id,
+        alert_type: 'HIGH_RISK_ACCESS',
+        severity: 'CRITICAL',
+        message: `Phát hiện truy cập rủi ro cao: ${user.full_name}`,
+        description: `Người dùng ${user.full_name} (${user.id}) đã bị từ chối truy cập tại thiết bị ${device.device_name} (Zone: ${device.zone?.zone_name}) với mức rủi ro ${riskResult.risk_score}%. Lý do: ${deny_reason}.`,
+        status: 'NEW',
+      });
+
       this.liveGateway.emitCriticalAlert({
         user_id: user.id,
         device_id: device.id,
@@ -213,6 +226,7 @@ export class AccessControlService {
       this.liveGateway.emitLiveFeed({
         user_id: user.id,
         user_name: user.full_name,
+        avatar_url: user.avatar_url,
         device_id: 'QR_SCANNER_VIRTUAL',
         zone_name: 'Smart Gateway',
         status: 'GRANTED',

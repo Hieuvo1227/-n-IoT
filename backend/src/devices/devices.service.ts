@@ -78,4 +78,20 @@ export class DevicesService {
     
     return { success: true, message: `Reboot command sent to ${device.device_name}` };
   }
+
+  async rebootAll() {
+    const devices = await this.findAll();
+    const results = [];
+    
+    for (const device of devices) {
+      const topic = `sams/door/response/${device.mac_address}`;
+      this.mqttClient.emit(topic, { command: 'REBOOT' });
+      results.push(device.device_name);
+    }
+    
+    return { 
+      success: true, 
+      message: `Reboot command sent to ${devices.length} devices: ${results.join(', ')}` 
+    };
+  }
 }

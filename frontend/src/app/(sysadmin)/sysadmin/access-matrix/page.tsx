@@ -19,6 +19,8 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { useConfirm } from '@/components/shared/ConfirmContext';
+import { useToast } from '@/components/shared/Toast';
+import { Skeleton } from '@/components/shared/Skeleton';
 import { Card } from '@/components/shared/Card';
 import { Modal } from '@/components/shared/Modal';
 import { Button } from '@/components/shared/Button';
@@ -58,7 +60,8 @@ const DAYS_OF_WEEK = [
 ];
 
 export default function AccessMatrixPage() {
-  const { confirm, alert } = useConfirm();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const { t } = useTranslation();
   const [rules, setRules] = useState<AccessRule[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -121,10 +124,10 @@ export default function AccessMatrixPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.allowed_days.length === 0) {
-      alert({
+      toast({
         title: 'Policy Validation',
         message: 'Please select at least one day for this access rule.',
-        type: 'warning'
+        variant: 'error'
       });
       return;
     }
@@ -136,21 +139,18 @@ export default function AccessMatrixPage() {
         role_id: Number(formData.role_id),
         zone_id: Number(formData.zone_id),
       });
-      setIsModalOpen(false);
-      setFormData({
-        role_id: '',
-        zone_id: '',
-        allowed_days: [],
-        start_time: '08:00',
-        end_time: '18:00',
+      toast({
+        title: 'Rule Initialized',
+        message: 'New access policy has been committed to the security engine.',
+        variant: 'success'
       });
       fetchData();
     } catch (error) {
       console.error('Submission failed', error);
-      alert({
+      toast({
         title: 'System Error',
         message: 'Failed to create access rule. Please check if the role and zone are selected.',
-        type: 'danger'
+        variant: 'error'
       });
     } finally {
       setSubmitLoading(false);
@@ -168,9 +168,19 @@ export default function AccessMatrixPage() {
     if (isConfirmed) {
       try {
         await apiClient.delete(`/access-rules/${id}`);
+        toast({
+          title: 'Policy Removed',
+          message: 'The access rule has been successfully decommissioned.',
+          variant: 'success'
+        });
         fetchData();
       } catch (error) {
         console.error('Delete failed', error);
+        toast({
+          title: 'Engine Error',
+          message: 'Failed to decommission policy. Rule might be referenced in active logs.',
+          variant: 'error'
+        });
       }
     }
   };

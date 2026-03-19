@@ -82,7 +82,40 @@ export class StatsService {
     return Array.from(daysMap.values());
   }
 
-  async getOverview() {
+  async getZoneHeatmap(): Promise<{ zone: string; count: number }[]> {
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+    const aggregation = await this.accessLogModel.aggregate([
+      { $match: { createdAt: { $gte: twentyFourHoursAgo }, zone_id: { $ne: null } } },
+      { $group: { _id: '$zone_id', count: { $sum: 1 } } },
+    ]).exec();
+
+    if (aggregation.length === 0) return [];
+
+    // Map IDs to Names from Postgres
+    const zones = await this.zoneRepo.find();
+    const zoneMap = new Map(zones.map(z => [z.id, z.zone_name]));
+
+    return aggregation.map(item => ({
+      zone: zoneMap.get(item._id) || 'Unknown Zone',
+      count: item.count,
+    }));
+  }
+
+  async getOverview(): Promise<{
+    totalUsers: number;
+    totalDevices: number;
+    totalZones: number;
+    onlineDevices: number;
+    pendingAlerts: number;
+    todayEntries: number;
+    recentAlerts: SecurityAlert[];
+    trends: { name: string; access: number; alerts: number }[];
+    zoneHeatmap: { zone: string; count: number }[];
+    activePersonnel: number;
+    rfidIssued: number;
+    departmentStats: { name: string; value: number }[];
+  }> {
     // Thiết bị online: heartbeat gửi lên hệ thống trong vòng 90 giây gần nhất
     const heartbeatThreshold = new Date(Date.now() - 90_000);
 
@@ -90,7 +123,19 @@ export class StatsService {
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
-    const [totalUsers, totalDevices, totalZones, onlineDevices, pendingAlerts, todayEntries, trends] = await Promise.all([
+    const [
+      totalUsers, 
+      totalDevices, 
+      totalZones, 
+      onlineDevices, 
+      pendingAlerts, 
+      todayEntries, 
+      trends,
+      zoneHeatmap,
+      activePersonnel,
+      rfidIssued,
+      departmentStats
+    ] = await Promise.all([
       this.userRepo.count({ where: { status: 'ACTIVE' } }),
       this.deviceRepo.count(),
       this.zoneRepo.count(),
@@ -98,6 +143,17 @@ export class StatsService {
       this.alertModel.countDocuments({ status: 'PENDING' }),
       this.accessLogModel.countDocuments({ createdAt: { $gte: todayStart }, status: 'GRANTED' }),
       this.getTrends(),
+      this.getZoneHeatmap(),
+      // Thống kê nhân sự nâng cao
+      this.userRepo.count({ where: { status: 'ACTIVE' } }),
+      this.userRepo.createQueryBuilder('user')
+        .where('user.rfid_uid IS NOT NULL')
+        .getCount(),
+      this.userRepo.createQueryBuilder('user')
+        .select('user.department', 'name')
+        .addSelect('COUNT(user.id)', 'value')
+        .groupBy('user.department')
+        .getRawMany()
     ]);
 
     // Lấy 5 cảnh báo gần nhất để hiển thị trực tiếp lên Dashboard
@@ -116,6 +172,50 @@ export class StatsService {
       todayEntries,
       recentAlerts,
       trends,
+      zoneHeatmap,
+      activePersonnel,
+      rfidIssued,
+      departmentStats,
     };
+  }
+
+  async exportAccessLogs(startDate: string, endDate: string): Promise<string> {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    
+    const diffTime = Math.abs(end.getTime() - start.getTime());
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays > 31) {
+      throw new Error('Chỉ được xuất dữ liệu tối đa trong vòng 31 ngày.');
+    }
+
+    const logs = await this.accessLogModel
+      .find({
+        createdAt: { $gte: start, $lte: end }
+      })
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+
+    // Lấy mapping từ Postgres để hiển thị tên thân thiện
+    const [users, zones] = await Promise.all([
+      this.userRepo.find({ select: ['id', 'full_name'] }),
+      this.zoneRepo.find({ select: ['id', 'zone_name'] })
+    ]);
+
+    const userMap = new Map(users.map(u => [u.id, u.full_name]));
+    const zoneMap = new Map(zones.map(z => [String(z.id), z.zone_name]));
+
+    // Sinh nội dung CSV
+    const header = 'Timestamp,Employee,Zone,Status\n';
+    const rows = logs.map(log => {
+      const time = log.createdAt.toISOString();
+      const userName = userMap.get(log.user_id) || 'Unknown User';
+      const zoneName = zoneMap.get(String(log.zone_id)) || 'Unknown Zone';
+      return `${time},"${userName}","${zoneName}","${log.status}"`;
+    }).join('\n');
+
+    return header + rows;
   }
 }

@@ -5,6 +5,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MongooseModule } from '@nestjs/mongoose';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { UsersModule } from './users/users.module';
 import { DevicesModule } from './devices/devices.module';
 import { RolesModule } from './roles/roles.module';
@@ -30,6 +31,7 @@ import { EmailModule } from './common/email.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+    EventEmitterModule.forRoot(),
 
     // Kết nối PostgreSQL qua TypeORM, sử dụng DATABASE_URL trong .env
     TypeOrmModule.forRootAsync({

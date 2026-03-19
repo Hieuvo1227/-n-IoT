@@ -1,9 +1,9 @@
 import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, MoreThan } from 'typeorm';
+import { Repository } from 'typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { UsersService } from '../users/users.service';
-import { EmailService } from '../common/services/email.service';
 import { User } from '../domain/entities/user.entity';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
@@ -13,7 +13,7 @@ export class AuthService {
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
-    private emailService: EmailService,
+    private eventEmitter: EventEmitter2,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
   ) {}
@@ -24,14 +24,10 @@ export class AuthService {
     if (user && user.password) {
       const isMatch = await bcrypt.compare(pass, user.password);
       if (isMatch) {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { password, ...result } = user;
         return result;
-      } else {
-        console.log(`Login failed for ${trimmedEmail}: Password mismatch`);
       }
-    } else {
-      console.log(`Login failed for ${trimmedEmail}: User not found or no password`);
     }
     return null;
   }
@@ -50,8 +46,6 @@ export class AuthService {
 
   /**
    * Tạo token QR ngắn hạn 30 giây dùng để mở cửa.
-   * Payload có trường `purpose: 'door_access'` để phân biệt với
-   * access token thông thường — token này KHÔNG được dùng để gọi API.
    */
   async generateQrToken(userId: string): Promise<{ token: string; expires_in: number }> {
     const payload = {
@@ -63,34 +57,58 @@ export class AuthService {
   }
 
   /**
-   * Bước 1 Quên mật khẩu: Tạo token reset 15 phút và gửi email.
-   * Luôn trả về success kể cả khi email không tồn tại (tránh user enumeration).
+   * Tạo token QR dài hạn (2-4 tiếng) dùng cho các trường hợp đặc biệt.
+   * Hành động này sẽ được ghi nhật ký và báo cáo cho Admin.
+   */
+  async generateExtendedQrToken(userId: string, hours: number): Promise<{ token: string; expires_in: number }> {
+    if (![2, 3, 4].includes(hours)) {
+      throw new BadRequestException('Thời gian QR dài hạn chỉ hỗ trợ 2, 3 hoặc 4 tiếng.');
+    }
+
+    const payload = {
+      sub: userId,
+      purpose: 'door_access_extended',
+    };
+
+    const seconds = hours * 3600;
+    const token = this.jwtService.sign(payload, { expiresIn: `${hours}h` });
+
+    // Phát sự kiện để AlertsService ghi log (Tránh Circular Dependency)
+    this.eventEmitter.emit('security.qr.extended', { userId, hours });
+
+    return { token, expires_in: seconds };
+  }
+
+  /**
+   * Bước 1 Quên mật khẩu: Tạo token reset 15 phút và phát sự kiện gửi email.
    */
   async forgotPassword(email: string): Promise<{ message: string }> {
     const user = await this.userRepo
       .createQueryBuilder('user')
-      .addSelect('user.password_reset_token')
-      .addSelect('user.reset_token_expires')
+      .addSelect('user.reset_password_token')
+      .addSelect('user.reset_password_expires')
       .where('user.email = :email', { email: email.trim().toLowerCase() })
       .getOne();
 
     if (!user) {
-      // Trả về success để tránh information leak
       return { message: 'Nếu email tồn tại trong hệ thống, bạn sẽ nhận được hướng dẫn qua email.' };
     }
 
-    // Sinh token ngẫu nhiên 32 bytes
+    // Sinh token ngẫu nhiên
     const rawToken = crypto.randomBytes(32).toString('hex');
     const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 phút
 
-    // Lưu hash vào DB (không bao giờ lưu rawToken)
-    user.password_reset_token = hashedToken;
-    user.reset_token_expires = expiresAt;
+    user.reset_password_token = hashedToken;
+    user.reset_password_expires = expiresAt;
     await this.userRepo.save(user);
 
-    // Gửi email với rawToken (link chứa rawToken, không phải hash)
-    await this.emailService.sendPasswordReset(user.email, user.full_name, rawToken);
+    // Phát sự kiện async để EmailService xử lý gửi mail ngầm
+    this.eventEmitter.emit('auth.password_reset', {
+      to: user.email,
+      fullName: user.full_name,
+      resetToken: rawToken,
+    });
 
     return { message: 'Nếu email tồn tại trong hệ thống, bạn sẽ nhận được hướng dẫn qua email.' };
   }
@@ -101,25 +119,22 @@ export class AuthService {
   async resetPassword(rawToken: string, newPassword: string): Promise<{ message: string }> {
     const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
 
-    // Tìm user có token hợp lệ và chưa hết hạn
     const user = await this.userRepo
       .createQueryBuilder('user')
       .addSelect('user.password')
-      .addSelect('user.password_reset_token')
-      .addSelect('user.reset_token_expires')
-      .where('user.password_reset_token = :token', { token: hashedToken })
-      .andWhere('user.reset_token_expires > :now', { now: new Date() })
+      .addSelect('user.reset_password_token')
+      .addSelect('user.reset_password_expires')
+      .where('user.reset_password_token = :token', { token: hashedToken })
+      .andWhere('user.reset_password_expires > :now', { now: new Date() })
       .getOne();
 
     if (!user) {
-      throw new BadRequestException('Token không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu đặt lại mật khẩu lại.');
+      throw new BadRequestException('Token không hợp lệ hoặc đã hết hạn.');
     }
 
-    // Hash mật khẩu mới
-    const hashed = await bcrypt.hash(newPassword, 10);
-    user.password = hashed;
-    user.password_reset_token = null;
-    user.reset_token_expires = null;
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.reset_password_token = null; // Invalidate after use
+    user.reset_password_expires = null;
     await this.userRepo.save(user);
 
     return { message: 'Mật khẩu đã được cập nhật thành công!' };

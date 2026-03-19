@@ -10,6 +10,8 @@ import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { useConfirm } from '@/components/shared/ConfirmContext';
+import { useToast } from '@/components/shared/Toast';
+import { Skeleton } from '@/components/shared/Skeleton';
 
 interface AccessRule {
   id: string;
@@ -22,7 +24,8 @@ interface AccessRule {
 }
 
 export default function AccessRulesMatrixPage() {
-  const { confirm, alert } = useConfirm();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const { t } = useTranslation();
   const [rules, setRules] = useState<AccessRule[]>([]);
   const [zones, setZones] = useState<any[]>([]);
@@ -90,16 +93,26 @@ export default function AccessRulesMatrixPage() {
     try {
       if (editingRule) {
         await apiClient.patch(`/access-rules/${editingRule.id}`, formData);
+        toast({
+          title: 'Policy Updated',
+          message: `The security parameters for "${formData.rule_name}" have been synchronized.`,
+          variant: 'success'
+        });
       } else {
         await apiClient.post('/access-rules', formData);
+        toast({
+          title: 'Policy Committed',
+          message: `New security rule "${formData.rule_name}" is now active in the registry.`,
+          variant: 'success'
+        });
       }
       setIsModalOpen(false);
       fetchData();
     } catch (error) {
-      alert({
+      toast({
         title: 'Policy Exception',
         message: 'Failed to commit security policy to the administrative registry.',
-        type: 'danger'
+        variant: 'error'
       });
     }
   };
@@ -122,7 +135,17 @@ export default function AccessRulesMatrixPage() {
 
       <div className="grid grid-cols-1 gap-6">
         {loading ? (
-          Array(2).fill(0).map((_, i) => <div key={i} className="h-32 bg-gray-50 animate-pulse rounded-[3rem]" />)
+          Array(2).fill(0).map((_, i) => (
+            <Card key={i} className="p-8 border-none shadow-xl shadow-gray-100 flex flex-col md:flex-row md:items-center justify-between rounded-[3rem]">
+               <div className="flex items-center space-x-8">
+                  <Skeleton className="w-16 h-16 rounded-[2rem]" />
+                  <div className="space-y-3">
+                     <Skeleton className="h-6 w-48" />
+                     <Skeleton className="h-4 w-64" />
+                  </div>
+               </div>
+            </Card>
+          ))
         ) : (
           rules.map((rule) => (
             <Card key={rule.id} className="p-8 border-none shadow-xl shadow-gray-100 flex flex-col md:flex-row md:items-center justify-between group hover:bg-blue-50/50 transition-all rounded-[3rem]">
