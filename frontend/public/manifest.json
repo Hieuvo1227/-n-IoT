@@ -1,0 +1,49 @@
+{
+  "name": "SAMS — Smart Access Management System",
+  "short_name": "SAMS",
+  "description": "Hệ thống Quản lý Truy cập Thông minh cho Tòa nhà IoT",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a1a2e",
+  "theme_color": "#4680FF",
+  "orientation": "portrait-primary",
+  "categories": ["security", "productivity", "utilities"],
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/pictures/logo1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/pictures/logo1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Live Monitor",
+      "short_name": "Monitor",
+      "description": "Màn hình giám sát thời gian thực",
+      "url": "/security/live-monitor",
+      "icons": [{ "src": "/pictures/logo1.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Security Alerts",
+      "short_name": "Alerts",
+      "description": "Cảnh báo an ninh đang chờ xử lý",
+      "url": "/security/alerts",
+      "icons": [{ "src": "/pictures/logo1.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "QR Access",
+      "short_name": "QR Code",
+      "description": "Mã QR truy cập cá nhân",
+      "url": "/user/credential",
+      "icons": [{ "src": "/pictures/logo1.png", "sizes": "96x96" }]
+    }
+  ]
+}

@@ -1,299 +1,492 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import useSWR from 'swr';
 import { 
   ShieldAlert, 
   CheckCircle2, 
-  AlertOctagon, 
-  Info, 
+  AlertTriangle, 
   Search, 
   Filter, 
-  MessageSquare, 
-  Download,
-  AlertTriangle,
-  History,
-  Terminal,
+  Clock, 
+  MapPin, 
+  MoreHorizontal,
   ChevronRight,
-  UserCheck,
-  RefreshCw
+  ShieldCheck,
+  ShieldX,
+  History
 } from 'lucide-react';
-import { Card } from '@/components/shared/Card';
-import { Button } from '@/components/shared/Button';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { Card } from '@/components/shared/Card';
+import { Table } from '@/components/shared/Table';
+import { Badge } from '@/components/shared/Badge';
+import { Button } from '@/components/shared/Button';
+import { Modal } from '@/components/shared/Modal';
+import { useToast } from '@/components/shared/Toast';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import apiClient from '@/lib/api-client';
 
-import useSWR from 'swr';
+interface SecurityAlert {
+  _id: string;
+  alert_type: string;
+  severity: 'CRITICAL' | 'WARNING' | 'INFO';
+  status: 'NEW' | 'ACKNOWLEDGED' | 'RESOLVED' | 'FALSE_ALARM' | 'ESCALATED';
+  message: string;
+  description?: string;
+  device_id: string;
+  resolution_note?: string;
+  resolved_at?: string;
+  resolved_by?: string;
+  createdAt: string;
+  metadata?: any;
+  snapshot_url?: string;
+}
 
 const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
 
-export default function SecurityAlertsPage() {
+export default function AlertsPage() {
   const { t } = useTranslation();
-  const [activeAlert, setActiveAlert] = useState<any>(null);
-  const [resolving, setResolving] = useState('');
+  const { toast } = useToast();
+  const [page, setPage] = useState(1);
+  const [selectedAlert, setSelectedAlert] = useState<SecurityAlert | null>(null);
+  const [isResolveModalOpen, setIsResolveModalOpen] = useState(false);
+  const [resolutionStatus, setResolutionStatus] = useState<'ACKNOWLEDGED' | 'RESOLVED' | 'FALSE_ALARM' | 'ESCALATED'>('RESOLVED');
   const [resolutionNote, setResolutionNote] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [levelFilter, setLevelFilter] = useState('ALL');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data: alertsData, error, isLoading: loading, mutate } = useSWR('/alerts?page=1&limit=50', fetcher, { refreshInterval: 5000 });
-  const alerts = Array.isArray(alertsData) ? alertsData : alertsData?.items || alertsData?.data || [];
-
-  const handleResolve = async (id: string) => {
-    try {
-      setResolving(id);
-      await apiClient.patch(`/alerts/${id}/resolve`, { resolution_note: resolutionNote || 'Resolved by operator' });
-      // Clear selection if resolved
-      if (activeAlert?.id === id || activeAlert?._id === id) setActiveAlert(null);
-      // Immediately refetch new data
-      await mutate();
-      setResolutionNote('');
-    } catch (e) {
-      console.error('Failed to resolve alert', e);
-    } finally {
-      setResolving('');
-    }
-  };
-
-  const filteredAlerts = alerts.filter((alert: any) => {
-    const title = alert.title || alert.alert_type || '';
-    const zone = alert.zone_name || alert.zone || '';
-    const desc = alert.description || alert.message || '';
-    const matchesSearch = 
-      title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      zone.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      desc.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesLevel = levelFilter === 'ALL' || (alert.level || alert.severity) === levelFilter;
-    return matchesSearch && matchesLevel;
+  const { data, error, mutate, isLoading } = useSWR(`/alerts?page=${page}&limit=10`, fetcher, {
+    refreshInterval: 5000 // Poll every 5s for security urgency
   });
 
-  const getAlertId = (a: any) => a._id || a.id;
-  const getAlertTitle = (a: any) => a.title || a.alert_type || 'Unknown Alert';
-  const getAlertZone = (a: any) => a.zone_name || a.zone || '—';
-  const getAlertLevel = (a: any) => a.level || a.severity || 'INFO';
-  const getAlertDesc = (a: any) => a.description || a.message || '';
-  const getAlertTime = (a: any) => a.createdAt || a.time ? new Date(a.createdAt || a.time).toLocaleTimeString('vi-VN') : '—';
+  const alerts = data?.items || [];
+  const totalPages = data?.pages || 1;
 
-  const getAlertStyle = (level: string) => {
-    switch (level) {
-      case 'CRITICAL': return 'bg-red-50 text-red-600 border-red-100/50';
-      case 'WARNING': return 'bg-amber-50 text-amber-600 border-amber-100/50';
-      default: return 'bg-blue-50 text-[#4680FF] border-blue-100/50';
+  const handleResolveClick = (alert: SecurityAlert) => {
+    setSelectedAlert(alert);
+    setIsResolveModalOpen(true);
+    setResolutionStatus('RESOLVED');
+    setResolutionNote('');
+  };
+
+  const submitResolution = async () => {
+    if (!selectedAlert) return;
+    
+    // ── Optimistic UI ─────────────────────────────────────────────
+    // 1. Snapshot current data for rollback
+    const previousData = data;
+    
+    // 2. Immediately update the local cache (before API call)
+    mutate(
+      (current: any) => {
+        if (!current?.items) return current;
+        return {
+          ...current,
+          items: current.items.map((a: SecurityAlert) =>
+            a._id === selectedAlert._id
+              ? { ...a, status: resolutionStatus, resolution_note: resolutionNote }
+              : a
+          ),
+        };
+      },
+      { revalidate: false } // do NOT revalidate yet — stay optimistic
+    );
+
+    setIsResolveModalOpen(false); // Close modal immediately for snappy UX
+
+    try {
+      setIsSubmitting(true);
+      await apiClient.patch(`/alerts/${selectedAlert._id}/resolve`, {
+        status: resolutionStatus,
+        resolution_note: resolutionNote
+      });
+      
+      toast({
+        title: 'ĐÃ XỬ LÝ THÀNH CÔNG',
+        message: `Sự cố ${selectedAlert.alert_type} đã được cập nhật trạng thái ${resolutionStatus}.`,
+        variant: 'success'
+      });
+      
+      mutate(); // Now revalidate from server to confirm
+    } catch (e) {
+      // ── Rollback on failure ───────────────────────────────────────
+      mutate(previousData, { revalidate: false });
+      setIsResolveModalOpen(true); // Re-open modal so user can retry
+      toast({
+        title: 'LỖI — ĐÃ HOÀN TÁC',
+        message: 'Không thể cập nhật trạng thái sự cố. Giao diện đã được khôi phục.',
+        variant: 'error'
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  return (
-    <div className="h-full flex flex-col space-y-6 animate-in fade-in duration-700">
-      <PageHeader 
-        title={t('alerts' as any) || "Alert Handling Desk"}
-        description="Live tactical interface for threat response and security event mitigation. 24/7 Monitoring active."
-        portalName="SECURITY"
-      >
-        <Button variant="ghost" className="h-12 border-[#F0F0F0] font-bold font-sans uppercase text-[10px] tracking-[0.3em] px-8 rounded-none shadow-sm group">
-           <Download size={18} className="mr-2 text-[#8C8C8C] group-hover:text-red-500 transition-colors" />
-           {t('export' as any) || 'Export Brief'}
-        </Button>
-      </PageHeader>
+  const handleAcknowledgeClick = async (alert: SecurityAlert) => {
+    const previousData = data;
+    mutate(
+      (current: any) => {
+        if (!current?.items) return current;
+        return {
+          ...current,
+          items: current.items.map((a: SecurityAlert) =>
+            a._id === alert._id ? { ...a, status: 'ACKNOWLEDGED' } : a
+          ),
+        };
+      },
+      { revalidate: false }
+    );
 
-      {/* Main Workspace */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 min-h-0">
-        {/* Left: Alerts List */}
-        <div className="lg:col-span-7 flex flex-col space-y-6 overflow-hidden">
-          {/* List Controls */}
-          <div className="bg-white border border-[#F0F0F0] p-4 rounded-none flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
-            <div className="relative flex-1 w-full max-w-sm">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={16} />
-              <input 
-                type="text" 
-                placeholder="Search alerts active in zone..." 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-[#F8F9FA] border-none rounded-none pl-12 pr-6 py-3 text-[11px] font-bold tracking-widest uppercase outline-none focus:ring-1 focus:ring-red-500/30 transition-all placeholder:text-[#BFBFBF]" 
-              />
-            </div>
-            <div className="flex space-x-2">
-              <button 
-                onClick={() => setLevelFilter('CRITICAL')}
-                className={`h-10 px-6 rounded-none text-[10px] font-bold font-sans uppercase tracking-widest transition-all ${levelFilter === 'CRITICAL' ? 'bg-red-600 text-white shadow-lg shadow-red-500/20' : 'bg-[#F8F9FA] text-[#8C8C8C] hover:bg-red-50 hover:text-red-500'}`}
-              >
-                CRITICAL
-              </button>
-              <button 
-                onClick={() => setLevelFilter('WARNING')}
-                className={`h-10 px-6 rounded-none text-[10px] font-bold font-sans uppercase tracking-widest transition-all ${levelFilter === 'WARNING' ? 'bg-amber-500 text-white shadow-lg shadow-amber-500/20' : 'bg-[#F8F9FA] text-[#8C8C8C] hover:bg-amber-50 hover:text-amber-500'}`}
-              >
-                WARNING
-              </button>
-              <button 
-                onClick={() => setLevelFilter('ALL')}
-                className={`h-10 px-6 rounded-none text-[10px] font-bold font-sans uppercase tracking-widest transition-all ${levelFilter === 'ALL' ? 'bg-[#262626] text-white shadow-lg shadow-gray-200/50' : 'bg-[#F8F9FA] text-[#8C8C8C] hover:bg-white hover:text-[#262626] border border-transparent hover:border-[#F0F0F0]'}`}
-              >
-                ALL
-              </button>
-            </div>
+    try {
+      await apiClient.patch(`/alerts/${alert._id}/resolve`, {
+        status: 'ACKNOWLEDGED',
+        resolution_note: 'Bảo vệ đã nhận thông tin và đang tiến hành kiểm tra.'
+      });
+      toast({
+        title: 'ĐÃ TIẾP NHẬN SỰ CỐ',
+        message: `Đang xem xét vi phạm an ninh: ${alert.alert_type}.`,
+        variant: 'success'
+      });
+      mutate();
+    } catch (e) {
+      mutate(previousData, { revalidate: false });
+      toast({
+        title: 'LỖI MẠNG',
+        message: 'Không thể tiếp nhận sự cố.',
+        variant: 'error'
+      });
+    }
+  };
+
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'NEW': return <Badge variant="danger" className="animate-pulse">MỚI</Badge>;
+      case 'ACKNOWLEDGED': return <Badge variant="warning">ĐANG XEM</Badge>;
+      case 'RESOLVED': return <Badge variant="success">ĐÃ XỬ LÝ</Badge>;
+      case 'FALSE_ALARM': return <Badge variant="neutral" className="text-gray-400">BÁO GIẢ</Badge>;
+      case 'ESCALATED': return <Badge variant="warning" className="bg-orange-500 text-white border-none">CHUYỂN CẤP</Badge>;
+      default: return <Badge variant="neutral">{status}</Badge>;
+    }
+  };
+
+  const columns = [
+    {
+      header: 'Thời gian',
+      accessor: (alert: SecurityAlert) => (
+        <div className="flex flex-col">
+          <span className="font-bold text-[#262626]">{new Date(alert.createdAt).toLocaleTimeString()}</span>
+          <span className="text-[10px] text-gray-400 font-medium">{new Date(alert.createdAt).toLocaleDateString()}</span>
+        </div>
+      )
+    },
+    {
+      header: 'Loại sự cố',
+      accessor: (alert: SecurityAlert) => (
+        <div className="flex items-center space-x-3">
+          <div className={`p-2 ${alert.severity === 'CRITICAL' ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-600'} rounded-none border border-current opacity-70`}>
+            <ShieldAlert size={14} />
           </div>
-
-          {/* Scrolling List */}
-          <div className="flex-1 overflow-y-auto pr-2 space-y-4 custom-scrollbar">
-            {loading ? (
-              Array(4).fill(0).map((_, i) => (
-                <div key={i} className="h-28 bg-white border border-[#F0F0F0] animate-pulse" />
-              ))
-            ) : filteredAlerts.length === 0 ? (
-               <div className="py-20 bg-white border border-[#F0F0F0] rounded-none flex flex-col items-center justify-center space-y-4">
-                  <div className="w-16 h-16 bg-[#F8F9FA] rounded-none flex items-center justify-center text-[#BFBFBF]">
-                     <ShieldAlert size={32} />
-                  </div>
-                  <p className="text-sm font-bold text-[#8C8C8C] uppercase tracking-widest">Không có cảnh báo nào.</p>
-               </div>
-            ) : filteredAlerts.map((alert: any) => (
-              <div 
-                key={getAlertId(alert)} 
-                onClick={() => setActiveAlert(alert)}
-                className={`group p-6 bg-white border rounded-none cursor-pointer transition-all duration-300 relative overflow-hidden h-fit
-                  ${activeAlert && getAlertId(activeAlert) === getAlertId(alert)
-                    ? 'border-[#4680FF]/30 bg-blue-50/20 shadow-xl shadow-blue-500/10' 
-                    : 'border-[#F0F0F0] hover:border-[#4680FF]/20 hover:shadow-lg hover:shadow-gray-200/50 hover:-translate-y-1'
-                  }`}
-              >
-                {activeAlert && getAlertId(activeAlert) === getAlertId(alert) && (
-                  <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-[#4680FF]" />
-                )}
-                
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start space-x-5">
-                    <div className={`p-4 rounded-none border transition-colors ${getAlertStyle(getAlertLevel(alert))}`}>
-                      <ShieldAlert size={24} />
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center space-x-3">
-                        <h3 className="font-bold font-sans text-[#262626] tracking-widest uppercase text-sm italic">{getAlertTitle(alert)}</h3>
-                        <span className={`px-3 py-1 rounded-none text-[9px] font-bold font-sans tracking-widest border uppercase ${getAlertStyle(getAlertLevel(alert))}`}>
-                          {getAlertLevel(alert)}
-                        </span>
-                      </div>
-                      <div className="flex items-center space-x-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest">
-                        <span className="flex items-center text-red-600">
-                          <span className="h-2 w-2 rounded-full bg-red-600 mr-2 animate-pulse shadow-sm shadow-red-500/50" />
-                          ZONE: {getAlertZone(alert)}
-                        </span>
-                        <span className="flex items-center">
-                          <History size={14} className="mr-2 opacity-50" />
-                          {getAlertTime(alert)}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#8C8C8C] font-semibold mt-3 leading-relaxed max-w-md">{getAlertDesc(alert)}</p>
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end space-y-4">
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); handleResolve(getAlertId(alert)); }}
-                      disabled={resolving === getAlertId(alert)}
-                      className="h-10 w-10 bg-[#F8F9FA] hover:bg-emerald-500 hover:text-white rounded-none flex items-center justify-center transition-all border border-transparent hover:border-emerald-100 shadow-sm active:scale-90 group/btn disabled:opacity-50"
-                    >
-                      {resolving === getAlertId(alert) 
-                        ? <RefreshCw size={14} className="animate-spin text-[#8C8C8C]" />
-                        : <CheckCircle2 size={18} className="text-[#BFBFBF] group-hover/btn:text-white" />}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
+          <div>
+            <p className="font-bold text-[13px] tracking-tight text-[#262626] uppercase">{alert.alert_type.replace(/_/g, ' ')}</p>
+            <p className="text-[10px] text-gray-500 font-medium truncate max-w-[200px]">{alert.message}</p>
           </div>
         </div>
+      )
+    },
+    {
+      header: 'Mức độ',
+      accessor: (alert: SecurityAlert) => (
+        <Badge variant={alert.severity === 'CRITICAL' ? 'danger' : alert.severity === 'WARNING' ? 'warning' : 'neutral'}>
+          {alert.severity === 'CRITICAL' ? 'NGHIÊM TRỌNG' : alert.severity === 'WARNING' ? 'CẢNH BÁO' : 'THÔNG TIN'}
+        </Badge>
+      )
+    },
+    {
+      header: 'Trạng thái',
+      accessor: (alert: SecurityAlert) => getStatusBadge(alert.status)
+    },
+    {
+      header: 'Vị trí',
+      accessor: (alert: SecurityAlert) => (
+        <div className="flex items-center text-gray-500 font-medium">
+          <MapPin size={12} className="mr-1.5 text-[#4680FF]" />
+          <span className="text-xs">{alert.metadata?.zone_name || alert.device_id}</span>
+        </div>
+      )
+    },
+    {
+      header: 'Thao tác',
+      accessor: (alert: SecurityAlert) => (
+        <div className="flex items-center space-x-2">
+          {alert.status === 'NEW' && (
+            <Button 
+                variant="primary" 
+                size="sm" 
+                className="h-8 text-[10px] font-black uppercase tracking-widest bg-amber-500 hover:bg-amber-600 text-white rounded-none border-none"
+                onClick={(e) => { e.stopPropagation(); handleAcknowledgeClick(alert); }}
+            >
+              Tiếp nhận
+            </Button>
+          )}
 
-        {/* Right: Investigation Console */}
-        <div className="lg:col-span-5 relative">
-          <Card className="h-full bg-white border-[#F0F0F0] rounded-none p-10 flex flex-col shadow-2xl shadow-gray-200/40 relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
-              <AlertTriangle size={240} className="text-[#4680FF]" />
+          {(alert.status === 'NEW' || alert.status === 'ACKNOWLEDGED') && (
+            <Button 
+                variant="secondary" 
+                size="sm" 
+                className="h-8 text-[10px] font-black uppercase tracking-widest border-red-600 text-red-600 hover:bg-red-50 rounded-none"
+                onClick={(e) => { e.stopPropagation(); handleResolveClick(alert); }}
+            >
+              Xử lý
+            </Button>
+          )}
+
+          {(alert.status === 'RESOLVED' || alert.status === 'FALSE_ALARM' || alert.status === 'ESCALATED') && (
+            <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-8 text-[10px] font-bold uppercase tracking-widest text-[#8C8C8C] rounded-none"
+                onClick={(e) => { 
+                   e.stopPropagation();
+                   setSelectedAlert(alert);
+                   setIsResolveModalOpen(true);
+                }}
+            >
+              Chi tiết
+            </Button>
+          )}
+        </div>
+      )
+    }
+  ];
+
+  return (
+    <div className="space-y-6 pb-20">
+      <PageHeader               title="SỰ CỐ AN NINH"
+               description="Danh sách cảnh báo từ hệ thống giám sát và cảm biến IoT thời gian thực."
+               portalName="AN NINH"
+      />
+
+      {/* Summary Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <Card className="hover:border-red-500/20 transition-all border-l-4 border-l-red-600 rounded-none h-24 flex flex-col justify-center">
+          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">SỰ CỐ MỚI (24H)</p>
+          <div className="flex items-end justify-between mt-1">
+            <h3 className="text-2xl font-black font-display text-red-600">{alerts.filter((a: SecurityAlert) => a.status === 'NEW').length}</h3>
+            <ShieldAlert size={20} className="text-red-500 opacity-20" />
+          </div>
+        </Card>
+        <Card className="hover:border-amber-500/20 transition-all border-l-4 border-l-amber-500 rounded-none h-24 flex flex-col justify-center">
+          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">ĐANG XEM XÉT</p>
+          <div className="flex items-end justify-between mt-1">
+            <h3 className="text-2xl font-black font-display text-amber-500">{alerts.filter((a: SecurityAlert) => a.status === 'ACKNOWLEDGED').length}</h3>
+            <Clock size={20} className="text-amber-500 opacity-20" />
+          </div>
+        </Card>
+        <Card className="hover:border-emerald-500/20 transition-all border-l-4 border-l-emerald-500 rounded-none h-24 flex flex-col justify-center">
+          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">ĐÃ XỬ LÝ HÔM NAY</p>
+          <div className="flex items-end justify-between mt-1">
+            <h3 className="text-2xl font-black font-display text-emerald-600">{alerts.filter((a: SecurityAlert) => a.status === 'RESOLVED').length}</h3>
+            <CheckCircle2 size={20} className="text-emerald-500 opacity-20" />
+          </div>
+        </Card>
+        <Card className="hover:border-[#4680FF]/20 transition-all border-l-4 border-l-[#4680FF] rounded-none h-24 flex flex-col justify-center">
+          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">Duyệt nhanh</p>
+          <div className="flex items-center space-x-2 mt-2">
+            <Button variant="secondary" size="sm" className="h-6 text-[8px] font-black uppercase tracking-widest px-2">Hôm nay</Button>
+            <Button variant="ghost" size="sm" className="h-6 text-[8px] font-bold uppercase tracking-widest px-2 text-gray-400">Tất cả</Button>
+          </div>
+        </Card>
+      </div>
+
+      {/* Main Alerts Table */}
+      <div className="bg-white rounded-none border border-[#F0F0F0] shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#F0F0F0] flex items-center justify-between bg-gray-50/30">
+          <div className="flex items-center space-x-2">
+             <div className="w-1.5 h-6 bg-red-600" />
+             <h3 className="text-[11px] font-black uppercase tracking-[0.2em] italic text-[#262626]">Danh sách Sự cố Hoạt động</h3>
+          </div>
+          <div className="flex items-center space-x-3">
+             <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input 
+                  type="text" 
+                  placeholder="Tìm kiếm mã thiết bị hoặc nội dung cảnh báo..." 
+                  className="pl-9 pr-4 py-1.5 bg-white border border-[#E1E8ED] text-[11px] font-medium placeholder:text-gray-300 focus:outline-none focus:border-[#4680FF] w-64 rounded-none transition-all"
+                />
+             </div>
+             <Button variant="secondary" size="sm" className="h-8 rounded-none border-[#E1E8ED] text-[#8C8C8C]">
+                <Filter size={14} className="mr-2" /> Lọc
+             </Button>
+          </div>
+        </div>
+        
+        <Table columns={columns} data={alerts} isLoading={isLoading} />
+
+        {/* Pagination (Simplified) */}
+        {totalPages > 1 && (
+          <div className="px-6 py-3 border-t border-[#F0F0F0] flex items-center justify-between bg-white text-[11px] font-bold uppercase tracking-widest text-[#8C8C8C]">
+            <span>Trang {page} / {totalPages}</span>
+            <div className="flex items-center space-x-2">
+              <Button 
+                variant="secondary" 
+                size="sm" 
+                className="h-7 px-3 rounded-none"
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+              >
+                Trước
+              </Button>
+              <Button 
+                variant="secondary" 
+                size="sm" 
+                className="h-7 px-3 rounded-none"
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+              >
+                Sau
+              </Button>
             </div>
+          </div>
+        )}
+      </div>
 
-            {activeAlert ? (
-              <div className="space-y-10 relative z-10 flex flex-col h-full animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <div className="space-y-6">
-                  <div className="flex items-center space-x-3">
-                    <div className="p-2 bg-red-50 rounded-none">
-                      <Terminal size={18} className="text-red-600" />
-                    </div>
-                    <h2 className="text-[10px] font-bold font-sans text-red-600 uppercase tracking-[0.4em]">Investigation Console</h2>
+      {/* Resolution Modal */}
+      <Modal
+        isOpen={isResolveModalOpen}
+        onClose={() => setIsResolveModalOpen(false)}
+        title={selectedAlert?.status === 'RESOLVED' || selectedAlert?.status === 'FALSE_ALARM' || selectedAlert?.status === 'ESCALATED' ? 'CHI TIẾT XỬ LÝ SỰ CỐ' : 'XỬ LÝ CẢNH BÁO AN NINH'}
+        footer={
+          selectedAlert?.status === 'NEW' || selectedAlert?.status === 'ACKNOWLEDGED' ? (
+            <div className="flex items-center space-x-3 w-full">
+              <Button variant="ghost" onClick={() => setIsResolveModalOpen(false)} className="flex-1 rounded-none uppercase text-[11px] font-bold">Hủy</Button>
+              <Button 
+                onClick={submitResolution} 
+                className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-none uppercase text-[11px] font-black tracking-widest"
+                isLoading={isSubmitting}
+              >
+                Xác nhận Xử lý
+              </Button>
+            </div>
+          ) : (
+            <Button variant="secondary" onClick={() => setIsResolveModalOpen(false)} className="w-full rounded-none uppercase text-[11px] font-bold border-gray-200">Đóng</Button>
+          )
+        }
+      >
+        {selectedAlert && (
+          <div className="space-y-6">
+            <div className="p-4 bg-gray-50 border border-[#F0F0F0] relative overflow-hidden group">
+               <div className="absolute top-0 right-0 p-2 opacity-5 group-hover:scale-110 transition-transform">
+                  <ShieldAlert size={80} />
+               </div>
+               <div className="relative z-10 space-y-4">
+                  <div className="flex items-start justify-between">
+                     <div>
+                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-1">Loại sự cố</p>
+                        <h4 className="text-base font-black text-[#262626] uppercase tracking-tight">{selectedAlert.alert_type.replace(/_/g, ' ')}</h4>
+                     </div>
+                     <Badge variant={selectedAlert.severity === 'CRITICAL' ? 'danger' : 'warning'}>{selectedAlert.severity === 'CRITICAL' ? 'NGHIÊM TRỌNG' : 'CẢNH BÁO'}</Badge>
                   </div>
                   
-                  <div className="space-y-2">
-                    <h3 className="text-3xl font-bold font-sans text-[#262626] leading-tight tracking-tight italic uppercase underline decoration-[#4680FF]/20 decoration-8 underline-offset-4">{activeAlert.title}</h3>
-                    <p className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest border-l-2 border-[#F0F0F0] pl-4">Incident ID: EV-{activeAlert.id}992-K</p>
-                  </div>
-                </div>
-
-                <div className="space-y-8 flex-1">
-                  <div className="p-6 bg-[#F8F9FA] rounded-none border border-[#F0F0F0] space-y-5">
-                    <div className="flex items-center justify-between text-[#262626]">
-                      <div className="flex items-center space-x-3">
-                        <MessageSquare size={16} className="text-[#4680FF]" />
-                        <span className="text-[10px] font-bold font-sans uppercase tracking-[0.2em]">Operator Protocol</span>
-                      </div>
-                      <span className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest italic">Character limit: 500</span>
-                    </div>
-                    <textarea 
-                      value={resolutionNote}
-                      onChange={e => setResolutionNote(e.target.value)}
-                      className="w-full h-40 bg-white border border-[#F0F0F0] rounded-2xl p-5 text-xs text-[#262626] font-bold focus:ring-2 focus:ring-[#4680FF]/20 outline-none transition-all placeholder:text-[#BFBFBF] shadow-inner"
-                      placeholder="Nhập ghi chú xử lý cảnh báo..."
-                    ></textarea>
-                  </div>
-
                   <div className="grid grid-cols-2 gap-4">
-                    <Button 
-                      onClick={() => handleResolve(getAlertId(activeAlert))}
-                      disabled={resolving === getAlertId(activeAlert)}
-                      className="h-14 bg-emerald-600 hover:bg-emerald-700 text-white font-bold font-sans uppercase tracking-widest text-[10px] rounded-none shadow-xl shadow-emerald-500/20 active:scale-95 transition-all flex items-center justify-center space-x-2"
-                    >
-                      {resolving === getAlertId(activeAlert) ? <RefreshCw size={14} className="animate-spin mr-2" /> : <CheckCircle2 size={16} className="mr-2" />}
-                      <span>Xử lý & Đóng</span>
-                    </Button>
-                    <Button variant="secondary" onClick={() => setActiveAlert(null)} className="h-14 border-[#F0F0F0] text-[#8C8C8C] hover:text-[#262626] bg-transparent font-bold font-sans uppercase tracking-widest text-[10px] rounded-none active:scale-95 transition-all">
-                      Bỏ qua
-                    </Button>
+                     <div>
+                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-1">Thời gian</p>
+                        <div className="flex items-center text-xs font-bold text-[#595959]">
+                           <Clock size={12} className="mr-1.5 opacity-50" />
+                          {new Date(selectedAlert.createdAt).toLocaleString()}
+                        </div>
+                     </div>
+                     <div>
+                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-1">Vị trí</p>
+                        <div className="flex items-center text-xs font-bold text-[#595959]">
+                           <MapPin size={12} className="mr-1.5 opacity-50 text-blue-500" />
+                           {selectedAlert.metadata?.zone_name || selectedAlert.device_id}
+                        </div>
+                     </div>
                   </div>
-                </div>
 
-                <div className="pt-8 border-t border-[#F8F9FA] flex items-center justify-between">
-                  <div className="flex items-center space-x-4 group cursor-pointer p-2 hover:bg-[#F8F9FA] rounded-none transition-all">
-                    <div className="h-12 w-12 rounded-none border-2 border-white bg-[#F0F4FF] flex items-center justify-center overflow-hidden shadow-sm ring-4 ring-blue-50/50">
-                      <img src="https://i.pravatar.cc/100?img=52" alt="Operator" className="opacity-80 group-hover:scale-110 transition-transform" />
+                  <div>
+                     <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest px-4">Lọc theo mức độ</span>
+                     <p className="text-xs text-[#595959] leading-relaxed italic border-l-2 border-gray-200 pl-3">{selectedAlert.description || selectedAlert.message}</p>
+                  </div>
+               </div>
+            </div>
+
+            {selectedAlert.snapshot_url && (
+              <div className="space-y-2">
+                 <p className="text-[10px] font-black text-[#262626] uppercase tracking-widest flex items-center">
+                   <ShieldAlert size={14} className="mr-2 text-red-500" /> Bằng chứng Camera (Snapshot)
+                 </p>
+                 <div className="relative aspect-video bg-black border border-gray-200 overflow-hidden group">
+                    <img 
+                      src={selectedAlert.snapshot_url} 
+                      alt="Security Alert Snapshot" 
+                      className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700"
+                    />
+                    <div className="absolute top-0 right-0 p-3 flex flex-col items-end">
+                       <span className="px-2 py-1 bg-black/60 text-white text-[8px] font-mono tracking-tighter backdrop-blur-sm">CAM_04_NORTH_ENTRANCE</span>
+                       <span className="px-2 py-1 bg-red-600 text-white text-[8px] font-black uppercase tracking-widest mt-1">EVIDENCE: {selectedAlert._id.slice(-6).toUpperCase()}</span>
                     </div>
-                    <div>
-                      <p className="text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-tight">On-Site Responder</p>
-                      <p className="text-[11px] font-bold font-sans text-[#262626] tracking-widest uppercase italic">SEC-DELTA-9</p>
+                    <div className="absolute bottom-0 left-0 p-3 blur-xs opacity-50 bg-black/40 w-full text-[8px] text-white font-mono">
+                      LAT: 10.762622 / LONG: 106.660172 — ISO 800 f/1.8 1/120s
                     </div>
-                  </div>
-                  <div className="flex items-center space-x-2 px-4 py-2 bg-emerald-50 rounded-none border border-emerald-100/50 text-emerald-600">
-                    <UserCheck size={14} />
-                    <span className="text-[9px] font-bold font-sans uppercase tracking-widest">Available</span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="h-full flex flex-col items-center justify-center text-center space-y-8 animate-in zoom-in-95 duration-700">
-                <div className="relative">
-                  <div className="h-32 w-32 bg-[#F8F9FA] rounded-none flex items-center justify-center border-4 border-white shadow-xl shadow-gray-200/50">
-                    <AlertTriangle size={48} className="text-[#BFBFBF]/40" />
-                  </div>
-                  <div className="absolute -bottom-2 -right-2 h-12 w-12 bg-white rounded-none flex items-center justify-center shadow-lg border border-[#F0F0F0]">
-                    <ShieldAlert size={20} className="text-red-500/50" />
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <p className="text-sm font-bold font-sans text-[#262626] uppercase tracking-[0.4em] italic underline decoration-red-500/20 decoration-4">Monitoring Idle</p>
-                  <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest px-12 leading-relaxed">Select a critical or warning event from the triage feed to initiate tactical response protocol</p>
-                </div>
-                <Button variant="secondary" className="h-12 border-[#F0F0F0] text-[#BFBFBF] font-bold font-sans uppercase text-[9px] tracking-[0.3em] px-8 rounded-none opacity-50 cursor-not-allowed">
-                  Awaiting Input
-                </Button>
+                 </div>
               </div>
             )}
-          </Card>
-        </div>
-      </div>
+
+            {selectedAlert.status === 'NEW' || selectedAlert.status === 'ACKNOWLEDGED' ? (
+              <div className="space-y-4">
+                <div className="p-4 bg-gray-50 border border-gray-100 space-y-4">
+                  <div>
+                     <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 block">Cập nhật Trạng thái</label>
+                     <div className="grid grid-cols-2 gap-2">
+                        {['RESOLVED', 'FALSE_ALARM', 'ESCALATED', 'ACKNOWLEDGED'].map(s => (
+                           <button
+                              key={s}
+                              onClick={() => setResolutionStatus(s as any)}
+                              className={`h-10 text-[9px] font-bold uppercase tracking-widest border transition-all ${resolutionStatus === s ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-400'}`}
+                           >
+                              {s === 'RESOLVED' ? 'ĐÃ XỬ LÝ' : s === 'FALSE_ALARM' ? 'BÁO GIẢ' : s === 'ACKNOWLEDGED' ? 'THEO DÕI' : 'CHUYỂN CẤP'}
+                           </button>
+                        ))}
+                     </div>
+                  </div>
+                  <div>
+                     <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 block">Ghi chú Xử lý (Bắt buộc)</label>
+                     <textarea 
+                        value={resolutionNote}
+                        onChange={(e) => setResolutionNote(e.target.value)}
+                        placeholder="Nhập chi tiết biện pháp đã thực hiện..."
+                        className="w-full h-24 bg-white border border-gray-200 rounded-none p-3 text-xs font-medium focus:outline-none focus:border-gray-900 transition-all resize-none"
+                     />
+                  </div>
+               </div>
+              </div>
+            ) : (
+              <div className="space-y-4 pt-4 border-t border-[#F0F0F0]">
+                 <div className="flex items-center space-x-3 text-[10px] font-black uppercase tracking-widest text-[#262626]">
+                    <History size={16} className="text-[#4680FF]" /> 
+                    <span>Tiếp nhận</span>
+                 </div>
+                 
+                 <div className="space-y-4 pl-4 border-l-2 border-gray-100 py-1">
+                    <div>
+                       <p className="text-[9px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-1">Kết quả</p>
+                       <div className="flex items-center">
+                          {getStatusBadge(selectedAlert.status)}
+                          <span className="text-[10px] text-gray-400 ml-3 italic">Lúc {new Date(selectedAlert.resolved_at!).toLocaleString()}</span>
+                       </div>
+                    </div>
+                    <div>
+                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center"><History size={12} className="mr-2" /> Hoạt động An ninh trong ca</p>
+               <p className="text-[10px] text-gray-400 font-medium leading-relaxed mt-2 italic px-4">
+                 Dữ liệu được làm mới tự động mỗi 5 giây để đảm bảo phản ứng tức thì. 
+               </p>     </div>
+                 </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

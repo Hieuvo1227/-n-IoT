@@ -9,7 +9,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 @ApiTags('Reports')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('HR', 'ADMIN')
+@Roles('HR', 'SUPER_ADMIN')
 @Controller('reports')
 export class ReportsController {
   constructor(private readonly reportsService: ReportsService) {}

@@ -1,16 +1,23 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/modules/auth/AuthContext';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
-import { 
-  LayoutDashboard, 
+import {
+  LayoutDashboard,
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Settings
+  Settings,
+  ChevronDown,
+  HelpCircle,
+  ExternalLink,
+  Bell,
+  Send
 } from 'lucide-react';
+import { SendNotificationModal } from './SendNotificationModal';
 
 interface NavItem {
   label: string;
@@ -28,9 +35,14 @@ interface UnifiedSidebarProps {
 }
 
 export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const { t } = useTranslation();
   const pathname = usePathname();
+  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
+
+  const isSysAdminPortal = pathname.startsWith('/sysadmin');
+  const isHrPortal = pathname.startsWith('/hr');
+  const isSecurityPortal = pathname.startsWith('/security');
 
   const handleLogout = () => {
     logout();
@@ -38,6 +50,11 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
   };
 
   const getPortalColor = () => {
+    if (user?.role === 'SUPER_ADMIN') {
+        if (isHrPortal) return 'var(--role-hr)';
+        if (isSecurityPortal) return 'var(--role-security)';
+        return 'var(--role-admin)';
+    }
     switch (user?.role) {
       case 'SUPER_ADMIN': return 'var(--role-admin)';
       case 'HR': return 'var(--role-hr)';
@@ -56,9 +73,19 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
       {/* Brand area simplified for Bizfly style */}
       <div className="h-16 px-6 flex items-center mb-2">
          <div className="flex flex-col">
-            <span className="text-[10px] font-bold font-sans text-gray-400 uppercase tracking-widest">{user?.role || 'Guest'}</span>
-            <h3 className="text-sm font-bold font-sans text-gray-800 tracking-tight uppercase">Dashboard</h3>
-         </div>
+            <span className="text-[10px] font-bold font-sans text-gray-400 uppercase tracking-widest">
+                {loading ? (
+                  <div className="h-3 w-20 bg-gray-100 animate-pulse rounded-sm"></div>
+                ) : (
+                  user?.role === 'SUPER_ADMIN'
+                    ? (isHrPortal ? t('hr_role' as any) : isSecurityPortal ? t('security_role' as any) : t('super_admin_role' as any))
+                    : (user?.role ? t((user.role.toLowerCase() + '_role') as any) : t('guest' as any))
+                )}
+            </span>
+            <span className="text-xl font-bold font-sans tracking-tight leading-none italic uppercase text-[#262626] mt-0.5">
+              {t('dashboard' as any)}
+            </span>
+          </div>
       </div>
 
 
@@ -72,7 +99,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
               {group.items.map((item, iIndex) => {
                 const isActive = pathname === item.href;
                 return (
-                  <a 
+                  <Link 
                     key={iIndex}
                     href={item.href}
                     className={`flex items-center space-x-3 px-4 py-2.5 rounded-none transition-all duration-150 group/item ${
@@ -86,13 +113,26 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
                     </div>
                     <span className="flex-1 text-[13px] font-medium tracking-tight">{item.label}</span>
                     {isActive && <div className="w-1 h-1 bg-blue-500 rounded-full" />}
-                  </a>
+                  </Link>
                 );
               })}
             </div>
           </div>
         ))}
       </nav>
+
+      {/* Secondary Actions (Notifications) */}
+      {(user?.role === 'SUPER_ADMIN' || user?.role === 'HR') && (
+        <div className="px-4 py-2">
+           <button 
+            onClick={() => setIsNotificationModalOpen(true)}
+            className="w-full h-10 flex items-center space-x-3 px-4 py-2 text-blue-600 bg-blue-50 border border-blue-100 hover:bg-blue-100 transition-all rounded-none"
+          >
+            <Send size={16} />
+            <span className="text-[11px] font-bold uppercase tracking-widest">Gửi thông báo</span>
+          </button>
+        </div>
+      )}
 
       {/* Logout Action */}
       <div className="p-4 border-t border-[#E1E8ED] bg-gray-50/50">
@@ -104,6 +144,11 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
           <span>{t('exit_system')}</span>
         </button>
       </div>
+
+      <SendNotificationModal 
+        isOpen={isNotificationModalOpen}
+        onClose={() => setIsNotificationModalOpen(false)}
+      />
     </aside>
   );
 };

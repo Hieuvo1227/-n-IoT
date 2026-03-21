@@ -35,10 +35,10 @@ export class SecurityAlert {
 
   @Prop({
     type: String,
-    enum: ['NEW', 'ACKNOWLEDGED', 'RESOLVED'],
+    enum: ['NEW', 'ACKNOWLEDGED', 'RESOLVED', 'FALSE_ALARM', 'ESCALATED'],
     default: 'NEW',
   })
-  status: 'NEW' | 'ACKNOWLEDGED' | 'RESOLVED';
+  status: 'NEW' | 'ACKNOWLEDGED' | 'RESOLVED' | 'FALSE_ALARM' | 'ESCALATED';
 
   @Prop({ type: String })
   resolution_note?: string;
@@ -46,8 +46,14 @@ export class SecurityAlert {
   @Prop({ type: String })
   resolved_by?: string;
 
+  @Prop({ type: Date })
+  resolved_at?: Date;
+
   @Prop({ type: Object })
   metadata?: Record<string, any>;
+
+  @Prop({ type: String })
+  snapshot_url?: string;
 
   @Prop({ type: Date })
   createdAt: Date;

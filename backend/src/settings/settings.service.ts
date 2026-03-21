@@ -5,8 +5,9 @@ import { SystemSetting } from '../domain/entities/system-setting.entity';
 import { UpdateSettingDto } from './dto/update-setting.dto';
 import { Connection } from 'typeorm';
 import { InjectConnection as InjectTypeOrmConnection } from '@nestjs/typeorm';
-import { InjectConnection as InjectMongooseConnection } from '@nestjs/mongoose';
-import { Connection as MongooseConnection } from 'mongoose';
+import { InjectModel, InjectConnection as InjectMongooseConnection } from '@nestjs/mongoose';
+import { Model, Connection as MongooseConnection } from 'mongoose';
+import { AccessLog, AccessLogDocument } from '../domain/schemas/access-log.schema';
 
 @Injectable()
 export class SettingsService implements OnModuleInit {
@@ -17,6 +18,8 @@ export class SettingsService implements OnModuleInit {
     private readonly typeormConnection: Connection,
     @InjectMongooseConnection()
     private readonly mongooseConnection: MongooseConnection,
+    @InjectModel(AccessLog.name)
+    private readonly accessLogModel: Model<AccessLogDocument>,
   ) {}
 
   async checkDatabaseHealth() {
@@ -96,5 +99,16 @@ export class SettingsService implements OnModuleInit {
   async getLockdownStatus(): Promise<{ is_system_locked: boolean }> {
     const settings = await this.getSettings();
     return { is_system_locked: settings.is_system_locked };
+  }
+
+  async purgeOldLogs(days: number = 30): Promise<{ deletedCount: number }> {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    
+    const result = await this.accessLogModel.deleteMany({
+      createdAt: { $lt: cutoff }
+    });
+
+    return { deletedCount: result.deletedCount };
   }
 }

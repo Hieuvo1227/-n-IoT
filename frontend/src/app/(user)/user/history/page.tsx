@@ -37,9 +37,9 @@ export default function UserHistoryPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={t('audit_logs' as any) || "Nhật ký Ra/Vào"}
-        description="Lịch sử quét thẻ RFID và nhật ký truy cập vật lý cá nhân của bạn."
-        portalName="USER"
+        title={t('smart_card' as any) || "Thông tin Xác thực Kỹ thuật số"}
+        description="Giao diện thẻ ảo thông minh. Xuất trình mã này cho bất kỳ máy quét quang học nào để xác minh danh tính."
+        portalName="CỔNG NGƯỜI DÙNG"
       />
 
       {/* Stats Summary */}
@@ -67,7 +67,10 @@ export default function UserHistoryPage() {
             <ShieldAlert size={24} />
           </div>
           <div>
-            <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">Cảnh báo rủi ro</p>
+            <div className="flex items-center justify-center space-x-2 py-2 px-4 bg-amber-50 border border-amber-100 text-amber-700 rounded-none">
+               <ShieldAlert size={14} className="animate-pulse" />
+               <span className="text-[10px] font-bold uppercase tracking-tighter">Đã báo cáo cho Bàn Quản trị</span>
+            </div>
             <p className="text-2xl font-bold text-[#262626] mt-1">{loading ? '—' : logs.filter(l => l.risk_assessment?.risk_level === 'HIGH').length}</p>
           </div>
         </Card>
@@ -113,7 +116,7 @@ export default function UserHistoryPage() {
                       <span className={`px-3 py-1 text-[10px] font-bold uppercase tracking-widest border ${
                         log.status === 'GRANTED' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-red-50 text-red-500 border-red-100'
                       }`}>
-                        {log.status}
+                        {log.status === 'GRANTED' ? 'HỢP LỆ' : 'BỊ TỪ CHỐI'}
                       </span>
                       {log.deny_reason && (
                         <p className="text-[10px] text-red-500 mt-1 uppercase tracking-widest font-bold">{log.deny_reason}</p>
@@ -125,7 +128,9 @@ export default function UserHistoryPage() {
                           <span className={`text-sm font-bold ${log.risk_assessment.risk_level === 'HIGH' ? 'text-red-500' : log.risk_assessment.risk_level === 'MEDIUM' ? 'text-amber-500' : 'text-emerald-500'}`}>
                             {log.risk_assessment.risk_score} / 100
                           </span>
-                          <p className="text-[10px] text-[#8C8C8C] mt-1 uppercase">{log.risk_assessment.risk_level}</p>
+                          <p className="text-[10px] text-[#8C8C8C] mt-1 uppercase">
+                            Mức độ: {log.risk_assessment.risk_level === 'HIGH' ? 'CAO' : log.risk_assessment.risk_level === 'MEDIUM' ? 'TRUNG BÌNH' : 'THẤP'}
+                          </p>
                         </>
                       ) : (
                         <span className="text-[10px] font-bold text-[#BFBFBF] uppercase">N/A</span>

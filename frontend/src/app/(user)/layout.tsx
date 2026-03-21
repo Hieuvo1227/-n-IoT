@@ -26,7 +26,7 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
         { label: t('dashboard'), href: dashboardHref, icon: <LayoutDashboard /> },
         { label: t('profile'), href: '/user/profile', icon: <User /> },
         { label: t('settings'), href: '/user/settings', icon: <Settings /> },
-        { label: 'Token', href: '/user/credential', icon: <Key /> },
+        { label: t('token' as any), href: '/user/credential', icon: <Key /> },
       ]
     },
     {

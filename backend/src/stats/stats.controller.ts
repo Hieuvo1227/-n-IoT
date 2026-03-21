@@ -8,7 +8,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 
 @Controller('stats')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('ADMIN')
+@Roles('SUPER_ADMIN', 'HR')
 export class StatsController {
   constructor(private readonly statsService: StatsService) {}
 

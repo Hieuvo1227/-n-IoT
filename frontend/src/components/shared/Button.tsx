@@ -4,17 +4,20 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
+  loading?: boolean;
 }
 
 export const Button: React.FC<ButtonProps> = ({
   children,
   variant = 'primary',
   size = 'md',
-  isLoading = false,
   className = '',
   disabled,
+  isLoading: isLoadingProp,
+  loading, // Destructure to prevent passing to DOM
   ...props
 }) => {
+  const isLoading = isLoadingProp || !!loading;
   const baseStyles = 'inline-flex items-center justify-center rounded-none font-medium transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-95';
   
   const variants = {

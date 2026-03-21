@@ -16,7 +16,8 @@ import {
   Check,
   Search,
   X,
-  AlertTriangle
+  AlertTriangle,
+  Edit2
 } from 'lucide-react';
 import { useConfirm } from '@/components/shared/ConfirmContext';
 import { useToast } from '@/components/shared/Toast';
@@ -50,14 +51,36 @@ interface AccessRule {
 }
 
 const DAYS_OF_WEEK = [
-  { label: 'Mon', value: 'MON' },
-  { label: 'Tue', value: 'TUE' },
-  { label: 'Wed', value: 'WED' },
-  { label: 'Thu', value: 'THU' },
-  { label: 'Fri', value: 'FRI' },
-  { label: 'Sat', value: 'SAT' },
-  { label: 'Sun', value: 'SUN' },
+  { label: 'T2', value: 'MON' },
+  { label: 'T3', value: 'TUE' },
+  { label: 'T4', value: 'WED' },
+  { label: 'T5', value: 'THU' },
+  { label: 'T6', value: 'FRI' },
+  { label: 'T7', value: 'SAT' },
+  { label: 'CN', value: 'SUN' },
 ];
+
+const WeekDaysBadge: React.FC<{ allowedDays: string[] }> = ({ allowedDays }) => {
+  return (
+    <div className="flex items-center space-x-1">
+      {DAYS_OF_WEEK.map((day) => {
+        const isActive = allowedDays.includes(day.value);
+        return (
+          <div 
+            key={day.value}
+            className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold transition-all border ${
+              isActive 
+                ? 'bg-[#4680FF] border-[#4680FF] text-white shadow-sm' 
+                : 'bg-white border-[#F0F0F0] text-[#BFBFBF]'
+            }`}
+          >
+            {day.label}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 export default function AccessMatrixPage() {
   const { confirm } = useConfirm();
@@ -72,6 +95,7 @@ export default function AccessMatrixPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [zoneFilter, setZoneFilter] = useState('');
+  const [editingId, setEditingId] = useState<number | null>(null);
 
   const filteredRules = rules.filter(rule => {
     const matchesSearch = rule.role?.role_name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -121,12 +145,24 @@ export default function AccessMatrixPage() {
     }));
   };
 
+  const handleEdit = (rule: AccessRule) => {
+    setEditingId(rule.id);
+    setFormData({
+      role_id: rule.role.id.toString(),
+      zone_id: rule.zone.id.toString(),
+      allowed_days: rule.allowed_days,
+      start_time: rule.start_time.substring(0, 5),
+      end_time: rule.end_time.substring(0, 5),
+    });
+    setIsModalOpen(true);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (formData.allowed_days.length === 0) {
       toast({
-        title: 'Policy Validation',
-        message: 'Please select at least one day for this access rule.',
+        title: 'Xác thực chính sách',
+        message: 'Vui lòng chọn ít nhất một ngày cho quy tắc truy cập này.',
         variant: 'error'
       });
       return;
@@ -134,22 +170,43 @@ export default function AccessMatrixPage() {
 
     try {
       setSubmitLoading(true);
-      await apiClient.post('/access-rules', {
+      const payload = {
         ...formData,
         role_id: Number(formData.role_id),
         zone_id: Number(formData.zone_id),
-      });
-      toast({
-        title: 'Rule Initialized',
-        message: 'New access policy has been committed to the security engine.',
-        variant: 'success'
-      });
+      };
+
+      if (editingId) {
+        await apiClient.patch(`/access-rules/${editingId}`, payload);
+        toast({
+          title: 'Đã cập nhật quy tắc',
+          message: 'Chính sách truy cập đã được lưu thay đổi thành công.',
+          variant: 'success'
+        });
+      } else {
+        await apiClient.post('/access-rules', payload);
+        toast({
+          title: 'Đã khởi tạo quy tắc',
+          message: 'Chính sách truy cập mới đã được áp dụng vào hệ thống an ninh.',
+          variant: 'success'
+        });
+      }
+      
       fetchData();
+      setIsModalOpen(false);
+      setEditingId(null);
+      setFormData({
+        role_id: '',
+        zone_id: '',
+        allowed_days: [],
+        start_time: '08:00',
+        end_time: '18:00',
+      });
     } catch (error) {
       console.error('Submission failed', error);
       toast({
-        title: 'System Error',
-        message: 'Failed to create access rule. Please check if the role and zone are selected.',
+        title: 'Lỗi hệ thống',
+        message: editingId ? 'Không thể cập nhật quy tắc truy cập.' : 'Không thể tạo quy tắc truy cập. Vui lòng kiểm tra xem đối tượng và khu vực đã được chọn chưa.',
         variant: 'error'
       });
     } finally {
@@ -159,26 +216,26 @@ export default function AccessMatrixPage() {
 
   const handleDelete = async (id: number) => {
     const isConfirmed = await confirm({
-      title: 'Decommission Policy',
-      message: 'Are you sure you want to delete this access rule? This may affect personnel access to physical zones.',
+      title: 'Hủy bỏ chính sách',
+      message: 'Bạn có chắc chắn muốn xóa quy tắc truy cập này không? Điều này có thể ảnh hưởng đến việc quy định ra vào các khu vực vật lý.',
       type: 'warning',
-      confirmText: 'Confirm Deletion'
+      confirmText: 'Xác nhận xóa'
     });
 
     if (isConfirmed) {
       try {
         await apiClient.delete(`/access-rules/${id}`);
         toast({
-          title: 'Policy Removed',
-          message: 'The access rule has been successfully decommissioned.',
+          title: 'Đã xóa chính sách',
+          message: 'Quy tắc truy cập đã được hủy bỏ thành công.',
           variant: 'success'
         });
         fetchData();
       } catch (error) {
         console.error('Delete failed', error);
         toast({
-          title: 'Engine Error',
-          message: 'Failed to decommission policy. Rule might be referenced in active logs.',
+          title: 'Lỗi hệ thống',
+          message: 'Không thể hủy bỏ chính sách. Quy tắc có thể đang được tham chiếu trong các bản ghi hoạt động.',
           variant: 'error'
         });
       }
@@ -188,16 +245,26 @@ export default function AccessMatrixPage() {
   return (
     <div className="space-y-6">
       <PageHeader 
-        title={t('access_rules' as any) || "Access Matrix Engine"}
-        description="Rule Configuration - Define global security access policies. Engine status: Operational."
+        title={t('access_rules' as any)}
+        description="Cấu hình Quy tắc - Định nghĩa các chính sách truy cập an ninh toàn cầu. Trạng thái hệ thống: Đang hoạt động."
         portalName="SYSADMIN"
       >
         <button 
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => {
+            setEditingId(null);
+            setFormData({
+              role_id: '',
+              zone_id: '',
+              allowed_days: [],
+              start_time: '08:00',
+              end_time: '18:00',
+            });
+            setIsModalOpen(true);
+          }}
           className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all flex items-center space-x-3 border-b-4 border-[#004AEB]"
         >
           <Plus size={16} />
-          <span>Add New Rule</span>
+          <span>Thêm Quy tắc mới</span>
         </button>
       </PageHeader>
 
@@ -209,7 +276,7 @@ export default function AccessMatrixPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             type="text" 
-            placeholder="Search roles or zones..." 
+            placeholder="Tìm kiếm đối tượng hoặc khu vực..." 
             className="w-full h-12 pl-12 pr-6 bg-white border border-[#F0F0F0] rounded-xl text-[11px] font-bold text-[#262626] uppercase tracking-widest outline-none focus:border-[#4680FF]/50 transition-all placeholder:text-[#BFBFBF] shadow-sm"
           />
         </div>
@@ -218,15 +285,20 @@ export default function AccessMatrixPage() {
           onChange={(e) => setRoleFilter(e.target.value)}
           className="h-12 px-6 bg-white border border-[#F0F0F0] rounded-xl text-[10px] font-bold font-sans uppercase tracking-widest text-[#262626] outline-none shadow-sm"
         >
-          <option value="">All Roles</option>
-          {roles.map(r => <option key={r.id} value={r.id.toString()}>{r.role_name}</option>)}
+          <option value="">Tất cả đối tượng</option>
+          {roles.map(r => {
+            const roleKey = `${r.role_name.toLowerCase()}_role` as any;
+            const roleLabel = t(roleKey);
+            const roleText = roleLabel === roleKey ? r.role_name : roleLabel;
+            return <option key={r.id} value={r.id.toString()}>{roleText}</option>;
+          })}
         </select>
         <select 
           value={zoneFilter}
           onChange={(e) => setZoneFilter(e.target.value)}
           className="h-12 px-6 bg-white border border-[#F0F0F0] rounded-xl text-[10px] font-bold font-sans uppercase tracking-widest text-[#262626] outline-none shadow-sm"
         >
-          <option value="">All Zones</option>
+          <option value="">Tất cả khu vực</option>
           {zones.map(z => <option key={z.id} value={z.id.toString()}>{z.zone_name}</option>)}
         </select>
       </div>
@@ -237,11 +309,11 @@ export default function AccessMatrixPage() {
                <table className="w-full text-left border-collapse">
                   <thead>
                      <tr className="bg-[#F8F9FA] border-b border-[#F0F0F0]">
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Subject (Role)</th>
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Object (Zone)</th>
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Condition (Days)</th>
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Time Window</th>
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em] text-center">Actions</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Đối tượng</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Khu vực áp dụng</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Lịch trình (Ngày)</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Khung giờ</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em] text-center">Thao tác</th>
                      </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F8F9FA]">
@@ -258,99 +330,125 @@ export default function AccessMatrixPage() {
                                <div className="w-12 h-12 bg-[#F8F9FA] rounded-xl flex items-center justify-center text-[#BFBFBF]">
                                   <ShieldAlert size={24} />
                                </div>
-                               <p className="text-sm font-bold text-[#8C8C8C]">No matching rules found.</p>
+                               <p className="text-sm font-bold text-[#8C8C8C]">Không tìm thấy quy tắc nào phù hợp.</p>
                                {(searchQuery || roleFilter || zoneFilter) && (
                                  <button 
                                    onClick={() => { setSearchQuery(''); setRoleFilter(''); setZoneFilter(''); }}
                                    className="text-[10px] font-bold font-sans text-[#4680FF] uppercase tracking-widest underline decoration-2 underline-offset-4"
                                  >
-                                   Clear All Filters
+                                   Xóa tất cả bộ lọc
                                  </button>
                                )}
                             </div>
                          </td>
                        </tr>
-                     ) : filteredRules.map((rule) => (
+                     ) : filteredRules.map((rule) => {
+                        const riskColors: any = {
+                          HIGH: 'bg-red-50 text-red-600 border-red-100',
+                          MEDIUM: 'bg-amber-50 text-amber-600 border-amber-100',
+                          LOW: 'bg-green-50 text-green-600 border-green-100'
+                        };
+                        
+                        const roleKey = `${rule.role?.role_name.toLowerCase()}_role` as any;
+                        const roleLabel = t(roleKey);
+                        const roleDisplay = roleLabel === roleKey ? rule.role?.role_name : roleLabel;
+
+                        return (
                         <tr key={rule.id} className="hover:bg-[#F8F9FA]/50 transition-colors group">
                            <td className="px-6 py-5">
                               <div className="flex items-center space-x-3">
                                  <div className="w-8 h-8 bg-[#F0F4FF] rounded-lg flex items-center justify-center">
                                     <ShieldCheck size={14} className="text-[#4680FF]" />
                                  </div>
-                                 <span className="text-sm font-bold text-[#262626]">{rule.role?.role_name}</span>
+                                 <span className="text-sm font-bold text-[#262626]">{roleDisplay}</span>
                               </div>
                            </td>
                            <td className="px-6 py-5">
-                              <div className="flex items-center space-x-2">
-                                 <div className="w-2 h-2 rounded-full bg-[#4680FF] shadow-[0_0_8px_rgba(70,128,255,0.5)]" />
-                                 <span className="text-sm font-bold text-[#262626]">{rule.zone?.zone_name}</span>
-                                 <span className="text-[10px] font-bold font-sans text-[#BFBFBF] border border-[#F0F0F0] px-1.5 py-0.5 rounded uppercase">{rule.zone?.risk_level}</span>
-                              </div>
-                           </td>
-                           <td className="px-6 py-5">
-                              <div className="flex flex-wrap gap-1">
-                                 {rule.allowed_days.map((day) => (
-                                    <span key={day} className="text-[9px] font-bold font-sans bg-white border border-[#F0F0F0] text-[#4680FF] px-2 py-0.5 rounded-md shadow-sm">
-                                       {day}
+                              <div className="flex items-center space-x-3">
+                                 <div className="flex flex-col">
+                                    <span className="text-sm font-bold text-[#262626]">{rule.zone?.zone_name}</span>
+                                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded-sm text-[9px] font-bold border mt-1 w-fit ${riskColors[rule.zone?.risk_level] || 'bg-gray-50 text-gray-500'}`}>
+                                       {rule.zone?.risk_level} LEVEL
                                     </span>
-                                 ))}
+                                 </div>
                               </div>
                            </td>
                            <td className="px-6 py-5">
-                              <div className="flex items-center space-x-2 text-[#262626]">
-                                 <Clock size={12} className="text-[#BFBFBF]" />
+                              <WeekDaysBadge allowedDays={rule.allowed_days} />
+                           </td>
+                           <td className="px-6 py-5">
+                              <div className="inline-flex items-center space-x-2 px-3 py-1.5 bg-[#F8F9FA] border border-[#F0F0F0] rounded-full text-[#262626]">
+                                 <Clock size={12} className="text-[#4680FF]" />
                                  <span className="text-xs font-bold font-mono tracking-tight">{rule.start_time.substring(0, 5)} - {rule.end_time.substring(0, 5)}</span>
                               </div>
                            </td>
                            <td className="px-6 py-5 text-center">
-                              <button 
-                                onClick={() => handleDelete(rule.id)}
-                                className="p-2 text-[#BFBFBF] hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                              >
-                                 <Trash2 size={16} />
-                              </button>
+                              <div className="flex items-center justify-center space-x-1">
+                                <button 
+                                  onClick={() => handleEdit(rule)}
+                                  className="p-2 text-[#BFBFBF] hover:text-[#4680FF] hover:bg-[#F0F4FF] rounded-lg transition-all"
+                                  title="Chỉnh sửa"
+                                >
+                                   <Edit2 size={16} />
+                                </button>
+                                <button 
+                                  onClick={() => handleDelete(rule.id)}
+                                  className="p-2 text-[#BFBFBF] hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                  title="Xóa"
+                                >
+                                   <Trash2 size={16} />
+                                </button>
+                              </div>
                            </td>
                         </tr>
-                     ))}
+                      )})}
                   </tbody>
                </table>
             </div>
          </Card>
       </div>
 
-      <Modal
+       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title="Access Rule Builder"
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingId(null);
+        }}
+        title={editingId ? "Cập nhật quy tắc truy cập" : "Trình tạo quy tắc truy cập"}
       >
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Subject (User Role)">
+            <FormField label="Đối tượng (Chức vụ người dùng)">
               <Select 
                 value={formData.role_id}
                 onChange={(e) => setFormData({...formData, role_id: e.target.value})}
                 required
                 className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
               >
-                <option value="">Select Role</option>
-                {roles.map(r => <option key={r.id} value={r.id}>{r.role_name}</option>)}
+                <option value="">Chọn chức vụ</option>
+                {roles.map(r => {
+                  const roleKey = `${r.role_name.toLowerCase()}_role` as any;
+                  const roleLabel = t(roleKey);
+                  const roleText = roleLabel === roleKey ? r.role_name : roleLabel;
+                  return <option key={r.id} value={r.id}>{roleText}</option>;
+                })}
               </Select>
             </FormField>
-            <FormField label="Object (Physical Zone)">
+            <FormField label="Khu vực áp dụng">
               <Select 
                 value={formData.zone_id}
                 onChange={(e) => setFormData({...formData, zone_id: e.target.value})}
                 required
                 className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
               >
-                <option value="">Select Zone</option>
+                <option value="">Chọn khu vực</option>
                 {zones.map(z => <option key={z.id} value={z.id}>{z.zone_name}</option>)}
               </Select>
             </FormField>
           </div>
 
           <div className="space-y-3">
-            <label className="text-[11px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest">Temporal Conditions (Days)</label>
+            <label className="text-[11px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest">Lịch trình thời gian (Ngày)</label>
             <div className="flex flex-wrap gap-2">
               {DAYS_OF_WEEK.map((day) => {
                 const isSelected = formData.allowed_days.includes(day.value);
@@ -374,7 +472,7 @@ export default function AccessMatrixPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Access Opens At">
+            <FormField label="Thời gian mở truy cập">
               <div className="relative">
                 <Clock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={14} />
                 <Input 
@@ -386,7 +484,7 @@ export default function AccessMatrixPage() {
                 />
               </div>
             </FormField>
-            <FormField label="Access Resets At">
+            <FormField label="Thời gian đóng truy cập">
               <div className="relative">
                 <Clock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={14} />
                 <Input 
@@ -406,7 +504,7 @@ export default function AccessMatrixPage() {
                 className="w-full h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest rounded-xl shadow-lg shadow-[#4680FF]/15 transition-all"
                 isLoading={submitLoading}
              >
-                Initialize Access Rule
+                {editingId ? 'Lưu thay đổi chính sách' : 'Khởi tạo quy tắc truy cập'}
              </Button>
           </div>
         </form>

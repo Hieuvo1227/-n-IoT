@@ -3,7 +3,7 @@
 import React from 'react';
 import { MainPortalLayout } from '@/components/layout/MainPortalLayout';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
-import { LayoutDashboard, Cpu, Map, ShieldAlert, Users, Settings, History as HistoryIcon, User } from 'lucide-react';
+import { LayoutDashboard, Cpu, Map, ShieldAlert, Users, Settings, History as HistoryIcon, User, Layers } from 'lucide-react';
 
 export default function SysAdminLayout({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -27,6 +27,7 @@ export default function SysAdminLayout({ children }: { children: React.ReactNode
       items: [
         { label: t('access_rules'), href: '/sysadmin/access-matrix', icon: <ShieldAlert /> },
         { label: t('personnel'), href: '/sysadmin/personnel', icon: <Users /> },
+        { label: t('departments'), href: '/sysadmin/departments', icon: <Layers /> },
       ]
     },
     {

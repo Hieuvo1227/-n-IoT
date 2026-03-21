@@ -25,8 +25,14 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    console.error('[API Error Object]', error);
-    console.error('[API Error Response]', error.response?.data);
+    if (error.response) {
+      console.error('[API Error Status]', error.response.status);
+      console.error('[API Error Response]', error.response.data);
+    } else if (error.request) {
+      console.error('[Network Error] No response received from server.');
+    } else {
+      console.error('[API Setup Error]', error.message);
+    }
     return Promise.reject(error);
   }
 );

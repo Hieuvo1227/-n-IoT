@@ -67,7 +67,7 @@ function ResetPasswordForm() {
             <ShieldCheck size={20} className="text-white" />
           </div>
           <div>
-            <p className="text-[10px] font-bold tracking-[0.3em] text-[#8C8C8C] uppercase">Smart Access</p>
+            <p className="text-[10px] font-bold tracking-[0.3em] text-[#8C8C8C] uppercase">Truy cập Thông minh</p>
             <p className="text-sm font-bold text-[#262626] tracking-widest uppercase">SAMS</p>
           </div>
         </div>

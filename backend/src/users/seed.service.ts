@@ -30,6 +30,7 @@ export class SeedService implements OnModuleInit {
       { role_name: 'SUPER_ADMIN', description: 'System owner with full configuration access' },
       { role_name: 'HR', description: 'HR Manager for user and access rules management' },
       { role_name: 'SECURITY', description: 'Security personnel for live monitoring' },
+      { role_name: 'MANAGER', description: 'Department Head with access to internal team records' },
       { role_name: 'USER', description: 'Regular staff member' },
     ];
 

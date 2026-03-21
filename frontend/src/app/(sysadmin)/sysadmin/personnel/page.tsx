@@ -26,6 +26,13 @@ interface User {
   employee_code: string | null;
   status: string;
   role: Role;
+  dept?: { id: string; name: string };
+  department: string | null;
+}
+
+interface Department {
+  id: string;
+  name: string;
 }
 
 export default function PersonnelManagementPage() {
@@ -35,6 +42,7 @@ export default function PersonnelManagementPage() {
   const { t } = useTranslation();
   const [personnel, setPersonnel] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -46,6 +54,7 @@ export default function PersonnelManagementPage() {
     password: '',
     roleId: '',
     employee_code: '',
+    deptId: '',
   });
 
   // Filters state
@@ -56,13 +65,14 @@ export default function PersonnelManagementPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [usersRes, rolesRes] = await Promise.all([
+      const [usersRes, rolesRes, deptsRes] = await Promise.all([
         apiClient.get('/users/admins'),
         apiClient.get('/roles'),
+        apiClient.get('/departments'),
       ]);
       setPersonnel(usersRes.data);
-      // Filter roles to only show HR and SECURITY for provisioning
       setRoles(rolesRes.data.filter((r: Role) => ['HR', 'SECURITY'].includes(r.role_name)));
+      setDepartments(deptsRes.data);
     } catch (error) {
       console.error('Failed to fetch personnel data', error);
     } finally {
@@ -101,18 +111,19 @@ export default function PersonnelManagementPage() {
         password: '',
         roleId: '',
         employee_code: '',
+        deptId: '',
       });
       toast({
-        title: 'Personnel Provisioned',
-        message: `Manager "${formData.full_name}" has been successfully granted system access.`,
+        title: 'Đã Cấp quyền Nhân sự',
+        message: `Quản lý "${formData.full_name}" đã được cấp quyền truy cập hệ thống thành công.`,
         variant: 'success'
       });
       fetchData();
     } catch (error) {
       console.error('Provisioning failed', error);
       toast({
-        title: 'Provisioning Error',
-        message: 'Failed to provision new manager. Email might already be in use.',
+        title: 'Lỗi Cấp quyền',
+        message: 'Không thể cấp quyền cho quản lý mới. Email có thể đã được sử dụng.',
         variant: 'error'
       });
     } finally {
@@ -122,26 +133,26 @@ export default function PersonnelManagementPage() {
 
   const handleDelete = async (id: string) => {
     const isConfirmed = await confirm({
-      title: 'Decommission Administrator',
-      message: 'Are you sure you want to remove this administrative account? This action is immutable in audit logs.',
+      title: 'Ngừng hoạt động Quản trị viên',
+      message: 'Bạn có chắc chắn muốn xóa tài khoản quản trị này không? Hành động này sẽ được ghi lại vĩnh viễn trong nhật ký kiểm tra.',
       type: 'danger',
-      confirmText: 'Confirm Removal'
+      confirmText: 'Xác nhận Xóa'
     });
 
     if (isConfirmed) {
       try {
         await apiClient.delete(`/users/${id}`);
         toast({
-          title: 'Account Decommissioned',
-          message: 'The administrative account has been successfully removed from the registry.',
+          title: 'Tài khoản đã được Xóa',
+          message: 'Tài khoản quản trị đã được xóa thành công khỏi danh sách.',
           variant: 'success'
         });
         fetchData();
       } catch (error) {
         console.error('Deletion failed', error);
         toast({
-          title: 'Registry Error',
-          message: 'Failed to decommissioning account. Audit log might be locked.',
+          title: 'Lỗi Danh sách',
+          message: 'Không thể xóa tài khoản. Nhật ký kiểm tra có thể đã bị khóa.',
           variant: 'error'
         });
       }
@@ -151,16 +162,16 @@ export default function PersonnelManagementPage() {
   return (
     <div className="space-y-6">
       <PageHeader 
-        title={t('personnel' as any) || "System Personnel"}
-        description="High-Level Role Management - Administer HR and Security accounts."
-        portalName="SYSADMIN"
+        title={t('personnel' as any) || "Nhân sự Hệ thống"}
+        description="Quản lý Vai trò Cấp cao - Quản trị các tài khoản Nhân sự và An ninh."
+        portalName="QUẢN TRỊ"
       >
         <button 
           onClick={() => setIsModalOpen(true)}
           className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all flex items-center space-x-3 border-b-4 border-[#004AEB]"
         >
           <UserPlus size={16} />
-          <span>Provision Manager</span>
+          <span>Cấp quyền Quản lý</span>
         </button>
       </PageHeader>
 
@@ -170,7 +181,7 @@ export default function PersonnelManagementPage() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={16} />
           <input 
             type="text" 
-            placeholder="Search by name, email, or employee code..." 
+            placeholder="Tìm kiếm theo tên, email, hoặc mã nhân viên..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-[#F8F9FA] border-none rounded-2xl pl-12 pr-6 py-3 text-[11px] font-bold tracking-widest uppercase outline-none focus:ring-1 focus:ring-[#4680FF]/30 transition-all placeholder:text-[#BFBFBF]" 
@@ -184,10 +195,10 @@ export default function PersonnelManagementPage() {
               onChange={(e) => setRoleFilter(e.target.value)}
               className="bg-transparent border-none text-[10px] font-bold font-sans uppercase tracking-widest outline-none cursor-pointer text-[#262626]"
             >
-              <option value="ALL">ALL ROLES</option>
-              <option value="SUPER_ADMIN">SUPER_ADMIN</option>
-              <option value="HR">HR</option>
-              <option value="SECURITY">SECURITY</option>
+              <option value="ALL">TẤT CẢ VAI TRÒ</option>
+              <option value="SUPER_ADMIN">QUẢN TRỊ VIÊN CẤP CAO</option>
+              <option value="HR">NHÂN SỰ (HR)</option>
+              <option value="SECURITY">AN NINH (SECURITY)</option>
             </select>
           </div>
           <div className="flex items-center space-x-2 bg-[#F8F9FA] px-4 py-1.5 rounded-xl border border-[#F0F0F0]">
@@ -197,9 +208,9 @@ export default function PersonnelManagementPage() {
               onChange={(e) => setStatusFilter(e.target.value)}
               className="bg-transparent border-none text-[10px] font-bold font-sans uppercase tracking-widest outline-none cursor-pointer text-[#262626]"
             >
-              <option value="ALL">ALL STATUS</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="SUSPENDED">SUSPENDED</option>
+              <option value="ALL">TẤT CẢ TRẠNG THÁI</option>
+              <option value="ACTIVE">HOẠT ĐỘNG</option>
+              <option value="SUSPENDED">TẠM DỪNG</option>
             </select>
           </div>
           <button 
@@ -207,7 +218,7 @@ export default function PersonnelManagementPage() {
             className="px-4 py-2 hover:bg-[#F8F9FA] text-[9px] font-bold font-sans text-[#BFBFBF] hover:text-[#262626] uppercase tracking-widest transition-colors rounded-xl flex items-center space-x-1"
           >
             <X size={12} />
-            <span>Reset</span>
+            <span>Đặt lại</span>
           </button>
         </div>
       </div>
@@ -218,10 +229,10 @@ export default function PersonnelManagementPage() {
                <table className="w-full text-left border-collapse">
                   <thead>
                      <tr className="bg-[#F8F9FA] border-b border-[#F0F0F0]">
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Administrator</th>
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Access Role</th>
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Account Status</th>
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em] text-center">Actions</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Quản trị viên</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Vai trò Truy cập</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Trạng thái</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em] text-center">Hành động</th>
                      </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F8F9FA]">
@@ -238,7 +249,7 @@ export default function PersonnelManagementPage() {
                                <div className="w-12 h-12 bg-[#F8F9FA] rounded-xl flex items-center justify-center text-[#BFBFBF]">
                                   <Users size={24} />
                                </div>
-                               <p className="text-sm font-bold text-[#8C8C8C]">No personnel matches your filters.</p>
+                               <p className="text-sm font-bold text-[#8C8C8C]">Không tìm thấy nhân sự phù hợp.</p>
                             </div>
                          </td>
                        </tr>
@@ -266,7 +277,7 @@ export default function PersonnelManagementPage() {
                            <td className="px-6 py-5">
                               <div className="flex items-center space-x-2">
                                  <div className={`w-1.5 h-1.5 rounded-full ${user.status === 'ACTIVE' ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500'}`} />
-                                 <span className="text-[10px] font-bold font-sans text-[#262626] uppercase tracking-tight">{user.status}</span>
+                                 <span className="text-[10px] font-bold font-sans text-[#262626] uppercase tracking-tight">{user.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm dừng'}</span>
                               </div>
                            </td>
                            <td className="px-6 py-5 text-center">
@@ -290,22 +301,22 @@ export default function PersonnelManagementPage() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Provision Administrative Personnel"
+        title="Cấp quyền Nhân sự Quản trị"
       >
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
-            <FormField label="Full Name">
+            <FormField label="Họ và Tên">
               <Input 
                 value={formData.full_name}
                 onChange={(e) => setFormData({...formData, full_name: e.target.value})}
-                placeholder="Manager Name"
+                placeholder="Tên người quản lý"
                 required
                 className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
               />
             </FormField>
             
             <div className="grid grid-cols-2 gap-4">
-               <FormField label="Email Address">
+               <FormField label="Địa chỉ Email">
                   <Input 
                     type="email"
                     value={formData.email}
@@ -315,17 +326,17 @@ export default function PersonnelManagementPage() {
                     className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
                   />
                </FormField>
-               <FormField label="Personnel ID (Optional)">
+               <FormField label="Mã Nhân sự (Tùy chọn)">
                   <Input 
                     value={formData.employee_code}
                     onChange={(e) => setFormData({...formData, employee_code: e.target.value})}
-                    placeholder="e.g. AD001"
+                    placeholder="VD: AD001"
                     className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold uppercase"
                   />
                </FormField>
             </div>
 
-            <FormField label="System Password">
+            <FormField label="Mật khẩu Hệ thống">
               <Input 
                 type="password"
                 value={formData.password}
@@ -336,15 +347,27 @@ export default function PersonnelManagementPage() {
               />
             </FormField>
 
-            <FormField label="Privileged Role">
+            <FormField label="Vai trò Có đặc quyền">
               <Select 
                 value={formData.roleId}
                 onChange={(e) => setFormData({...formData, roleId: e.target.value})}
                 required
                 className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
               >
-                <option value="">Select Domain Role</option>
+                <option value="">Chọn Vai trò</option>
                 {roles.map(r => <option key={r.id} value={r.id}>{r.role_name}</option>)}
+              </Select>
+            </FormField>
+
+            <FormField label="Phòng ban cấu trúc">
+              <Select 
+                value={formData.deptId}
+                onChange={(e) => setFormData({...formData, deptId: e.target.value})}
+                required
+                className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold uppercase text-[10px] tracking-widest"
+              >
+                <option value="">Phân bổ Phòng ban</option>
+                {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </Select>
             </FormField>
           </div>
@@ -355,7 +378,7 @@ export default function PersonnelManagementPage() {
                 className="w-full h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest rounded-xl shadow-lg shadow-[#4680FF]/15 transition-all"
                 isLoading={submitLoading}
              >
-                Provision Account
+                Cấp quyền Tài khoản
              </Button>
           </div>
         </form>
@@ -366,8 +389,8 @@ export default function PersonnelManagementPage() {
             <ShieldAlert size={18} className="text-amber-500" />
          </div>
          <div>
-            <p className="text-xs font-bold font-sans text-[#262626]">Audit Policy Reminder</p>
-            <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-tight">All management actions in this module are logged with the executor's identity.</p>
+            <p className="text-xs font-bold font-sans text-[#262626]">Nhắc nhở Chính sách Kiểm tra</p>
+            <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-tight">Tất cả các hành động quản lý trong mô-đun này đều được ghi nhật ký với danh tính của người thực hiện.</p>
          </div>
       </div>
     </div>

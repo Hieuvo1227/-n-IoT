@@ -12,7 +12,7 @@ export class SecurityController {
   ) {}
 
   @Post('lockdown')
-  @Roles('SECURITY', 'ADMIN')
+  @Roles('SECURITY', 'SUPER_ADMIN')
   async enableLockdown() {
     const payload = { command: 'LOCKDOWN_ENABLE', timestamp: new Date().toISOString() };
     this.mqttClient.emit('sams/system/broadcast', payload);

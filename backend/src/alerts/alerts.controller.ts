@@ -13,6 +13,7 @@ import { AlertsService } from './alerts.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { ResolveAlertDto } from './dto/resolve-alert.dto';
 
 @ApiTags('Alerts')
 @ApiBearerAuth()
@@ -22,7 +23,7 @@ export class AlertsController {
   constructor(private readonly alertsService: AlertsService) {}
 
   @Get()
-  @Roles('ADMIN', 'SECURITY')
+  @Roles('SUPER_ADMIN', 'SECURITY')
   @ApiOperation({ summary: 'Lấy danh sách cảnh báo an ninh (phân trang)' })
   findAll(
     @Query('page') page: string = '1',
@@ -36,9 +37,9 @@ export class AlertsController {
   @ApiOperation({ summary: 'Xử lý cảnh báo' })
   resolve(
     @Param('id') id: string,
-    @Body('resolution_note') resolution_note: string,
+    @Body() dto: ResolveAlertDto,
     @Req() req: any,
   ) {
-    return this.alertsService.resolve(id, resolution_note, req.user.sub);
+    return this.alertsService.resolve(id, dto.status as any, dto.resolution_note || '', req.user.sub);
   }
 }

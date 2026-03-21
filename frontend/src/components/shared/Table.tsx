@@ -22,7 +22,7 @@ export function Table<T>({ columns, data, isLoading }: TableProps<T>) {
               {columns.map((column, idx) => (
                 <th
                   key={idx}
-                  className={`px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider ${column.className || ''}`}
+                  className={`px-5 py-3 text-left text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest ${column.className || ''}`}
                 >
                   {column.header}
                 </th>
@@ -44,7 +44,7 @@ export function Table<T>({ columns, data, isLoading }: TableProps<T>) {
               data.map((item, rowIdx) => (
                 <tr key={rowIdx} className="hover:bg-gray-50 transition-colors">
                   {columns.map((column, colIdx) => (
-                    <td key={colIdx} className={`px-6 py-4 whitespace-nowrap text-sm text-gray-700 ${column.className || ''}`}>
+                    <td key={colIdx} className={`px-5 py-3 whitespace-nowrap text-[12px] font-medium text-[#262626] ${column.className || ''}`}>
                       {typeof column.accessor === 'function'
                         ? column.accessor(item)
                         : (item[column.accessor] as React.ReactNode)}

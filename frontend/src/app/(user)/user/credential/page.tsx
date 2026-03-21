@@ -51,6 +51,18 @@ export default function UserCredentialPage() {
     return () => clearInterval(interval);
   }, [user]);
 
+  // Mobile QR Screen Brightness Hack
+  useEffect(() => {
+    const originalBg = document.body.style.backgroundColor;
+    document.body.className = document.body.className.replace('bg-gray-50', 'bg-white');
+    document.body.style.backgroundColor = '#FFFFFF';
+    
+    return () => {
+      document.body.style.backgroundColor = originalBg;
+      document.body.className = document.body.className.replace('bg-white', 'bg-gray-50');
+    };
+  }, []);
+
   const handleReportLost = async () => {
     const isConfirmed = await confirm({
       title: 'Xác nhận báo mất thẻ',
@@ -105,15 +117,15 @@ export default function UserCredentialPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-in fade-in duration-500 pb-10">
       <PageHeader 
-        title={t('smart_card' as any) || "Digital Credential"}
-        description="Smart virtual card interface. Present this code to any optical scanner for identity verification."
-        portalName="USER PORTAL"
+        title={t('smart_card' as any) || "Thẻ Định danh Số"}
+        description="Giao diện thẻ ảo thông minh. Xuất trình mã này tại các đầu đọc quang học để xác thực danh tính."
+        portalName="CÁ NHÂN"
       />
 
       <div className="relative group">
-        <div className="absolute inset-0 bg-indigo-500 rounded-none blur-3xl opacity-10 group-hover:opacity-20 transition-opacity"></div>
-        <div className="relative bg-white border border-gray-100 rounded-none p-10 shadow-2xl shadow-indigo-100/50 flex flex-col items-center space-y-8">
-          <div className="p-4 bg-gray-50 rounded-none border border-gray-100 shadow-inner">
+        <div className="absolute inset-0 bg-white rounded-none blur-3xl opacity-100 z-0 shadow-[0_0_100px_40px_rgba(255,255,255,1)]"></div>
+        <div className="relative bg-white border border-gray-100 rounded-none p-10 shadow-[0_0_50px_10px_rgba(79,70,229,0.15),0_0_100px_20px_rgba(255,255,255,1)] flex flex-col items-center space-y-8 z-10">
+          <div className="p-4 bg-white rounded-none border-[6px] border-indigo-50 shadow-inner">
             {token ? (
               <QRCodeSVG value={token} size={200} level="H" includeMargin={false} />
             ) : (
@@ -188,15 +200,25 @@ export default function UserCredentialPage() {
           </div>
         </div>
 
-        <Button 
-          variant="ghost" 
-          className="w-full text-red-500 hover:bg-red-50 h-14 rounded-none font-bold font-sans uppercase tracking-widest text-[10px] border border-red-100/30"
-          onClick={handleReportLost}
-          disabled={processing}
-        >
-          <ShieldAlert size={18} className="mr-2" />
-          {processing ? 'Đang xử lý...' : 'Báo mất thẻ vật lý'}
-        </Button>
+        <div className="p-6 border border-red-100 bg-red-50/30 space-y-4 relative overflow-hidden group">
+           <p className="text-[10px] font-black text-red-600 uppercase tracking-widest flex items-center">
+              <ShieldAlert size={14} className="mr-2" /> Khẩn cấp: Báo mất thẻ vật lý
+           </p>
+           
+           <h4 className="text-sm font-black text-[#262626] uppercase">Vô hiệu hóa thẻ RFID</h4>
+           <p className="text-[11px] text-gray-500 font-medium leading-relaxed">
+              Trong trường hợp mất thẻ vật lý, bạn phải báo mất ngay để tránh kẻ gian lợi dụng. Hành động này sẽ khóa thẻ vĩnh viễn và không thể hoàn tác.
+           </p>
+           
+           <Button 
+             variant="secondary" 
+             className="w-full h-12 border-2 border-red-600 text-red-600 hover:bg-red-50 text-[10px] font-black uppercase tracking-widest rounded-none shadow-lg shadow-red-500/10"
+             onClick={handleReportLost}
+             disabled={processing}
+           >
+              {processing ? <Loader2 size={16} className="animate-spin" /> : 'Báo mất & Khóa thẻ'}
+           </Button>
+        </div>
       </div>
 
       <Modal

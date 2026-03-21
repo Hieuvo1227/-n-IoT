@@ -43,15 +43,21 @@ export class AlertsService {
     return saved;
   }
 
-  async resolve(id: string, resolution_note: string, resolved_by: string) {
+  async resolve(id: string, status: SecurityAlert['status'], resolution_note: string, resolved_by: string) {
     const alert = await this.alertModel.findById(id);
     if (!alert) {
       throw new NotFoundException(`Alert with ID ${id} not found`);
     }
 
-    alert.status = 'RESOLVED';
+    alert.status = status;
     alert.resolution_note = resolution_note;
-    alert.resolved_by = resolved_by;
+    
+    // Only set resolved metadata if moving to final resolution
+    if (status === 'RESOLVED' || status === 'FALSE_ALARM') {
+      alert.resolved_by = resolved_by;
+      alert.resolved_at = new Date();
+    }
+    
     return alert.save();
   }
 
@@ -69,5 +75,10 @@ export class AlertsService {
         duration: payload.hours,
       },
     });
+  }
+
+  @OnEvent('security.alert')
+  async handleSecurityAlert(payload: any) {
+    await this.create(payload);
   }
 }

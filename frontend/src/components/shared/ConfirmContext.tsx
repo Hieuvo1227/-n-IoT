@@ -89,7 +89,7 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
                   {getIcon()}
                 </div>
                 <div className="space-y-2 flex-1 pt-1">
-                  <h3 className="text-sm font-bold font-sans text-gray-900 uppercase tracking-widest">{options.title || (options.isAlert ? 'System Notification' : 'Confirm Action')}</h3>
+                  <h3 className="text-sm font-bold font-sans text-gray-900 uppercase tracking-widest">{options.title || (options.isAlert ? 'Thông báo Hệ thống' : 'Xác nhận Hành động')}</h3>
                   <p className="text-[13px] font-bold text-gray-500 leading-relaxed italic">{options.message}</p>
                 </div>
               </div>
@@ -101,14 +101,14 @@ export const ConfirmProvider: React.FC<{ children: React.ReactNode }> = ({ child
                   onClick={handleCancel}
                   className="px-6 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-gray-400 hover:text-gray-900 transition-colors"
                 >
-                  {options.cancelText || 'Cancel'}
+                  {options.cancelText || 'Hủy bỏ'}
                 </button>
               )}
               <Button 
                 onClick={handleConfirm}
                 className={`h-12 px-8 rounded-none text-[10px] font-bold font-sans uppercase tracking-widest text-white shadow-lg transition-all active:scale-95 ${getPrimaryColor()}`}
               >
-                {options.confirmText || 'Acknowledge'}
+                {options.confirmText || 'Xác nhận'}
               </Button>
             </div>
             

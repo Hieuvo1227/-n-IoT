@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import useSWR from 'swr';
-import { User, Lock, Mail, Phone, BadgeCheck, AlertCircle, Camera, Save } from 'lucide-react';
+import { User, Lock, Mail, Phone, BadgeCheck, AlertCircle, Camera, Save, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
+import { useAuth } from '@/modules/auth/AuthContext';
 import apiClient from '@/lib/api-client';
 import { Card } from '@/components/shared/Card';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -13,12 +14,63 @@ const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
 
 export default function UserProfilePage() {
   const { toast } = useToast();
+  const { refreshProfile } = useAuth();
   const { data: user, mutate } = useSWR('/auth/me', fetcher);
   const [activeTab, setActiveTab] = useState<'info' | 'security'>('info');
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { register: regProfile, handleSubmit: handleProfile } = useForm();
+  const { register: regProfile, handleSubmit: handleProfile, setValue: setProfileValue } = useForm();
   const { register: regPass, handleSubmit: handlePass, reset: resetPass } = useForm();
+
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate size and type on frontend as well
+    if (file.size > 2 * 1024 * 1024) {
+      return toast({ title: 'FILE TOO LARGE', message: 'Kích thước ảnh không được vượt quá 2MB', variant: 'error' });
+    }
+    if (!file.type.match(/image\/(jpeg|png|webp)/)) {
+      return toast({ title: 'INVALID TYPE', message: 'Chỉ chấp nhận định dạng JPG, PNG hoặc WebP', variant: 'error' });
+    }
+
+    try {
+      setUploading(true);
+      const formData = new FormData();
+      formData.append('file', file);
+
+      // Optimistic preview
+      const previewUrl = URL.createObjectURL(file);
+      
+      const res = await apiClient.post('/account/avatar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      await mutate(); // Refresh local page data
+      await refreshProfile(); // Refresh global context data (Header, etc.)
+      setProfileValue('avatar_url', res.data.avatar_url);
+      
+      toast({ 
+        title: 'IDENTITY UPDATED', 
+        message: 'Ảnh đại diện của bạn đã được cập nhật thành công', 
+        variant: 'success' 
+      });
+    } catch (error: any) {
+      toast({ 
+        title: 'UPLOAD FAILED', 
+        message: error.response?.data?.message || 'Không thể tải ảnh lên', 
+        variant: 'error' 
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const onUpdateProfile = async (data: any) => {
     try {
@@ -66,17 +118,27 @@ export default function UserProfilePage() {
         {/* Sidebar / Profile Card */}
         <div className="w-full lg:w-80 space-y-6">
            <Card className="text-center p-8 bg-white shadow-xl shadow-[#4680FF]/5">
-              <div className="relative inline-block group cursor-pointer">
-                 <div className="w-24 h-24 rounded-full border-4 border-[#F0F4FF] overflow-hidden bg-[#F8F9FA] mx-auto flex items-center justify-center">
+              <div 
+                onClick={handleAvatarClick}
+                className="relative inline-block group cursor-pointer"
+              >
+                 <div className={`w-24 h-24 rounded-full border-4 border-[#F0F4FF] overflow-hidden bg-[#F8F9FA] mx-auto flex items-center justify-center transition-all ${uploading ? 'opacity-50' : 'group-hover:ring-4 group-hover:ring-[#4680FF]/10'}`}>
                     {user.avatar_url ? (
-                      <img src={user.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+                      <img src={user.avatar_url.startsWith('http') ? user.avatar_url : `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '')}${user.avatar_url}`} alt="Profile" className="w-full h-full object-cover" />
                     ) : (
                       <User size={40} className="text-[#BFBFBF]" />
                     )}
                  </div>
                  <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center text-white">
-                    <Camera size={20} />
+                    {uploading ? <Loader2 className="animate-spin" size={20} /> : <Camera size={20} />}
                  </div>
+                 <input 
+                   type="file"
+                   ref={fileInputRef}
+                   onChange={handleAvatarUpload}
+                   className="hidden"
+                   accept="image/png, image/jpeg, image/webp"
+                 />
               </div>
               <div className="mt-4">
                  <h2 className="text-xl font-bold text-[#262626] uppercase tracking-tight italic">{user.full_name}</h2>

@@ -18,16 +18,16 @@ export const Card: React.FC<CardProps> = ({ title, description, children, classN
       onClick={onClick}
     >
       {(title || description) && (
-        <div className="px-8 py-6 border-b border-[#F0F0F0]">
-          {title && <h3 className="text-base font-bold font-sans text-[#262626] tracking-tight">{title}</h3>}
-          {description && <p className="mt-1 text-[11px] font-bold text-[#BFBFBF] uppercase tracking-widest">{description}</p>}
+        <div className="px-5 py-4 border-b border-[#F0F0F0]">
+          {title && <h3 className="text-[13px] font-bold font-sans text-[#262626] tracking-tight">{title}</h3>}
+          {description && <p className="mt-1 text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{description}</p>}
         </div>
       )}
-      <div className="p-8">
+      <div className="p-5">
         {children}
       </div>
       {footer && (
-        <div className="px-8 py-5 bg-[#F8F9FA] border-t border-[#F0F0F0]">
+        <div className="px-5 py-3 bg-[#F8F9FA] border-t border-[#F0F0F0]">
           {footer}
         </div>
       )}

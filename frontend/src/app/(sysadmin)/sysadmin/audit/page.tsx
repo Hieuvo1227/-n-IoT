@@ -7,6 +7,8 @@ import { Card } from '@/components/shared/Card';
 import { Button } from '@/components/shared/Button';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
+import { SkeletonTableRow } from '@/components/shared/Skeleton';
+import { useDebounce } from '@/hooks/useDebounce';
 
 export default function AuditLogsPage() {
   const { t } = useTranslation();
@@ -20,6 +22,9 @@ export default function AuditLogsPage() {
     method: '',
     status: '',
   });
+
+  // Debounce the actor search — only fire API when user stops typing for 500ms
+  const debouncedActor = useDebounce(filters.actor, 500);
 
   const fetchLogs = async () => {
      try {
@@ -43,22 +48,83 @@ export default function AuditLogsPage() {
 
   useEffect(() => {
     fetchLogs();
-  }, [filters.role, filters.method, filters.status]); // Auto-fetch on change
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedActor, filters.role, filters.method, filters.status]); // Auto-fetch when debounced actor or selects change
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     fetchLogs();
   };
 
+  const getEventDescription = (log: any) => {
+    const { method, endpoint, payload } = log;
+    
+    // Helper to get name from payload
+    const getTargetName = () => payload?.full_name || payload?.name || payload?.label || '';
+    const name = getTargetName();
+
+    if (endpoint.includes('/api/users')) {
+      if (method === 'POST') return `Cấp quyền nhân sự mới: ${name || 'Quản lý'}`;
+      if (method === 'DELETE') return `Xóa tài khoản nhân sự hệ thống`;
+      if (method === 'PATCH') return `Cập nhật định danh nhân sự: ${name}`;
+    }
+    
+    if (endpoint.includes('/api/settings')) {
+      if (endpoint.includes('/purge-logs')) return 'Thực hiện xóa toàn bộ nhật ký kiểm tra';
+      if (method === 'PATCH') return 'Điều chỉnh tham số kiến trúc hệ thống';
+    }
+
+    if (endpoint.includes('/api/roles')) {
+      if (method === 'POST') return `Thiết lập ma trận truy cập mới: ${name}`;
+      if (method === 'DELETE') return 'Hủy bỏ quy tắc truy cập';
+    }
+
+    if (endpoint.includes('/api/zones')) {
+      if (method === 'POST') return `Kích hoạt khu vực hoạt động mới: ${name}`;
+      if (method === 'DELETE') return 'Loại bỏ khu vực khỏi hệ thống';
+    }
+
+    if (endpoint.includes('/api/nodes')) {
+       if (method === 'POST') return `Đăng ký nút IoT mới: ${name}`;
+       if (method === 'DELETE') return 'Gỡ bỏ nút IoT';
+    }
+
+    if (endpoint.includes('/api/auth/login')) return 'Truy cập hệ thống (Đăng nhập)';
+
+    return `${method} ${endpoint.split('/')[2] || 'Hệ thống'}`;
+  };
+
+  const getStatusLabel = (code: number) => {
+    if (code >= 200 && code < 300) return 'THÀNH CÔNG';
+    if (code === 401) return 'LỖI XÁC THỰC';
+    if (code === 403) return 'BỊ TỪ CHỐI';
+    if (code === 404) return 'KHÔNG TÌM THẤY';
+    if (code >= 400 && code < 500) return 'YÊU CẦU SAI';
+    return 'LỖI HỆ THỐNG';
+  };
+
+  const formatPayload = (payload: any) => {
+    if (!payload || JSON.stringify(payload) === '{}') return 'Không có dữ liệu';
+    
+    // If it's just an ID or a simple key
+    const keys = Object.keys(payload);
+    if (keys.length === 1) {
+      return `${keys[0].toUpperCase()}: ${payload[keys[0]]}`;
+    }
+
+    // Show first 2 keys
+    return keys.slice(0, 2).map(k => `${k}: ${payload[k]}`).join(', ') + (keys.length > 2 ? '...' : '');
+  };
+
   const getMethodBadge = (method: string) => {
     const colors: Record<string, string> = {
-      'POST': 'text-blue-500 bg-blue-50 border-blue-100',
-      'PATCH': 'text-amber-600 bg-amber-50 border-amber-100',
-      'PUT': 'text-purple-600 bg-purple-50 border-purple-100',
-      'DELETE': 'text-red-600 bg-red-50 border-red-100'
+      'POST': 'text-blue-600 bg-blue-50 border-blue-200',
+      'PATCH': 'text-amber-700 bg-amber-50 border-amber-200',
+      'PUT': 'text-purple-700 bg-purple-50 border-purple-200',
+      'DELETE': 'text-rose-700 bg-rose-50 border-rose-200'
     };
     return (
-      <span className={`px-2 py-1 rounded text-[8px] font-bold font-sans tracking-tight border ${colors[method] || 'text-gray-500 bg-gray-50'}`}>
+      <span className={`px-2 py-0.5 rounded-md text-[9px] font-black font-sans tracking-widest border shadow-sm ${colors[method] || 'text-gray-500 bg-gray-50'}`}>
         {method}
       </span>
     );
@@ -67,13 +133,13 @@ export default function AuditLogsPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-700 pb-10">
       <PageHeader 
-        title={t('audit_logs' as any) || "Security Audit Trail"}
-        description="Immutable ledger for all administrative actions and security interventions. Tracking identity-link operations 24/7/365."
-        portalName="SYSADMIN"
+        title={t('audit_logs' as any) || "Nhật ký Hoạt động Hệ thống"}
+        description="Sổ cái bất biến cho tất cả các hành động quản trị và can thiệp an ninh. Theo dõi các hoạt động liên kết danh tính 24/7/365."
+        portalName="QUẢN TRỊ"
       >
         <Button onClick={() => fetchLogs()} variant="ghost" className="h-12 border-[#F0F0F0] font-bold font-sans uppercase text-[10px] tracking-[0.3em] px-8 rounded-none shadow-sm group">
            <History size={18} className="mr-2 text-[#8C8C8C] group-hover:text-[#4680FF] transition-colors" />
-           Refresh Feed
+           Làm mới dữ liệu
         </Button>
       </PageHeader>
 
@@ -87,7 +153,7 @@ export default function AuditLogsPage() {
                 onChange={(e) => setFilters({...filters, actor: e.target.value})}
                 onKeyDown={(e) => e.key === 'Enter' && fetchLogs()}
                 type="text" 
-                placeholder="Search actor identity..." 
+                placeholder="Tìm kiếm danh tính người thực hiện..." 
                 className="w-full h-12 pl-12 pr-6 bg-[#F8F9FA] border-none rounded-none text-[11px] font-bold text-[#262626] uppercase tracking-widest outline-none focus:ring-1 focus:ring-[#4680FF]/30 transition-all placeholder:text-[#BFBFBF]"
               />
            </div>
@@ -96,10 +162,10 @@ export default function AuditLogsPage() {
              onChange={(e) => setFilters({...filters, role: e.target.value})}
              className="h-12 px-6 bg-[#F8F9FA] border-none rounded-none text-[10px] font-bold font-sans uppercase tracking-widest text-[#262626] outline-none"
            >
-              <option value="">All Security Roles</option>
-              <option value="SUPER_ADMIN">Super Admin Only</option>
-              <option value="HR">HR Operations</option>
-              <option value="SECURITY">Field Security</option>
+              <option value="">Tất cả vai trò an ninh</option>
+              <option value="SUPER_ADMIN">Chỉ Quản trị viên cấp cao</option>
+              <option value="HR">Hoạt động Nhân sự</option>
+              <option value="SECURITY">An ninh hiện trường</option>
            </select>
            <div className="flex space-x-2">
               <input 
@@ -119,7 +185,7 @@ export default function AuditLogsPage() {
 
         <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-[#F8F9FA]">
            <div className="flex items-center space-x-2">
-              <span className="text-[9px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">HTTP Method:</span>
+              <span className="text-[9px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Phương thức HTTP:</span>
               <div className="flex gap-1">
                  {['POST', 'PATCH', 'DELETE'].map(m => (
                     <button 
@@ -134,15 +200,15 @@ export default function AuditLogsPage() {
            </div>
 
            <div className="flex items-center space-x-2 ml-auto">
-              <span className="text-[9px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Result Level:</span>
+              <span className="text-[9px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Mức độ kết quả:</span>
               <select 
                 value={filters.status}
                 onChange={(e) => setFilters({...filters, status: e.target.value})}
                 className="bg-transparent border-none text-[10px] font-bold font-sans uppercase tracking-widest outline-none cursor-pointer text-[#262626]"
               >
-                 <option value="">All Results</option>
-                 <option value="SUCCESS">Success (2xx)</option>
-                 <option value="ERROR">Errors (4xx+)</option>
+                 <option value="">Tất cả kết quả</option>
+                 <option value="SUCCESS">Thành công (2xx)</option>
+                 <option value="ERROR">Lỗi (4xx+)</option>
               </select>
            </div>
 
@@ -150,7 +216,7 @@ export default function AuditLogsPage() {
               onClick={() => setFilters({ actor: '', role: '', start: '', end: '', method: '', status: '' })}
               className="text-[9px] font-bold font-sans text-red-400 hover:text-red-500 uppercase tracking-widest ml-4"
            >
-              Clear Filters
+              Xóa bộ lọc
            </button>
         </div>
       </div>
@@ -162,70 +228,78 @@ export default function AuditLogsPage() {
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-[#F8F9FA] border-b border-[#F0F0F0]">
-                  <th className="px-8 py-5 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C]">Operation Event</th>
-                  <th className="px-8 py-5 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C]">Actor Identity</th>
-                  <th className="px-8 py-5 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C]">Target Resource</th>
-                  <th className="px-8 py-5 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C]">Timestamp</th>
-                  <th className="px-8 py-5 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C] text-right">Result</th>
+                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C]">Sự kiện Hoạt động</th>
+                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C] w-fit whitespace-nowrap">Người thực hiện</th>
+                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C]">Tài nguyên Mục tiêu</th>
+                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C] w-fit whitespace-nowrap">Thời gian</th>
+                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C] text-right w-fit whitespace-nowrap">Kết quả</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0F0F0] bg-white">
                 {loading ? (
-                   Array(5).fill(0).map((_, i) => (
-                      <tr key={i} className="animate-pulse">
-                         <td colSpan={5} className="px-8 py-8"><div className="h-4 bg-gray-50 rounded" /></td>
-                      </tr>
+                   Array.from({ length: 6 }).map((_, i) => (
+                      <SkeletonTableRow key={i} columns={5} />
                    ))
                 ) : logs.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-8 py-20 text-center">
                        <div className="flex flex-col items-center space-y-4 opacity-30">
                           <FileSearch size={48} />
-                          <p className="text-[10px] font-bold font-sans uppercase tracking-[0.4em]">No matching events recorded</p>
+                          <p className="text-[10px] font-bold font-sans uppercase tracking-[0.4em]">Không có sự kiện nào được ghi lại</p>
                        </div>
                     </td>
                   </tr>
                 ) : (
                   logs.map((log) => (
                     <tr key={log._id} className="group hover:bg-[#F8F9FA] transition-all cursor-pointer">
-                      <td className="px-8 py-6">
+                      <td className="px-4 py-4 min-w-[280px]">
                         <div className="flex items-center space-x-4">
-                          <div className={`h-10 w-10 rounded-none flex items-center justify-center ${log.status_code >= 400 ? 'bg-red-50 text-red-500' : 'bg-[#262626] text-white'}`}>
-                            <Shield size={20} />
+                          <div className={`h-11 w-11 rounded-full overflow-hidden flex items-center justify-center shrink-0 ${log.status_code >= 400 ? 'bg-red-50 text-red-500' : 'bg-[#262626] text-white shadow-lg shadow-[#262626]/20'}`}>
+                            {log.actor_avatar ? (
+                              <img 
+                                src={log.actor_avatar.startsWith('http') ? log.actor_avatar : `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '')}${log.actor_avatar}`} 
+                                alt="Actor" 
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <Shield size={20} />
+                            )}
                           </div>
-                          <div className="flex flex-col">
-                             <div className="flex items-center space-x-2">
+                          <div className="flex flex-col min-w-0">
+                             <span className="text-[11px] font-black font-sans text-[#262626] uppercase tracking-tight group-hover:text-[#4680FF] transition-colors truncate">
+                                {getEventDescription(log)}
+                             </span>
+                             <div className="flex items-center space-x-2 mt-1.5">
                                 {getMethodBadge(log.method)}
-                                <span className="text-xs font-bold font-sans text-[#262626] uppercase italic underline decoration-transparent group-hover:decoration-current transition-all decoration-2 underline-offset-4 tracking-tight">
-                                   {log.endpoint?.split('/')[2] || 'SYSTEM'}
-                                </span>
+                                <span className="text-[8px] font-bold text-[#BFBFBF] uppercase tracking-widest truncate max-w-[150px]">{log.endpoint}</span>
                              </div>
-                             <span className="text-[9px] font-bold text-[#8C8C8C] mt-1 tracking-tight">{log.endpoint}</span>
                           </div>
                         </div>
                       </td>
-                      <td className="px-8 py-6">
+                      <td className="px-4 py-4 w-fit whitespace-nowrap">
                          <div className="flex flex-col">
-                            <span className="text-xs font-bold font-sans text-[#262626] uppercase">{log.actor_name}</span>
-                            <span className="text-[9px] font-bold text-[#4680FF] uppercase tracking-widest">{log.actor_role}</span>
+                            <span className="text-[11px] font-black font-sans text-[#262626] uppercase tracking-tight">{log.actor_name}</span>
+                            <span className="text-[9px] font-bold text-[#4680FF] uppercase tracking-[0.15em] mt-1">{log.actor_role}</span>
                          </div>
                       </td>
-                      <td className="px-8 py-6">
-                        <div className="max-w-[200px] overflow-hidden text-ellipsis whitespace-nowrap">
-                           <span className="text-[10px] font-mono font-bold text-[#8C8C8C] uppercase">{JSON.stringify(log.payload)}</span>
+                      <td className="px-4 py-4 max-w-[250px] min-w-0">
+                        <div className="overflow-hidden text-ellipsis whitespace-nowrap bg-[#F8F9FA] px-3 py-1.5 border border-[#F0F0F0] rounded-none layer-shadow">
+                           <span className="text-[9px] font-mono font-bold text-[#8C8C8C] uppercase">
+                             {formatPayload(log.payload)}
+                           </span>
                         </div>
                       </td>
-                      <td className="px-8 py-6">
+                      <td className="px-4 py-4 w-fit whitespace-nowrap">
                         <div className="flex items-center space-x-2">
-                           <Clock size={14} className="text-[#BFBFBF]" />
-                           <span className="text-xs font-mono font-bold text-[#8C8C8C] uppercase whitespace-nowrap">
+                           <Clock size={12} className="text-[#BFBFBF] shrink-0" />
+                           <span className="text-[10px] font-mono font-bold text-[#8C8C8C] uppercase tracking-tighter">
                               {new Date(log.timestamp).toLocaleString('vi-VN')}
                            </span>
                         </div>
                       </td>
-                      <td className="px-8 py-6 text-right">
-                        <span className={`px-4 py-2 rounded-none text-[10px] font-bold font-sans uppercase tracking-widest border ${log.status_code < 400 ? 'bg-emerald-50 text-emerald-600 border-emerald-100/50' : 'bg-red-50 text-red-600 border-red-100/50'}`}>
-                          HTTP {log.status_code}
+                      <td className="px-4 py-4 text-right w-fit whitespace-nowrap">
+                        <span className={`inline-flex px-3 py-1.5 rounded-none text-[8px] font-black font-sans uppercase tracking-widest shadow-sm ${log.status_code >= 400 ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-green-50 text-green-600 border border-green-100'}`}>
+                           {getStatusLabel(log.status_code)}
                         </span>
                       </td>
                     </tr>

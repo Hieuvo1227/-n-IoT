@@ -41,3 +41,13 @@ export class AccessLog {
 
 export const AccessLogSchema = SchemaFactory.createForClass(AccessLog);
 
+// Compound Indexes for optimized dashboard queries
+AccessLogSchema.index({ zone_id: 1, createdAt: -1 });
+AccessLogSchema.index({ user_id: 1, createdAt: -1 });
+AccessLogSchema.index({ status: 1, createdAt: -1 });
+AccessLogSchema.index({ createdAt: -1 }); // Global chrono sort
+
+// Automatic 90-day retention policy (TTL Index)
+AccessLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
+
+

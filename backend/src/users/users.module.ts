@@ -3,6 +3,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '../domain/entities/user.entity';
 import { Role } from '../domain/entities/role.entity';
 import { Credential } from '../domain/entities/credential.entity';
+import { Department } from '../domain/entities/department.entity';
+import { AccessProfile } from '../domain/entities/access-profile.entity';
 import { SeedService } from './seed.service';
 import { UsersService } from './users.service';
 import { UsersImportService } from './users-import.service';
@@ -13,7 +15,7 @@ import { ProfileMeController } from './profile-me.controller';
 import { AccountController } from './account.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Role, Credential])],
+  imports: [TypeOrmModule.forFeature([User, Role, Credential, Department, AccessProfile])],
   controllers: [
     UsersController, 
     UsersImportController, 

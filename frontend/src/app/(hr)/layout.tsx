@@ -3,7 +3,7 @@
 import React from 'react';
 import { MainPortalLayout } from '@/components/layout/MainPortalLayout';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
-import { LayoutDashboard, Users, ShieldCheck, FileSpreadsheet, User, Settings, CreditCard } from 'lucide-react';
+import { LayoutDashboard, Users, ShieldCheck, FileSpreadsheet, User, Settings, CreditCard, Layers, Clock, Activity } from 'lucide-react';
 
 export default function HRLayout({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -20,8 +20,11 @@ export default function HRLayout({ children }: { children: React.ReactNode }) {
       title: t('infrastructure'),
       items: [
         { label: t('access_rules'), href: '/hr/rules', icon: <ShieldCheck /> },
+        { label: t('access_profiles' as any), href: '/hr/profiles', icon: <Layers /> },
+        { label: t('time_attendance' as any), href: '/hr/attendance', icon: <Clock /> },
+        { label: t('anomaly_heatmap' as any), href: '/hr/reports/heatmap', icon: <Activity /> },
         { label: t('reports'), href: '/hr/reports', icon: <FileSpreadsheet /> },
-        { label: 'Quản lý thẻ RFID', href: '/hr/rfid-management', icon: <CreditCard /> },
+        { label: t('rfid_management' as any), href: '/hr/rfid-management', icon: <CreditCard /> },
       ]
     },
     {

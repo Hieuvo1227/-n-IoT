@@ -8,6 +8,7 @@ import {
   Body,
   UseGuards,
   ParseIntPipe,
+  Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AccessRulesService } from './access-rules.service';
@@ -27,8 +28,8 @@ export class AccessRulesController {
   @Get()
   @Roles('SUPER_ADMIN', 'HR', 'ADMIN')
   @ApiOperation({ summary: 'Lấy danh sách tất cả các quy tắc truy cập' })
-  findAll() {
-    return this.rulesService.findAll();
+  findAll(@Req() req: any) {
+    return this.rulesService.findAll(req.user);
   }
 
   @Get(':id')
@@ -41,21 +42,21 @@ export class AccessRulesController {
   @Post()
   @Roles('SUPER_ADMIN', 'HR', 'ADMIN')
   @ApiOperation({ summary: 'Tạo quy tắc truy cập mới' })
-  create(@Body() data: CreateAccessRuleDto) {
-    return this.rulesService.create(data);
+  create(@Body() data: CreateAccessRuleDto, @Req() req: any) {
+    return this.rulesService.create(data, req.user);
   }
 
   @Patch(':id')
   @Roles('SUPER_ADMIN', 'HR', 'ADMIN')
   @ApiOperation({ summary: 'Cập nhật quy tắc truy cập' })
-  update(@Param('id', ParseIntPipe) id: number, @Body() data: UpdateAccessRuleDto) {
-    return this.rulesService.update(id, data);
+  update(@Param('id', ParseIntPipe) id: number, @Body() data: UpdateAccessRuleDto, @Req() req: any) {
+    return this.rulesService.update(id, data, req.user);
   }
 
   @Delete(':id')
   @Roles('SUPER_ADMIN', 'HR', 'ADMIN')
   @ApiOperation({ summary: 'Xóa quy tắc truy cập' })
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.rulesService.remove(id);
+  remove(@Param('id', ParseIntPipe) id: number, @Req() req: any) {
+    return this.rulesService.remove(id, req.user);
   }
 }

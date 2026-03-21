@@ -3,6 +3,7 @@
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -10,6 +11,8 @@ import {
 } from 'typeorm';
 import { Role } from './role.entity';
 import { Credential } from './credential.entity';
+import { Department } from './department.entity';
+import { AccessProfile } from './access-profile.entity';
 
 @Entity({ name: 'users' })
 export class User {
@@ -22,6 +25,7 @@ export class User {
   @Column({ type: 'varchar', length: 100 })
   full_name: string;
 
+  @Index()
   @Column({ type: 'varchar', length: 100, unique: true })
   email: string;
 
@@ -53,6 +57,12 @@ export class User {
   @Column({ type: 'varchar', length: 255, nullable: true })
   id_card_location: string | null;
 
+  @Index()
+  @ManyToOne(() => Department, (dept) => dept.users, { nullable: true })
+  @JoinColumn({ name: 'dept_id' })
+  dept: Department | null;
+
+  @Index()
   @Column({ type: 'varchar', length: 100, nullable: true })
   department: string | null;
 
@@ -92,6 +102,7 @@ export class User {
   @Column({ type: 'varchar', length: 100, nullable: true })
   degree: string | null;
 
+  @Index()
   @ManyToOne(() => Role, (role) => role.users, { nullable: true })
   @JoinColumn({ name: 'role_id' })
   role: Role | null;
@@ -105,16 +116,22 @@ export class User {
   @Column({ type: 'timestamp', nullable: true, select: false })
   reset_password_expires: Date | null;
 
+  @Index()
   @Column({ type: 'varchar', length: 20, default: 'ACTIVE' })
   status: string;
 
   @Column({ type: 'text', nullable: true })
   avatar_url: string | null;
 
+  @Index()
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   created_at: Date;
 
   @OneToMany(() => Credential, (credential) => credential.user)
   credentials: Credential[];
+
+  @ManyToOne(() => AccessProfile, (profile) => profile.users, { nullable: true })
+  @JoinColumn({ name: 'access_profile_id' })
+  access_profile: AccessProfile | null;
 }
 

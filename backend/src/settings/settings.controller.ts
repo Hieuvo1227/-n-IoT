@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Patch, Body, UseGuards, Post } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SettingsService } from './settings.service';
 import { UpdateSettingDto } from './dto/update-setting.dto';
@@ -32,5 +32,12 @@ export class SettingsController {
   @ApiOperation({ summary: 'Kiểm tra trạng thái kết nối Database' })
   checkHealth() {
     return this.settingsService.checkDatabaseHealth();
+  }
+
+  @Post('purge-logs')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Xóa nhật ký cũ (mặc định > 30 ngày)' })
+  purgeLogs() {
+    return this.settingsService.purgeOldLogs(30);
   }
 }

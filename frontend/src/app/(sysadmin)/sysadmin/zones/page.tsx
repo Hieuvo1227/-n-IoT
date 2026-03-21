@@ -72,15 +72,15 @@ export default function ZoneConfigurationPage() {
       if (editingZone) {
         await apiClient.patch(`/zones/${editingZone.id}`, formData);
         toast({
-          title: 'Architecture Updated',
-          message: `Zone "${formData.zone_name}" configuration synchronized successfully.`,
+          title: 'Kiến trúc đã cập nhật',
+          message: `Cấu hình khu vực "${formData.zone_name}" đã được đồng bộ hóa thành công.`,
           variant: 'success'
         });
       } else {
         await apiClient.post('/zones', formData);
         toast({
-          title: 'New Zone Initialized',
-          message: `Zone "${formData.zone_name}" has been mapped to the spatial database.`,
+          title: 'Khởi tạo Khu vực mới',
+          message: `Khu vực "${formData.zone_name}" đã được ánh xạ vào cơ sở dữ liệu không gian.`,
           variant: 'success'
         });
       }
@@ -88,8 +88,8 @@ export default function ZoneConfigurationPage() {
       fetchZones();
     } catch (error) {
       toast({
-        title: 'Architectural Error',
-        message: 'Failed to synchronize zone configuration with the spatial database.',
+        title: 'Lỗi kiến trúc',
+        message: 'Không thể đồng bộ hóa cấu hình khu vực với cơ sở dữ liệu không gian.',
         variant: 'error'
       });
     }
@@ -106,7 +106,7 @@ export default function ZoneConfigurationPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <PageHeader 
-        title={t('operational_zones' as any) || "Zone Architecture"}
+        title={t('operational_zones' as any) || "Kiến trúc Khu vực"}
         description="Khởi tạo các khu vực vật lý và gán mức độ rủi ro hệ thống."
       >
         <Button 
@@ -114,7 +114,7 @@ export default function ZoneConfigurationPage() {
           className="h-12 bg-[#262626] hover:bg-black text-white font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none border-b-4 border-gray-600 shadow-lg shadow-gray-200"
         >
           <Plus size={16} className="mr-2" />
-          Initialize New Zone
+          Khởi tạo Khu vực mới
         </Button>
       </PageHeader>
 
@@ -126,7 +126,7 @@ export default function ZoneConfigurationPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               type="text" 
-              placeholder="Search zones..." 
+              placeholder="Tìm kiếm khu vực..." 
               className="w-full h-11 pl-11 pr-4 bg-[#F8F9FA] border-none rounded-none text-[11px] font-bold text-[#262626] uppercase tracking-widest outline-none transition-all placeholder:text-[#BFBFBF]"
             />
          </div>
@@ -136,17 +136,17 @@ export default function ZoneConfigurationPage() {
              onChange={(e) => setRiskFilter(e.target.value)}
              className="h-11 px-4 bg-[#F8F9FA] border-none rounded-none text-[10px] font-bold font-sans uppercase tracking-widest text-[#262626] outline-none"
            >
-              <option value="">All Risks</option>
-              <option value="LOW">Low Risk</option>
-              <option value="MEDIUM">Medium Risk</option>
-              <option value="HIGH">High Risk</option>
+              <option value="">Tất cả rủi ro</option>
+              <option value="LOW">Rủi ro Thấp</option>
+              <option value="MEDIUM">Rủi ro Trung bình</option>
+              <option value="HIGH">Rủi ro Cao</option>
            </select>
            <button 
              onClick={() => {setSearchQuery(''); setRiskFilter('');}}
              className="px-4 py-2 hover:bg-[#F8F9FA] text-[9px] font-bold font-sans text-[#BFBFBF] hover:text-[#262626] uppercase tracking-widest transition-colors rounded-none flex items-center space-x-1"
            >
              <X size={12} />
-             <span>Reset</span>
+             <span>Đặt lại</span>
            </button>
          </div>
       </div>
@@ -168,13 +168,13 @@ export default function ZoneConfigurationPage() {
              <div className="w-16 h-16 bg-[#F8F9FA] rounded-2xl flex items-center justify-center text-[#BFBFBF]">
                 <Layers size={32} />
              </div>
-             <p className="text-sm font-bold text-[#8C8C8C] uppercase tracking-widest text-center">No zones found matching your filters.</p>
+             <p className="text-sm font-bold text-[#8C8C8C] uppercase tracking-widest text-center">Không tìm thấy khu vực nào khớp với bộ lọc của bạn.</p>
              {(searchQuery || riskFilter) && (
                 <button 
                   onClick={() => { setSearchQuery(''); setRiskFilter(''); }}
                   className="text-[10px] font-bold font-sans text-[#4680FF] uppercase tracking-widest underline decoration-2 underline-offset-4"
                 >
-                  Clear All Filters
+                  Xóa tất cả bộ lọc
                 </button>
              )}
           </div>
@@ -191,10 +191,10 @@ export default function ZoneConfigurationPage() {
                     <button 
                       onClick={async () => {
                         const isConfirmed = await confirm({
-                          title: 'Decommission Zone',
-                          message: `Are you sure you want to remove the zone "${zone.zone_name}"? This will detach all associated IoT nodes and reset local access rules.`,
+                          title: 'Hủy bỏ Khu vực',
+                          message: `Bạn có chắc chắn muốn xóa khu vực "${zone.zone_name}" không? Điều này sẽ gỡ bỏ tất cả các nút IoT liên kết và đặt lại các quy tắc truy cập nội bộ.`,
                           type: 'danger',
-                          confirmText: 'Decommission'
+                          confirmText: 'Hủy bỏ'
                         });
                         if (isConfirmed) {
                           try {
@@ -213,13 +213,13 @@ export default function ZoneConfigurationPage() {
                 </div>
                 <h3 className="font-extrabold text-slate-800 tracking-tight text-lg mb-1">{zone.zone_name}</h3>
                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-sans uppercase border ${getRiskColor(zone.risk_level)}`}>
-                  RISK: {zone.risk_level}
+                  RỦI RO: {zone.risk_level === 'HIGH' ? 'CAO' : zone.risk_level === 'MEDIUM' ? 'TRUNG BÌNH' : 'THẤP'}
                 </span>
               </div>
               
               <div className="mt-6 flex items-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">
                 <ShieldCheck size={12} className="mr-1.5 text-blue-500" />
-                Active protection
+                Bảo vệ đang hoạt động
               </div>
             </Card>
           ))
@@ -229,31 +229,31 @@ export default function ZoneConfigurationPage() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editingZone ? 'Adjust Zone Parameters' : 'Define Physical Zone'}
+        title={editingZone ? 'Điều chỉnh thông số Khu vực' : 'Định nghĩa Khu vực Vật lý'}
       >
         <form onSubmit={handleSubmit} className="space-y-6">
-          <FormField label="Zone Identifier">
+          <FormField label="Nhận dạng Khu vực">
             <Input 
               value={formData.zone_name} 
               onChange={(e) => setFormData({...formData, zone_name: e.target.value})}
-              placeholder="e.g. Server Room B1"
+              placeholder="Vd: Phòng máy chủ B1"
               required
             />
           </FormField>
-          <FormField label="System Risk Assessment">
+          <FormField label="Đánh giá rủi ro hệ thống">
             <Select 
               value={formData.risk_level}
               onChange={(e) => setFormData({...formData, risk_level: e.target.value as any})}
               required
             >
-              <option value="LOW">LOW - Common areas</option>
-              <option value="MEDIUM">MEDIUM - Offices, Storage</option>
-              <option value="HIGH">HIGH - Server rooms, Vaults</option>
+              <option value="LOW">THẤP - Khu vực chung</option>
+              <option value="MEDIUM">TRUNG BÌNH - Văn phòng, Kho</option>
+              <option value="HIGH">CAO - Phòng máy chủ, Kho tiền</option>
             </Select>
           </FormField>
           <div className="pt-4">
             <Button type="submit" className="w-full bg-slate-900 font-bold font-sans uppercase tracking-widest text-[10px] h-12">
-              Confirm Configuration
+              Xác nhận Cấu hình
             </Button>
           </div>
         </form>

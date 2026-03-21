@@ -22,6 +22,14 @@ export class AccountService {
     return this.userRepo.save(user);
   }
 
+  async updateAvatar(userId: string, avatarUrl: string) {
+    const user = await this.userRepo.findOne({ where: { id: userId } });
+    if (!user) throw new BadRequestException('User not found');
+
+    user.avatar_url = avatarUrl;
+    return this.userRepo.save(user);
+  }
+
   async changePassword(userId: string, oldPass: string, newPass: string) {
     const user = await this.userRepo.findOne({ where: { id: userId } });
     if (!user) throw new BadRequestException('User not found');

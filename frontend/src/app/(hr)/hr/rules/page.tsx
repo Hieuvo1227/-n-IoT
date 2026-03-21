@@ -12,6 +12,7 @@ import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { useConfirm } from '@/components/shared/ConfirmContext';
 import { useToast } from '@/components/shared/Toast';
 import { Skeleton } from '@/components/shared/Skeleton';
+import { useAuth } from '@/modules/auth/AuthContext';
 
 interface AccessRule {
   id: string;
@@ -26,6 +27,7 @@ interface AccessRule {
 export default function AccessRulesMatrixPage() {
   const { confirm } = useConfirm();
   const { toast } = useToast();
+  const { user } = useAuth();
   const { t } = useTranslation();
   const [rules, setRules] = useState<AccessRule[]>([]);
   const [zones, setZones] = useState<any[]>([]);
@@ -41,6 +43,29 @@ export default function AccessRulesMatrixPage() {
     start_time: '08:00',
     end_time: '18:00',
   });
+
+  const formatDays = (days: any) => {
+    if (!days) return 'No days set';
+    
+    // Convert to string safely if it's an array or other type
+    const daysStr = Array.isArray(days) ? days.join(',') : String(days);
+    const upperDays = daysStr.toUpperCase();
+
+    const dayNames = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+    const foundDays: string[] = [];
+    
+    dayNames.forEach(d => {
+      if (upperDays.includes(d)) {
+        foundDays.push(d.charAt(0) + d.slice(1).toLowerCase().substring(0, 2));
+      }
+    });
+
+    if (foundDays.length === 7) return 'Every day';
+    if (foundDays.length === 5 && foundDays.includes('Mon') && foundDays.includes('Fri')) return 'Weekdays';
+    if (foundDays.length === 2 && foundDays.includes('Sat') && foundDays.includes('Sun')) return 'Weekends';
+    
+    return foundDays.join(', ');
+  };
 
   const fetchData = async () => {
     try {
@@ -80,7 +105,7 @@ export default function AccessRulesMatrixPage() {
         rule_name: '',
         zoneId: '',
         roleId: '',
-        allowed_days: 'Mon,Tue,Wed,Thu,Fri',
+        allowed_days: 'Monday,Tuesday,Wednesday,Thursday,Friday',
         start_time: '08:00',
         end_time: '18:00',
       });
@@ -133,54 +158,70 @@ export default function AccessRulesMatrixPage() {
         </button>
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-8">
         {loading ? (
-          Array(2).fill(0).map((_, i) => (
-            <Card key={i} className="p-8 border-none shadow-xl shadow-gray-100 flex flex-col md:flex-row md:items-center justify-between rounded-[3rem]">
-               <div className="flex items-center space-x-8">
-                  <Skeleton className="w-16 h-16 rounded-[2rem]" />
-                  <div className="space-y-3">
-                     <Skeleton className="h-6 w-48" />
-                     <Skeleton className="h-4 w-64" />
+          Array(3).fill(0).map((_, i) => (
+            <Card key={i} className="p-10 border-none shadow-xl shadow-gray-100 flex flex-col md:flex-row md:items-center justify-between rounded-[3rem]">
+               <div className="flex items-center space-x-10">
+                  <Skeleton className="w-20 h-20 rounded-[2.5rem]" />
+                  <div className="space-y-4">
+                     <Skeleton className="h-8 w-64" />
+                     <Skeleton className="h-4 w-96" />
                   </div>
                </div>
             </Card>
           ))
         ) : (
-          rules.map((rule) => (
-            <Card key={rule.id} className="p-8 border-none shadow-xl shadow-gray-100 flex flex-col md:flex-row md:items-center justify-between group hover:bg-blue-50/50 transition-all rounded-[3rem]">
-              <div className="flex items-center space-x-8">
-                <div className="p-5 bg-white shadow-lg rounded-[2rem] text-blue-600">
-                  <Shield size={28} />
+          rules
+            .filter(rule => {
+              if (user?.role === 'HR') {
+                return !['ADMIN', 'SUPER_ADMIN'].includes(rule.role?.role_name?.toUpperCase() || '');
+              }
+              return true;
+            })
+            .map((rule) => (
+            <Card key={rule.id} className="p-10 border-none shadow-xl shadow-gray-100 flex flex-col md:flex-row md:items-center justify-between group hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 rounded-[3.5rem] bg-white relative overflow-hidden">
+              <div className="absolute left-0 top-0 bottom-0 w-2 bg-gradient-to-b from-blue-500 to-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+              
+              <div className="flex items-center space-x-10">
+                <div className="p-6 bg-blue-50 text-blue-600 rounded-[2.5rem] group-hover:bg-blue-600 group-hover:text-white transition-all duration-500 shadow-sm">
+                  <Shield size={32} />
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold font-sans text-gray-900 tracking-tight">{rule.rule_name}</h3>
-                  <div className="flex flex-wrap gap-4 mt-3">
-                    <div className="flex items-center text-xs font-bold text-gray-400 uppercase tracking-widest">
-                      <Users size={14} className="mr-2 text-indigo-500" />
-                      Role: <span className="text-gray-900 ml-1">{rule.role?.role_name}</span>
+                <div className="space-y-3">
+                  <h3 className="text-2xl font-black font-display text-gray-900 tracking-tight leading-none">{rule.rule_name}</h3>
+                  <div className="flex flex-wrap gap-6 items-center">
+                    <div className="flex items-center text-[10px] font-bold text-indigo-500 uppercase tracking-[0.2em] bg-indigo-50 px-3 py-1 rounded-lg">
+                      <Users size={12} className="mr-2" />
+                      Role: <span className="text-gray-900 ml-1.5">{rule.role?.role_name}</span>
                     </div>
-                    <div className="flex items-center text-xs font-bold text-gray-400 uppercase tracking-widest">
-                      <MapPin size={14} className="mr-2 text-red-500" />
-                      In Zone: <span className="text-gray-900 ml-1">{rule.zone?.zone_name}</span>
+                    <div className="flex items-center text-[10px] font-bold text-rose-500 uppercase tracking-[0.2em] bg-rose-50 px-3 py-1 rounded-lg">
+                      <MapPin size={12} className="mr-2" />
+                      Zone: <span className="text-gray-900 ml-1.5">{rule.zone?.zone_name}</span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-6 md:mt-0 flex flex-col md:items-end space-y-4">
-                <div className="flex items-center space-x-6 text-xs font-bold font-sans uppercase tracking-tight">
-                  <div className="flex items-center bg-white px-3 py-1.5 rounded-full shadow-sm text-emerald-600">
-                    <Calendar size={14} className="mr-2" />
-                    {rule.allowed_days}
+              <div className="mt-8 md:mt-0 flex flex-col md:items-end space-y-6">
+                <div className="flex items-center space-x-4">
+                  <div className="flex items-center px-4 py-2 bg-gray-50 rounded-2xl border border-gray-100 text-gray-700 text-xs font-bold font-sans uppercase tracking-wider">
+                    <Calendar size={14} className="mr-3 text-emerald-500" />
+                    {formatDays(rule.allowed_days)}
                   </div>
-                  <div className="flex items-center bg-white px-3 py-1.5 rounded-full shadow-sm text-amber-600">
-                    <Clock size={14} className="mr-2" />
-                    {rule.start_time} - {rule.end_time}
+                  <div className="flex items-center px-4 py-2 bg-gray-50 rounded-2xl border border-gray-100 text-gray-700 text-xs font-bold font-sans uppercase tracking-wider">
+                    <Clock size={14} className="mr-3 text-amber-500" />
+                    {rule.start_time.substring(0, 5)} — {rule.end_time.substring(0, 5)}
                   </div>
                 </div>
-                <div className="flex space-x-2">
-                  <Button variant="ghost" size="sm" onClick={() => handleOpenModal(rule)} className="text-blue-600 font-bold font-sans uppercase text-[10px] tracking-widest">Edit Policy</Button>
+                <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-2 group-hover:translate-y-0">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleOpenModal(rule)} 
+                    className="text-blue-600 hover:bg-blue-50 font-black font-display uppercase text-[9px] tracking-[0.2em] px-6 h-10 rounded-xl"
+                  >
+                    Edit Policy
+                  </Button>
                   <Button 
                     variant="ghost" 
                     size="sm" 
@@ -200,7 +241,7 @@ export default function AccessRulesMatrixPage() {
                         }
                       }
                     }}
-                    className="text-red-400 font-bold font-sans uppercase text-[10px] tracking-widest"
+                    className="text-red-400 hover:bg-red-50 hover:text-red-600 font-black font-display uppercase text-[9px] tracking-[0.2em] px-6 h-10 rounded-xl"
                   >
                     Purge
                   </Button>
@@ -227,9 +268,17 @@ export default function AccessRulesMatrixPage() {
           </FormField>
           <div className="grid grid-cols-2 gap-4">
             <FormField label="Target Role">
-              <Select value={formData.roleId} onChange={(e) => setFormData({...formData, roleId: e.target.value})} required>
+                <Select value={formData.roleId} onChange={(e) => setFormData({...formData, roleId: e.target.value})} required>
                 <option value="">Select Role</option>
-                {roles.map(r => <option key={r.id} value={r.id}>{r.role_name}</option>)}
+                {roles
+                  .filter(r => {
+                    if (user?.role === 'HR') {
+                      return !['ADMIN', 'SUPER_ADMIN'].includes(r.role_name.toUpperCase());
+                    }
+                    return true;
+                  })
+                  .map(r => <option key={r.id} value={r.id}>{r.role_name}</option>)
+                }
               </Select>
             </FormField>
             <FormField label="Target Zone">

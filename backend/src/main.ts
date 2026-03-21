@@ -7,6 +7,8 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
@@ -23,14 +25,17 @@ async function bootstrap() {
     },
   });
 
-  // Cho phép frontend gọi API cross-origin
+  // Multi-origin CORS support
   app.enableCors({
-    origin: frontendUrl,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    origin: [frontendUrl, 'http://127.0.0.1:3000', 'http://localhost:3000'],
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
     credentials: true,
   });
 
-  // Thêm global prefix 'api'
+  const compression = require('compression');
+  app.use(compression());
+  app.useGlobalFilters(new HttpExceptionFilter());
   app.setGlobalPrefix('api');
 
   // Thiết lập Swagger

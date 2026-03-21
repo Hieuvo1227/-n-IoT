@@ -11,22 +11,27 @@ import { Device } from '../domain/entities/device.entity';
 import { Credential } from '../domain/entities/credential.entity';
 import { User } from '../domain/entities/user.entity';
 import { Zone } from '../domain/entities/zone.entity';
+import { AccessRule } from '../domain/entities/access-rule.entity';
 import { AccessLog, AccessLogSchema } from '../domain/schemas/access-log.schema';
+import { Guest, GuestSchema } from '../domain/schemas/guest.schema';
 import { LiveModule } from '../live/live.module';
 import { WebsocketModule } from '../websocket/websocket.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { MqttController } from './mqtt.controller';
 import { AuthModule } from '../auth/auth.module';
 import { DevicesModule } from '../devices/devices.module';
-import { AccessLogsController } from './access-logs.controller';
 import { SettingsModule } from '../settings/settings.module';
-import { AlertsModule } from '../alerts/alerts.module';
+import { UsersModule } from '../users/users.module';
+import { AccessLogsController } from './access-logs.controller';
+
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Device, Credential, User, Zone]),
+    TypeOrmModule.forFeature([Device, Credential, User, Zone, AccessRule]),
     MongooseModule.forFeature([
       { name: AccessLog.name, schema: AccessLogSchema },
+      { name: Guest.name, schema: GuestSchema },
     ]),
     ClientsModule.registerAsync([
       {
@@ -45,7 +50,8 @@ import { AlertsModule } from '../alerts/alerts.module';
     AuthModule,
     DevicesModule,
     SettingsModule,
-    AlertsModule,
+    UsersModule,
+    EventEmitterModule,
   ],
   providers: [AccessControlService, RiskEngineService],
   controllers: [AccessControlController, MqttController, AccessLogsController],

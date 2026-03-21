@@ -26,8 +26,16 @@ export class SystemAuditLog {
   @Prop({ type: Number })
   status_code: number;
 
+  @Prop({ type: String })
+  actor_avatar: string;
+
   @Prop({ type: Date })
   timestamp: Date;
 }
 
 export const SystemAuditLogSchema = SchemaFactory.createForClass(SystemAuditLog);
+
+// Compound Indexes for fast chronological lookups
+SystemAuditLogSchema.index({ actor_id: 1, timestamp: -1 });
+SystemAuditLogSchema.index({ endpoint: 1, timestamp: -1 });
+SystemAuditLogSchema.index({ timestamp: -1 });

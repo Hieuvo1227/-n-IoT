@@ -8,11 +8,12 @@ interface FormFieldProps {
   error?: string;
   children: React.ReactNode;
   required?: boolean;
+  className?: string;
 }
 
-export const FormField: React.FC<FormFieldProps> = ({ label, description, error, children, required }) => {
+export const FormField: React.FC<FormFieldProps> = ({ label, description, error, children, required, className = '' }) => {
   return (
-    <div className="space-y-1.5 mb-4">
+    <div className={`space-y-1.5 mb-4 ${className}`}>
       <div>
         <label className="text-sm font-bold text-gray-700 ml-1 flex items-center">
           {label}
@@ -149,3 +150,22 @@ export const Switch: React.FC<SwitchProps> = ({ checked, onChange, label, disabl
     </label>
   );
 };
+
+interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  error?: boolean;
+}
+
+export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+  ({ className = '', error, ...props }, ref) => {
+    return (
+      <textarea
+        ref={ref}
+        className={`w-full px-4 py-2.5 bg-gray-50 border ${
+          error ? 'border-red-300 focus:ring-red-500' : 'border-gray-100 focus:ring-blue-500'
+        } rounded-none text-sm focus:outline-none focus:ring-2 focus:bg-white transition-all font-medium ${className}`}
+        {...props}
+      />
+    );
+  }
+);
+Textarea.displayName = 'Textarea';

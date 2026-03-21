@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Req, Put, Query } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -17,14 +17,14 @@ export class UsersController {
   @Get('me')
   @ApiOperation({ summary: 'Lấy thông tin profile của chính mình' })
   findMe(@Req() req: any) {
-    return this.usersService.findOne(req.user.sub);
+    return this.usersService.findOne(req.user.userId);
   }
 
   @Patch('me')
   @ApiOperation({ summary: 'Cập nhật profile cá nhân' })
   @ApiBody({ type: UpdateUserDto })
   updateMe(@Req() req: any, @Body() updateUserDto: UpdateUserDto) {
-    return this.usersService.update(req.user.sub, updateUserDto);
+    return this.usersService.update(req.user.userId, updateUserDto);
   }
 
   /**
@@ -33,7 +33,7 @@ export class UsersController {
   @Post('me/report-lost-card')
   @ApiOperation({ summary: 'Báo mất thẻ RFID — vô hiệu hóa ngay lập tức' })
   reportLostCard(@Req() req: any) {
-    return this.usersService.reportLostCard(req.user.sub);
+    return this.usersService.reportLostCard(req.user.userId);
   }
 
   @Get('admins')
@@ -52,7 +52,7 @@ export class UsersController {
   }
 
   @Post()
-  @Roles('ADMIN')
+  @Roles('SUPER_ADMIN', 'HR')
   @ApiOperation({ summary: 'Tạo nhân viên mới' })
   @ApiBody({ type: CreateUserDto })
   create(@Body() createUserDto: CreateUserDto) {
@@ -60,9 +60,25 @@ export class UsersController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Danh sách tất cả nhân sự' })
-  findAll() {
-    return this.usersService.findAll();
+  @ApiOperation({ summary: 'Danh sách tất cả nhân sự (hỗ trợ phân trang và tìm kiếm)' })
+  findAll(
+    @Req() req: any,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+    @Query('search') search?: string
+  ) {
+    return this.usersService.findAll(req.user.role, {
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+      search,
+    });
+  }
+
+  @Get('departments')
+  @Roles('SUPER_ADMIN', 'HR')
+  @ApiOperation({ summary: 'Lấy danh sách các phòng ban duy nhất' })
+  async getDepartments() {
+    return this.usersService.getDepartments();
   }
 
   @Get(':id')
@@ -74,42 +90,49 @@ export class UsersController {
   @Patch(':id')
   @ApiOperation({ summary: 'Cập nhật thông tin nhân viên theo ID' })
   @ApiBody({ type: UpdateUserDto })
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.usersService.update(id, updateUserDto);
+  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto, @Req() req: any) {
+    return this.usersService.update(id, updateUserDto, req.user.role);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Xóa nhân viên khỏi hệ thống' })
-  remove(@Param('id') id: string) {
-    return this.usersService.remove(id);
+  remove(@Param('id') id: string, @Req() req: any) {
+    return this.usersService.remove(id, req.user.role);
+  }
+
+  @Patch(':id/offboard')
+  @Roles('SUPER_ADMIN', 'HR')
+  @ApiOperation({ summary: 'Chấm dứt hợp đồng 1 chạm (1-Click Offboarding)' })
+  offboard(@Param('id') id: string, @Req() req: any) {
+    return this.usersService.offboard(id, req.user.role);
   }
 
   @Patch(':id/revoke')
-  @Roles('HR', 'ADMIN')
+  @Roles('HR', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Thu hồi toàn bộ quyền truy cập của nhân viên' })
-  revoke(@Param('id') id: string) {
-    return this.usersService.revoke(id);
+  revoke(@Param('id') id: string, @Req() req: any) {
+    return this.usersService.revoke(id, req.user.role);
   }
 
   // ─────────────── RFID MANAGEMENT ───────────────
   @Get(':id/credentials')
-  @Roles('HR', 'ADMIN')
+  @Roles('HR', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Xem danh sách thẻ RFID / credential của user' })
-  listCredentials(@Param('id') id: string) {
-    return this.usersService.listCredentials(id);
+  listCredentials(@Param('id') id: string, @Req() req: any) {
+    return this.usersService.listCredentials(id, req.user.role);
   }
 
   @Put(':id/rfid')
-  @Roles('HR', 'ADMIN')
+  @Roles('HR', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Gán/Cập nhật thẻ RFID cho user (thẻ cũ bị vô hiệu hóa)' })
-  assignRfid(@Param('id') id: string, @Body('rfid_uid') rfidUid: string) {
-    return this.usersService.assignRfid(id, rfidUid);
+  assignRfid(@Param('id') id: string, @Body('rfid_uid') rfidUid: string, @Req() req: any) {
+    return this.usersService.assignRfid(id, rfidUid, req.user.role);
   }
 
   @Delete('credentials/:credId')
-  @Roles('HR', 'ADMIN')
+  @Roles('HR', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Thu hồi credential theo ID' })
-  revokeCredential(@Param('credId') credId: string) {
-    return this.usersService.revokeCredential(credId);
+  revokeCredential(@Param('credId') credId: string, @Req() req: any) {
+    return this.usersService.revokeCredential(credId, req.user.role);
   }
 }

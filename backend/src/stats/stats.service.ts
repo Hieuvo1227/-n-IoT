@@ -1,16 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, MoreThan } from 'typeorm';
+import { Repository, MoreThan, In } from 'typeorm';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { User } from '../domain/entities/user.entity';
 import { Device } from '../domain/entities/device.entity';
 import { Zone } from '../domain/entities/zone.entity';
+import { Credential } from '../domain/entities/credential.entity';
 import { SecurityAlert } from '../domain/schemas/security-alert.schema';
 import { AccessLog } from '../domain/schemas/access-log.schema';
 
 @Injectable()
 export class StatsService {
+  // Simple in-memory cache for dashboard overview
+  private dashboardCache: any = null;
+  private cacheTimestamp: number = 0;
+  private readonly CACHE_TTL = 60 * 1000; // 60 seconds
+
   constructor(
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
@@ -18,6 +24,8 @@ export class StatsService {
     private readonly deviceRepo: Repository<Device>,
     @InjectRepository(Zone)
     private readonly zoneRepo: Repository<Zone>,
+    @InjectRepository(Credential)
+    private readonly credentialRepo: Repository<Credential>,
     @InjectModel('SecurityAlert')
     private readonly alertModel: Model<SecurityAlert>,
     @InjectModel('AccessLog')
@@ -30,7 +38,7 @@ export class StatsService {
   async getTrends(): Promise<{ name: string; access: number; alerts: number }[]> {
     const dayLabels = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     
-    // Bắt đầu từ 00:00 của 6 ngày trước (tổng cộng 7 ngày kể cả hôm nay)
+    // Bắt đầu từ 00:00 của 6 ngày trước
     const startTime = new Date();
     startTime.setDate(startTime.getDate() - 6);
     startTime.setHours(0, 0, 0, 0);
@@ -46,8 +54,7 @@ export class StatsService {
           _id: { 
             year: { $year: "$createdAt" }, 
             month: { $month: "$createdAt" }, 
-            day: { $dayOfMonth: "$createdAt" },
-            dayOfWeek: { $dayOfWeek: "$createdAt" } // 1 is Sunday
+            day: { $dayOfMonth: "$createdAt" }
           },
           accessCount: {
             $sum: { $cond: [{ $eq: ["$status", "GRANTED"] }, 1, 0] }
@@ -56,12 +63,12 @@ export class StatsService {
             $sum: { $cond: [{ $in: ["$status", ["DENIED", "RISK"]] }, 1, 0] }
           }
         }
-      }
+      },
+      { $sort: { "_id.year": 1, "_id.month": 1, "_id.day": 1 } }
     ];
 
     const results = await this.accessLogModel.aggregate(pipeline).exec();
 
-    // Map kết quả về mảng 7 ngày liên tiếp để các ngày không có data trả về 0 thay vì mất tích
     const daysMap = new Map();
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
@@ -88,41 +95,38 @@ export class StatsService {
     const aggregation = await this.accessLogModel.aggregate([
       { $match: { createdAt: { $gte: twentyFourHoursAgo }, zone_id: { $ne: null } } },
       { $group: { _id: '$zone_id', count: { $sum: 1 } } },
+      { $sort: { count: -1 } },
+      { $limit: 10 }
     ]).exec();
 
     if (aggregation.length === 0) return [];
 
-    // Map IDs to Names from Postgres
-    const zones = await this.zoneRepo.find();
+    // Selective Mapping: Only fetch names for zones present in logs
+    const zoneIds = aggregation.map(item => item._id);
+    const zones = await this.zoneRepo.find({
+      where: { id: In(zoneIds) },
+      select: ['id', 'zone_name']
+    });
+    
     const zoneMap = new Map(zones.map(z => [z.id, z.zone_name]));
 
     return aggregation.map(item => ({
-      zone: zoneMap.get(item._id) || 'Unknown Zone',
+      zone: zoneMap.get(item._id) || `Zone ${item._id}`,
       count: item.count,
     }));
   }
 
-  async getOverview(): Promise<{
-    totalUsers: number;
-    totalDevices: number;
-    totalZones: number;
-    onlineDevices: number;
-    pendingAlerts: number;
-    todayEntries: number;
-    recentAlerts: SecurityAlert[];
-    trends: { name: string; access: number; alerts: number }[];
-    zoneHeatmap: { zone: string; count: number }[];
-    activePersonnel: number;
-    rfidIssued: number;
-    departmentStats: { name: string; value: number }[];
-  }> {
-    // Thiết bị online: heartbeat gửi lên hệ thống trong vòng 90 giây gần nhất
-    const heartbeatThreshold = new Date(Date.now() - 90_000);
+  async getOverview(): Promise<any> {
+    const now = Date.now();
+    if (this.dashboardCache && (now - this.cacheTimestamp < this.CACHE_TTL)) {
+      return this.dashboardCache;
+    }
 
-    // Hôm nay: tính tổng log từ 00:00 cho đến hiện tại
+    const heartbeatThreshold = new Date(now - 90_000);
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
 
+    // Using specialized queries for better performance
     const [
       totalUsers, 
       totalDevices, 
@@ -132,38 +136,30 @@ export class StatsService {
       todayEntries, 
       trends,
       zoneHeatmap,
-      activePersonnel,
       rfidIssued,
-      departmentStats
+      departmentStats,
+      recentAlerts
     ] = await Promise.all([
-      this.userRepo.count({ where: { status: 'ACTIVE' } }),
+      this.userRepo.countBy({ status: 'ACTIVE' }), // Optimized counting
       this.deviceRepo.count(),
       this.zoneRepo.count(),
-      this.deviceRepo.count({ where: { last_heartbeat: MoreThan(heartbeatThreshold) } }),
+      this.deviceRepo.countBy({ last_heartbeat: MoreThan(heartbeatThreshold) }),
       this.alertModel.countDocuments({ status: 'PENDING' }),
       this.accessLogModel.countDocuments({ createdAt: { $gte: todayStart }, status: 'GRANTED' }),
       this.getTrends(),
       this.getZoneHeatmap(),
-      // Thống kê nhân sự nâng cao
-      this.userRepo.count({ where: { status: 'ACTIVE' } }),
-      this.userRepo.createQueryBuilder('user')
-        .where('user.rfid_uid IS NOT NULL')
-        .getCount(),
-      this.userRepo.createQueryBuilder('user')
-        .select('user.department', 'name')
-        .addSelect('COUNT(user.id)', 'value')
-        .groupBy('user.department')
-        .getRawMany()
+      // More efficient count for credentials
+      this.credentialRepo.countBy({ cred_type: 'RFID', is_active: true }),
+      this.userRepo.createQueryBuilder('u')
+        .select('u.department', 'name')
+        .addSelect('COUNT(u.id)', 'value')
+        .where('u.department IS NOT NULL')
+        .groupBy('u.department')
+        .getRawMany(),
+      this.alertModel.find().sort({ createdAt: -1 }).limit(5).select('-__v').lean().exec()
     ]);
 
-    // Lấy 5 cảnh báo gần nhất để hiển thị trực tiếp lên Dashboard
-    const recentAlerts = await this.alertModel
-      .find()
-      .sort({ createdAt: -1 })
-      .limit(5)
-      .exec();
-
-    return {
+    const result = {
       totalUsers,
       totalDevices,
       totalZones,
@@ -173,41 +169,43 @@ export class StatsService {
       recentAlerts,
       trends,
       zoneHeatmap,
-      activePersonnel,
+      activePersonnel: totalUsers,
       rfidIssued,
       departmentStats,
     };
+
+    this.dashboardCache = result;
+    this.cacheTimestamp = now;
+
+    return result;
   }
 
   async exportAccessLogs(startDate: string, endDate: string): Promise<string> {
     const start = new Date(startDate);
     const end = new Date(endDate);
     
-    const diffTime = Math.abs(end.getTime() - start.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    
-    if (diffDays > 31) {
-      throw new Error('Chỉ được xuất dữ liệu tối đa trong vòng 31 ngày.');
-    }
+    const diffDays = Math.ceil(Math.abs(end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays > 31) throw new Error('Export limited to 31 days.');
 
     const logs = await this.accessLogModel
-      .find({
-        createdAt: { $gte: start, $lte: end }
-      })
+      .find({ createdAt: { $gte: start, $lte: end } })
       .sort({ createdAt: -1 })
+      .select('createdAt user_id zone_id status') // Memory optimization: only fetch needed fields
       .lean()
       .exec();
 
-    // Lấy mapping từ Postgres để hiển thị tên thân thiện
+    // Batch mapping for users and zones
+    const uniqueUserIds = [...new Set(logs.map(l => l.user_id))];
+    const uniqueZoneIds = [...new Set(logs.map(l => l.zone_id))];
+
     const [users, zones] = await Promise.all([
-      this.userRepo.find({ select: ['id', 'full_name'] }),
-      this.zoneRepo.find({ select: ['id', 'zone_name'] })
+      this.userRepo.find({ where: { id: In(uniqueUserIds) }, select: ['id', 'full_name'] }),
+      this.zoneRepo.find({ where: { id: In(uniqueZoneIds) }, select: ['id', 'zone_name'] })
     ]);
 
     const userMap = new Map(users.map(u => [u.id, u.full_name]));
     const zoneMap = new Map(zones.map(z => [String(z.id), z.zone_name]));
 
-    // Sinh nội dung CSV
     const header = 'Timestamp,Employee,Zone,Status\n';
     const rows = logs.map(log => {
       const time = log.createdAt.toISOString();

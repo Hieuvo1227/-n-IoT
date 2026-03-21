@@ -132,4 +132,50 @@ export class EmailService {
       this.logger.error(`Failed to send notification email to ${to}`, err);
     }
   }
+
+  /**
+   * Listen for guest invitation events
+   */
+  @OnEvent('guest.invited')
+  async handleGuestInvite(payload: { guestName: string; guestEmail: string; sponsorName: string; validTo: string; token: string }) {
+    const { guestName, guestEmail, sponsorName, validTo, token } = payload;
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+    const qrLink = `${frontendUrl}/guest/access?token=${token}`;
+
+    const html = `
+      <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; background: #ffffff; border: 1px solid #e1e8ed; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); text-align: center;">
+        <div style="margin-bottom: 24px;">
+           <span style="padding: 6px 12px; background: #F0F4FF; color: #4680FF; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 4px;">E-TICKET ACCESS</span>
+        </div>
+        <h2 style="color: #262626; font-size: 24px; font-weight: 900; margin-bottom: 8px;">🎫 XÁC NHẬN TRUY CẬP KHÁCH</h2>
+        <p style="color: #8C8C8C; font-size: 14px; margin-bottom: 32px;">Chào <strong>${guestName}</strong>, bạn đã được <strong>${sponsorName}</strong> mời truy cập vào tòa nhà.</p>
+        
+        <div style="background: #F8F9FA; border: 2px dashed #E1E8ED; border-radius: 8px; padding: 24px; margin: 32px 0;">
+           <p style="color: #595959; font-size: 12px; font-weight: 700; text-transform: uppercase; margin-bottom: 16px;">Mã QR Truy cập của bạn</p>
+           <a href="${qrLink}" style="display: inline-block; padding: 16px 32px; background: #262626; color: white; text-decoration: none; border-radius: 4px; font-weight: 800; font-size: 14px; letter-spacing: 0.05em; text-transform: uppercase;">
+              Mở Thẻ Điện Tử (E-Ticket)
+           </a>
+        </div>
+
+        <div style="text-align: left; margin-top: 32px; border-top: 1px solid #F0F0F0; pt: 24px;">
+           <p style="color: #8C8C8C; font-size: 12px; margin-bottom: 4px;">Có hiệu lực đến:</p>
+           <p style="color: #262626; font-size: 14px; font-weight: 700;">${validTo}</p>
+        </div>
+
+        <p style="color: #BFBFBF; font-size: 11px; margin-top: 40px;">Vui lòng xuất trình mã QR này tại các đầu đọc thẻ "Guest Express" để vào tòa nhà.</p>
+      </div>
+    `;
+
+    try {
+      await this.transporter.sendMail({
+        from: `"SAMS Concierge" <${process.env.MAIL_USER}>`,
+        to: guestEmail,
+        subject: `[SAMS] Thẻ Truy cập Khách - ${guestName}`,
+        html,
+      });
+      this.logger.log(`Guest invite email sent to ${guestEmail}`);
+    } catch (err) {
+      this.logger.error(`Failed to send guest invite email to ${guestEmail}`, err);
+    }
+  }
 }

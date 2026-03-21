@@ -38,6 +38,7 @@ export class AuthService {
       sub: user.id, 
       role: user.role?.role_name || 'USER',
       full_name: user.full_name,
+      avatar_url: user.avatar_url,
     };
     return {
       access_token: this.jwtService.sign(payload),

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -24,12 +24,12 @@
 body {
   color: var(--foreground);
   background: var(--bizfly-bg);
-  font-family: 'Inter', sans-serif;
+  font-family: 'Be Vietnam Pro', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4, .font-display {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Be Vietnam Pro', sans-serif;
 }
 
 /* Custom Scrollbar Bizfly Style */
@@ -65,3 +65,34 @@ h1, h2, h3, h4, .font-display {
   width: 3px;
   background: currentColor;
 }
+
+/* ── Skeleton Wave Animation ─────────────────────────── */
+@keyframes skeleton-shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.skeleton-wave {
+  background: linear-gradient(
+    90deg,
+    #f0f0f0 25%,
+    #e8e8e8 37%,
+    #f0f0f0 63%
+  );
+  background-size: 800px 100%;
+  animation: skeleton-shimmer 1.4s ease infinite;
+}
+
+/* ── Dark Mode Foundations ───────────────────────────── */
+[data-theme="dark"] {
+  --background: #0f1117;
+  --foreground: #e5e7eb;
+  --bizfly-bg: #1a1a2e;
+  --bizfly-border: #2d2d44;
+}
+
+[data-theme="dark"] body {
+  background: var(--bizfly-bg);
+  color: var(--foreground);
+}
+

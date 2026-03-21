@@ -50,8 +50,37 @@ export class DevicesService {
     });
   }
 
-  update(id: string, updateDeviceDto: UpdateDeviceDto) {
-    return this.deviceRepo.update(id as any, updateDeviceDto);
+  async update(id: string, updateDeviceDto: UpdateDeviceDto) {
+    const device = await this.deviceRepo.findOne({
+      where: { id: id as any },
+      relations: ['zone'],
+    });
+
+    if (!device) {
+      throw new NotFoundException(`Device with id ${id} not found`);
+    }
+
+    if (updateDeviceDto.zoneId !== undefined) {
+      const zone = await this.zoneRepo.findOne({
+        where: { id: updateDeviceDto.zoneId },
+      });
+      if (!zone) {
+        throw new NotFoundException(
+          `Zone with id ${updateDeviceDto.zoneId} not found`,
+        );
+      }
+      device.zone = zone;
+    }
+
+    if (updateDeviceDto.device_name) {
+      device.device_name = updateDeviceDto.device_name;
+    }
+
+    if (updateDeviceDto.mac_address) {
+      device.mac_address = updateDeviceDto.mac_address;
+    }
+
+    return this.deviceRepo.save(device);
   }
 
   remove(id: string) {

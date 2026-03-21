@@ -113,7 +113,7 @@ export default function RfidManagementPage() {
         description="Gán, theo dõi và thu hồi thẻ RFID / credential cho toàn bộ nhân sự."
         portalName="HR"
       >
-        <button onClick={fetchUsers} className="h-12 px-6 border border-[#F0F0F0] font-bold font-sans uppercase text-[10px] tracking-widest text-[#8C8C8C] hover:text-[#262626] transition-all flex items-center">
+        <button onClick={fetchUsers} className="h-12 px-6 border border-[#F0F0F0] font-bold font-display uppercase text-[10px] tracking-widest text-[#8C8C8C] hover:text-[#262626] transition-all flex items-center">
           <RefreshCw size={14} className="mr-2" /> Làm mới
         </button>
       </PageHeader>
@@ -178,7 +178,7 @@ export default function RfidManagementPage() {
                       </button>
                       <button
                         onClick={() => setAssignModal({ open: true, user })}
-                        className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest bg-[#4680FF] text-white hover:bg-[#004AEB] transition-all shadow-sm"
+                        className="px-4 py-2 text-[10px] font-bold font-display uppercase tracking-widest bg-[#4680FF] text-white hover:bg-[#004AEB] transition-all shadow-sm"
                       >
                         <Plus size={12} className="inline mr-1" />Gán thẻ
                       </button>

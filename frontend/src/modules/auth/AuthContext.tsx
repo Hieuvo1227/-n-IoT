@@ -3,18 +3,21 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import Cookies from 'js-cookie';
 import {jwtDecode} from 'jwt-decode';
+import apiClient from '@/lib/api-client';
 
 interface User {
   id: string;
   email: string;
   role: string;
   full_name: string;
+  avatar_url: string | null;
 }
 
 interface AuthContextType {
   user: User | null;
   login: (token: string) => void;
   logout: () => void;
+  refreshProfile: () => Promise<void>;
   loading: boolean;
 }
 
@@ -24,34 +27,73 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const refreshProfile = useCallback(async () => {
     const token = Cookies.get('token');
-    if (token) {
-      try {
-        const decoded: any = jwtDecode(token);
-        setUser({
-          id: decoded.sub,
-          email: decoded.email,
-          role: decoded.role,
-          full_name: decoded.full_name,
-        });
-      } catch (error) {
-        console.error('Invalid token', error);
+    if (!token) return;
+
+    try {
+      const res = await apiClient.get('/auth/me');
+      const dbUser = res.data;
+      setUser({
+        id: dbUser.id,
+        email: dbUser.email,
+        role: dbUser.role?.role_name || 'USER',
+        full_name: dbUser.full_name,
+        avatar_url: dbUser.avatar_url,
+      });
+    } catch (error: any) {
+      console.error('Failed to refresh profile', error);
+      // If 401 or 404, the user session is invalid (e.g. database reset)
+      if (error.response?.status === 401 || error.response?.status === 404) {
         Cookies.remove('token');
+        localStorage.removeItem('sams_user'); // Just in case
+        setUser(null);
+        window.location.href = '/login?reason=session_invalid';
       }
     }
-    setLoading(false);
   }, []);
 
+  useEffect(() => {
+    const initAuth = async () => {
+      const token = Cookies.get('token');
+      if (token) {
+        setLoading(true);
+        try {
+          const decoded: any = jwtDecode(token);
+          // Initial state from token (optimistic)
+          setUser({
+            id: decoded.sub,
+            email: decoded.email,
+            role: decoded.role,
+            full_name: decoded.full_name,
+            avatar_url: decoded.avatar_url || null,
+          });
+          
+          // Sync with DB for latest data and status confirmation
+          await refreshProfile();
+        } catch (error) {
+          console.error('Invalid token during init', error);
+          Cookies.remove('token');
+          setUser(null);
+        }
+      }
+      setLoading(false);
+    };
+
+    initAuth();
+  }, [refreshProfile]);
+
   const login = (token: string) => {
-    Cookies.set('token', token, { expires: 2 / 24 }); // 2 hours
+    Cookies.set('token', token, { expires: 1/12 }); // 2 hours
     const decoded: any = jwtDecode(token);
     setUser({
       id: decoded.sub,
       email: decoded.email,
       role: decoded.role,
       full_name: decoded.full_name,
+      avatar_url: decoded.avatar_url || null,
     });
+    refreshProfile(); // Get full data
   };
 
   const logout = useCallback((reason?: string) => {
@@ -95,7 +137,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, refreshProfile, loading }}>
       {children}
     </AuthContext.Provider>
   );

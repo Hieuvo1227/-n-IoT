@@ -81,4 +81,13 @@ export class CreateUserDto {
 
   @ApiPropertyOptional({ example: 'Human Resources' })
   department?: string;
+
+  @ApiPropertyOptional({ example: 'uuid-of-department' })
+  deptId?: string;
+
+  @ApiPropertyOptional({ example: 'uuid-of-profile' })
+  access_profile_id?: string;
+
+  @ApiPropertyOptional({ example: '88A244C1' })
+  rfid_uid?: string;
 }

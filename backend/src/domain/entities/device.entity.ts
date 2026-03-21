@@ -3,6 +3,7 @@
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -10,6 +11,7 @@ import {
 import { Zone } from './zone.entity';
 
 @Entity({ name: 'devices' })
+@Index(['zone', 'last_heartbeat']) // Compound index for fast regional monitoring
 export class Device {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -20,6 +22,7 @@ export class Device {
   @Column({ type: 'varchar', length: 100 })
   device_name: string;
 
+  @Index()
   @ManyToOne(() => Zone, (zone) => zone.devices, {
     nullable: true,
     onDelete: 'SET NULL',
@@ -27,6 +30,7 @@ export class Device {
   @JoinColumn({ name: 'zone_id' })
   zone: Zone | null;
 
+  @Index()
   @Column({ type: 'varchar', length: 20, default: 'OFFLINE' })
   status: string;
 

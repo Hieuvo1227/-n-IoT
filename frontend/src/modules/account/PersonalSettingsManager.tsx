@@ -41,8 +41,8 @@ export const PersonalSettingsManager: React.FC = () => {
     setTimeout(async () => {
       setSaving(false);
       toast({
-        title: 'Preferences Updated',
-        message: 'Your console preferences have been synchronized across all active devices.',
+        title: 'Cập nhật Cài đặt',
+        message: 'Cài đặt của bạn đã được đồng bộ hóa trên tất cả các thiết bị hoạt động.',
         variant: 'success'
       });
     }, 800);
@@ -51,9 +51,9 @@ export const PersonalSettingsManager: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
       <PageHeader 
-        title={t('settings' as any) || "Console Preferences"}
-        description="Configure your tactical dashboard environment and notification protocols."
-        portalName="ACCOUNT"
+        title={t('settings' as any) || "Cài đặt tài khoản"}
+        description="Cấu hình môi trường bảng điều khiển và các giao thức thông báo của bạn."
+        portalName="TÀI KHOẢN"
       >
         <div className="flex space-x-4">
            <button 
@@ -65,18 +65,18 @@ export const PersonalSettingsManager: React.FC = () => {
                 high_contrast: false,
                 auto_refresh: true,
              })}
-             className="h-12 border border-[#F0F0F0] font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none text-[#8C8C8C] hover:text-[#262626] transition-all"
+             className="h-12 border border-[#F0F0F0] font-bold font-sans uppercase text-[10px] tracking-widest px-12 min-w-[180px] rounded-none text-[#8C8C8C] hover:text-[#262626] transition-all flex items-center justify-center"
            >
               <RotateCcw size={18} className="mr-2" />
-              Reset
+              Đặt lại
            </button>
            <button 
              onClick={handleSave} 
              disabled={saving} 
-             className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-10 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all active:scale-95 border-b-4 border-[#004AEB]"
+             className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-12 min-w-[180px] rounded-none shadow-lg shadow-[#4680FF]/15 transition-all active:scale-95 border-b-4 border-[#004AEB] flex items-center justify-center"
            >
               <Save size={18} className="mr-2" />
-              {saving ? 'Saving...' : t('save_changes' as any)}
+              {saving ? 'Đang lưu...' : t('save_changes' as any) || 'Lưu Thay đổi'}
            </button>
         </div>
       </PageHeader>
@@ -89,8 +89,8 @@ export const PersonalSettingsManager: React.FC = () => {
                     <Eye size={20} />
                  </div>
                  <div>
-                    <h3 className="text-sm font-bold font-sans text-[#262626] uppercase tracking-widest">Interface Design</h3>
-                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-wider">Visual appearance customization</p>
+                    <h3 className="text-sm font-bold font-sans text-[#262626] uppercase tracking-widest">Thiết kế Giao diện</h3>
+                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-wider">Tùy chỉnh diện mạo trực quan</p>
                  </div>
               </div>
 
@@ -101,8 +101,8 @@ export const PersonalSettingsManager: React.FC = () => {
                           {settings.theme === 'light' ? <Sun size={20} className="text-amber-500" /> : <Moon size={20} className="text-[#4680FF]" />}
                        </div>
                        <div>
-                          <p className="text-[11px] font-bold font-sans text-[#262626] uppercase">Atmospheric Balance</p>
-                          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase">Switch between Light and Dark mode</p>
+                          <p className="text-[11px] font-bold font-sans text-[#262626] uppercase">Cân bằng Môi trường</p>
+                          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase">Chuyển đổi giữa chế độ Sáng và Tối</p>
                        </div>
                     </div>
                     <select 
@@ -110,8 +110,8 @@ export const PersonalSettingsManager: React.FC = () => {
                       onChange={e => setSettings({...settings, theme: e.target.value})}
                       className="bg-white border border-[#F0F0F0] rounded-none px-4 py-2 text-[10px] font-bold font-sans uppercase outline-none"
                     >
-                       <option value="light">Solar (Light)</option>
-                       <option value="dark">Lunar (Dark)</option>
+                       <option value="light">Ánh sáng (Sáng)</option>
+                       <option value="dark">Mặt trăng (Tối)</option>
                     </select>
                  </div>
 
@@ -121,8 +121,8 @@ export const PersonalSettingsManager: React.FC = () => {
                           <Languages size={20} className="text-emerald-500" />
                        </div>
                        <div>
-                          <p className="text-[11px] font-bold font-sans text-[#262626] uppercase">Linguistic Core</p>
-                          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase">Application display language</p>
+                          <p className="text-[11px] font-bold font-sans text-[#262626] uppercase">Ngôn ngữ Hệ thống</p>
+                          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase">Ngôn ngữ hiển thị của ứng dụng</p>
                        </div>
                     </div>
                     <select 
@@ -145,16 +145,16 @@ export const PersonalSettingsManager: React.FC = () => {
                     <Bell size={20} />
                  </div>
                  <div>
-                    <h3 className="text-sm font-bold font-sans text-[#262626] uppercase tracking-widest">Notification Channels</h3>
-                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-wider">Configure alert deliverability</p>
+                    <h3 className="text-sm font-bold font-sans text-[#262626] uppercase tracking-widest">Kênh Thông báo</h3>
+                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-wider">Cấu hình khả năng nhận cảnh báo</p>
                  </div>
               </div>
 
               <div className="space-y-4">
                  {[
-                   { key: 'notifications_email', label: 'Electronic Mail (SMTP)', icon: <Mail size={16} className="text-blue-400" />, desc: 'Weekly reports & security summaries' },
-                   { key: 'notifications_push', label: 'Push Intelligence', icon: <Smartphone size={16} className="text-purple-400" />, desc: 'Instant tactical alerts on browser' },
-                   { key: 'auto_refresh', label: 'Dynamic Refresh', icon: <RotateCcw size={16} className="text-emerald-400" />, desc: 'Auto-update live monitoring feeds' }
+                   { key: 'notifications_email', label: 'Thư điện tử (SMTP)', icon: <Mail size={16} className="text-blue-400" />, desc: 'Báo cáo hàng tuần & tóm tắt bảo mật' },
+                   { key: 'notifications_push', label: 'Thông báo Đẩy', icon: <Smartphone size={16} className="text-purple-400" />, desc: 'Cảnh báo tức thời trên trình duyệt' },
+                   { key: 'auto_refresh', label: 'Làm mới Tự động', icon: <RotateCcw size={16} className="text-emerald-400" />, desc: 'Tự động cập nhật dữ liệu giám sát' }
                  ].map(item => (
                    <div key={item.key} className="flex items-center justify-between p-5 hover:bg-[#F8F9FA] rounded-none transition-all border border-transparent hover:border-[#F0F0F0]">
                       <div className="flex items-center space-x-4">

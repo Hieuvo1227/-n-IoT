@@ -6,6 +6,8 @@ import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MongooseModule } from '@nestjs/mongoose';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
+import { CacheModule } from '@nestjs/cache-manager';
 import { UsersModule } from './users/users.module';
 import { DevicesModule } from './devices/devices.module';
 import { RolesModule } from './roles/roles.module';
@@ -23,7 +25,14 @@ import { SettingsModule } from './settings/settings.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { MockDataModule } from './mock-data/mock-data.module';
 import { ReportsModule } from './reports/reports.module';
+import { DepartmentsModule } from './departments/departments.module';
 import { EmailModule } from './common/email.module';
+import { GuestsModule } from './guests/guests.module';
+import { CleanupModule } from './cleanup/cleanup.module';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
+import { ShiftsModule } from './shifts/shifts.module';
+import { AccessProfilesModule } from './profiles/profiles.module';
 
 @Module({
   imports: [
@@ -32,6 +41,12 @@ import { EmailModule } from './common/email.module';
       isGlobal: true,
     }),
     EventEmitterModule.forRoot(),
+    ScheduleModule.forRoot(),
+    CacheModule.register({
+      isGlobal: true,
+      ttl: 60000, // 60 seconds default Time-To-Live
+      max: 100, // Max 100 items in memory
+    }),
 
     // Kết nối PostgreSQL qua TypeORM, sử dụng DATABASE_URL trong .env
     TypeOrmModule.forRootAsync({
@@ -40,6 +55,7 @@ import { EmailModule } from './common/email.module';
         url: process.env.DATABASE_URL,
         autoLoadEntities: true,
         synchronize: true,
+        logging: true,
       }),
     }),
 
@@ -48,6 +64,12 @@ import { EmailModule } from './common/email.module';
       useFactory: () => ({
         uri: process.env.MONGODB_URI,
       }),
+    }),
+
+    // Cấu hình phục vụ file tĩnh (avatar, tài liệu) từ thư mục uploads
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '..', 'uploads'),
+      serveRoot: '/uploads',
     }),
 
     UsersModule,
@@ -67,7 +89,12 @@ import { EmailModule } from './common/email.module';
     NotificationsModule,
     MockDataModule,
     ReportsModule,
+    DepartmentsModule,
     EmailModule,
+    GuestsModule,
+    CleanupModule,
+    ShiftsModule,
+    AccessProfilesModule,
   ],
   controllers: [],
   providers: [],

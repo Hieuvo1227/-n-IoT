@@ -16,7 +16,7 @@ export const translations = {
     operational_zones: 'Operational Zones',
     personnel: 'PERSONNEL',
     users: 'Employees',
-    access_rules: 'Access Matrix',
+    access_rules: 'Access Permissions',
     security: 'SECURITY',
     live_monitor: 'Live Monitor',
     alerts: 'System Alerts',
@@ -25,6 +25,19 @@ export const translations = {
     system_settings: 'System Configuration',
     account_settings: 'Account Settings',
     exit_system: 'Exit System',
+    switch_portal: 'Switch Portal',
+    authorized_portals: 'Authorized Portals',
+    save_changes: 'Save Changes',
+    sign_out_securely: 'Sign Out Securely',
+    portal_env: 'Portal',
+    
+    // Portals
+    super_admin_title: 'Super Admin',
+    infrastructure_control: 'Infrastructure Control',
+    hr_personnel_title: 'HR Personnel',
+    employee_management: 'Employee Management',
+    security_guard_title: 'Security Guard',
+    live_monitoring: 'Live Monitoring',
     
     // Login
     welcome_back: 'Welcome back',
@@ -44,10 +57,11 @@ export const translations = {
     profile: 'Profile',
     
     // Roles
-    super_admin: 'System Admin',
-    hr_manager: 'HR Manager',
-    security_guard: 'Security Guard',
+    super_admin_role: 'System Admin',
+    hr_role: 'HR Manager',
+    security_role: 'Security Guard',
     regular_user: 'Standard User',
+    guardian: 'Guardian',
 
     // Profile & Account
     account_intelligence: 'Account Intelligence',
@@ -96,6 +110,13 @@ export const translations = {
     education_level_placeholder: 'Primary/Secondary/Higher...',
     degree_label: 'Specialized Degree',
     degree_placeholder: 'Bachelor/Master/PhD...',
+    departments: 'Department Management',
+    access_profiles: 'Access Profiles',
+    time_attendance: 'Time & Attendance',
+    anomaly_heatmap: 'Anomaly Heatmap',
+    rfid_management: 'RFID Credential Management',
+    smart_card: 'Digital Credential',
+    token: 'Token',
   },
   vi: {
     // Header
@@ -108,21 +129,34 @@ export const translations = {
     back_to_dashboard: 'Quay lại Dashboard',
     
     // Sidebar
-    dashboard: 'Bảng điều khiển',
+    dashboard: 'Tổng quan',
     infrastructure: 'HẠ TẦNG',
-    smart_devices: 'Thiết bị Thông minh',
+    smart_devices: 'Thiết bị & Nút mạng',
     operational_zones: 'Khu vực Hoạt động',
     personnel: 'NHÂN SỰ',
-    users: 'Nhân viên',
-    access_rules: 'Ma trận Truy cập',
+    users: 'Nhân viên công ty',
+    access_rules: 'Quyền hạn Truy cập',
     security: 'AN NINH',
-    live_monitor: 'Giám sát Trực tiếp',
-    alerts: 'Cảnh báo Hệ thống',
+    live_monitor: 'Giám sát trực tiếp',
+    alerts: 'Cảnh báo An ninh',
     reports: 'BÁO CÁO',
-    audit_logs: 'Nhật ký Hệ thống',
+    audit_logs: 'Nhật ký Hoạt động',
     system_settings: 'Cấu hình Hệ thống',
     account_settings: 'Cài đặt Tài khoản',
     exit_system: 'Thoát Hệ thống',
+    switch_portal: 'Chuyển Cổng',
+    authorized_portals: 'Cổng Truy cập Khả dụng',
+    save_changes: 'Lưu thay đổi',
+    sign_out_securely: 'Đăng xuất an toàn',
+    portal_env: 'Hệ thống',
+
+    // Portals
+    super_admin_title: 'Quản trị Cấp cao',
+    infrastructure_control: 'Kiểm soát Hạ tầng',
+    hr_personnel_title: 'Nhân sự HR',
+    employee_management: 'Quản lý Nhân sự',
+    security_guard_title: 'Nhân viên An ninh',
+    live_monitoring: 'Giám sát Trực tiếp',
     
     // Login
     welcome_back: 'Chào mừng quay trở lại',
@@ -142,10 +176,12 @@ export const translations = {
     profile: 'Hồ sơ',
 
     // Roles
-    super_admin: 'Quản trị hệ thống',
-    hr_manager: 'Quản lý nhân sự',
-    security_guard: 'Nhân viên an ninh',
+    super_admin_role: 'Quản trị viên',
+    hr_role: 'Quản lý Nhân sự',
+    security_role: 'Nhân viên An ninh',
+    user_role: 'Người dùng',
     regular_user: 'Người dùng tiêu chuẩn',
+    guardian: 'Người bảo vệ',
 
     // Profile & Account
     account_intelligence: 'Thông tin Hồ sơ',
@@ -194,6 +230,13 @@ export const translations = {
     education_level_placeholder: 'Tiểu học/Trung học/Đại học...',
     degree_label: 'Học vị chuyên môn',
     degree_placeholder: 'Cử nhân/Thạc sĩ/Tiến sĩ...',
+    departments: 'Quản lý phòng ban',
+    access_profiles: 'Hồ sơ Truy cập',
+    time_attendance: 'Chấm công & Hiện diện',
+    anomaly_heatmap: 'Bản đồ Nhiệt Bất thường',
+    rfid_management: 'Quản lý thẻ RFID',
+    smart_card: 'Thẻ Định danh Số',
+    token: 'Mã Truy cập',
   }
 };
 

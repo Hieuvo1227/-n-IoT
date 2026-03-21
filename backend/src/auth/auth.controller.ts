@@ -1,12 +1,24 @@
 import { Controller, Post, Get, Body, UnauthorizedException, UseGuards, Request, Query, ParseIntPipe } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { UsersService } from '../users/users.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private usersService: UsersService,
+  ) {}
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Lấy thông tin người dùng hiện tại từ JWT' })
+  async getMe(@Request() req: any) {
+    return this.usersService.findOne(req.user.userId);
+  }
 
   @Post('login')
   async login(@Body() body: any) {

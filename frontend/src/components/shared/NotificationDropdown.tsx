@@ -19,6 +19,7 @@ export const NotificationDropdown: React.FC = () => {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [selectedNotification, setSelectedNotification] = useState<Notification | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -35,13 +36,12 @@ export const NotificationDropdown: React.FC = () => {
     fetchNotifications();
 
     // WebSocket Listen
-    const socket = io(process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:3001', {
+    const socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3001', {
       auth: { userId: user.id }
     });
 
     socket.on('new-notification', (notif: Notification) => {
       setNotifications(prev => [notif, ...prev.slice(0, 19)]);
-      // Dynamic Toast behavior could be added here
     });
 
     return () => {
@@ -77,6 +77,11 @@ export const NotificationDropdown: React.FC = () => {
     }
   };
 
+  const handleNotificationClick = (n: Notification) => {
+    if (!n.read) markRead(n._id);
+    setSelectedNotification(n);
+  };
+
   return (
     <div className="relative">
       <button 
@@ -97,14 +102,14 @@ export const NotificationDropdown: React.FC = () => {
           <div className="absolute right-0 mt-4 w-[400px] bg-white rounded-none shadow-2xl shadow-gray-200 border border-[#F0F0F0] z-50 overflow-hidden animate-in fade-in slide-in-from-top-4 duration-300">
             <div className="p-6 bg-[#F8F9FA] border-b border-[#F0F0F0] flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold font-sans text-[#262626] uppercase tracking-tight italic">Live Intelligence <span className="text-[#4680FF]">Feed</span></h3>
-                <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest mt-1">Personnel targeted alerts v1.0</p>
+                <h2 className="text-sm font-bold font-sans text-[#262626] uppercase tracking-tight italic">Thông báo <span className="text-[#4680FF]">Trực tiếp</span></h2>
+                <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest mt-1">Cảnh báo an ninh & nhân sự v1.0</p>
               </div>
               <button 
                 onClick={markAllAsRead}
                 className="text-[9px] font-bold font-sans text-[#4680FF] hover:underline uppercase tracking-widest bg-white px-3 py-1.5 rounded-none border border-[#4680FF]/10"
               >
-                Clear All
+                Xóa tất cả
               </button>
             </div>
 
@@ -112,13 +117,13 @@ export const NotificationDropdown: React.FC = () => {
               {notifications.length === 0 ? (
                 <div className="py-20 text-center opacity-30">
                   <Bell size={48} className="mx-auto mb-4" />
-                  <p className="text-[10px] font-bold font-sans uppercase tracking-widest">Digital vault empty</p>
+                  <p className="text-[10px] font-bold font-sans uppercase tracking-widest">Chưa có thông báo mới</p>
                 </div>
               ) : (
                 notifications.map(n => (
                   <div 
                     key={n._id} 
-                    onClick={() => !n.read && markRead(n._id)}
+                    onClick={() => handleNotificationClick(n)}
                     className={`group p-4 rounded-none border transition-all cursor-pointer relative ${n.read ? 'bg-white border-[#F8F9FA]' : 'bg-[#F0F4FF]/40 border-[#4680FF]/20 shadow-sm'}`}
                   >
                     {!n.read && <div className="absolute top-4 right-4 h-2 w-2 bg-[#4680FF] rounded-none animate-pulse" />}
@@ -141,12 +146,51 @@ export const NotificationDropdown: React.FC = () => {
             </div>
 
             <div className="p-4 bg-white border-t border-[#F0F0F0] flex justify-center">
-               <button className="text-[9px] font-bold font-sans text-[#BFBFBF] uppercase tracking-[0.4em] hover:text-[#4680FF] transition-all">
-                  End of system log
-               </button>
+                <button className="text-[9px] font-bold font-sans text-[#BFBFBF] uppercase tracking-[0.4em] hover:text-[#4680FF] transition-all">
+                  Hết danh sách
+                </button>
             </div>
           </div>
         </>
+      )}
+
+      {/* Chi tiết thông báo Modal */}
+      {selectedNotification && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 animate-in fade-in duration-300">
+           <div className="fixed inset-0 bg-[#000000]/40 backdrop-blur-sm" onClick={() => setSelectedNotification(null)} />
+           <div className="relative w-full max-w-md bg-white rounded-none shadow-2xl border border-[#F0F0F0] overflow-hidden animate-in zoom-in-95 duration-300">
+              <div className={`h-1.5 w-full ${
+                 selectedNotification.level === 'CRITICAL' ? 'bg-red-500' : selectedNotification.level === 'WARNING' ? 'bg-amber-500' : 'bg-[#4680FF]'
+              }`} />
+              
+              <div className="p-8 space-y-6">
+                 <div className="flex items-start justify-between">
+                    <div className="space-y-1">
+                       <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">
+                          {new Date(selectedNotification.createdAt).toLocaleString()}
+                       </p>
+                       <h3 className="text-xl font-bold text-[#262626] italic tracking-tight">{selectedNotification.title}</h3>
+                    </div>
+                    <div className={`p-3 rounded-none border ${getLevelStyle(selectedNotification.level)}`}>
+                       {selectedNotification.level === 'CRITICAL' ? <ShieldAlert size={20} /> : selectedNotification.level === 'WARNING' ? <History size={20} /> : <Info size={20} />}
+                    </div>
+                 </div>
+
+                 <div className="p-6 bg-[#F8F9FA] rounded-none border border-[#F0F0F0]">
+                    <p className="text-sm font-bold text-[#262626] leading-relaxed whitespace-pre-wrap">
+                       {selectedNotification.message}
+                    </p>
+                 </div>
+
+                 <button 
+                   onClick={() => setSelectedNotification(null)}
+                   className="w-full h-12 bg-[#262626] text-white text-[10px] font-bold uppercase tracking-widest hover:bg-[#4680FF] transition-all"
+                 >
+                    Đóng cửa sổ
+                 </button>
+              </div>
+           </div>
+        </div>
       )}
     </div>
   );

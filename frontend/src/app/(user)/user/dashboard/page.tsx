@@ -45,13 +45,13 @@ export default function UserDashboardPage() {
 
   const stats = [
     { 
-      label: 'Verified Entries', 
+      label: 'Số lượt vào Đã xác thực', 
       value: (rawLogs || []).filter((l: any) => l.status === 'GRANTED').length.toString().padStart(2, '0'), 
       icon: <CheckCircle2 size={18} />, 
       color: 'text-green-500' 
     },
     { 
-      label: 'Access Exceptions', 
+      label: 'Số lượt Truy cập Ngoại lệ', 
       value: (rawLogs || []).filter((l: any) => l.status === 'DENIED').length.toString().padStart(2, '0'), 
       icon: <XCircle size={18} />, 
       color: 'text-red-500' 
@@ -84,12 +84,12 @@ export default function UserDashboardPage() {
     <div className="space-y-6 animate-in fade-in duration-700">
       <PageHeader 
         title={user?.full_name?.split(' ')[0] ? `${t('welcome_back' as any)}, ${user?.full_name?.split(' ')[0]}` : t('dashboard' as any)}
-        description="Personal access portal. Manage your credentials and monitor your authorization history."
-        portalName="USER PORTAL"
+        description="Cổng truy cập cá nhân. Quản lý thông tin xác thực và giám sát lịch sử cấp phép của bạn."
+        portalName="CỔNG NGƯỜI DÙNG"
       >
         <Link href="/user/qr-access" className="flex items-center space-x-3 h-12 bg-[#4680FF] text-white px-8 rounded-none shadow-lg shadow-blue-500/20 hover:bg-[#004AEB] transition-all">
            <QrCode size={18} />
-           <span className="text-[10px] font-bold font-sans uppercase tracking-[0.2em]">Open Dynamic QR</span>
+           <span className="text-[10px] font-bold font-sans uppercase tracking-[0.2em]">Mở mã QR Động</span>
         </Link>
       </PageHeader>
 
@@ -108,7 +108,7 @@ export default function UserDashboardPage() {
                    </div>
                 </div>
                 <div className="text-right">
-                   <p className="text-[9px] font-bold font-sans text-[#4680FF] uppercase tracking-widest">Audit Ref</p>
+                   <p className="text-[9px] font-bold font-sans text-[#4680FF] uppercase tracking-widest">Mã Kiểm tra</p>
                    <p className="text-[11px] font-bold text-[#BFBFBF] mt-1 italic">V2-A-{100 + idx}</p>
                 </div>
              </div>
@@ -122,8 +122,8 @@ export default function UserDashboardPage() {
                     <ShieldAlert size={18} />
                  </div>
                  <div>
-                    <p className="text-[10px] font-bold font-sans text-red-400 uppercase tracking-widest leading-none">Emergency Action</p>
-                    <p className="text-2xl font-bold font-sans text-[#262626] tracking-tight mt-1 italic">REPORT LOST</p>
+                    <p className="text-[10px] font-bold font-sans text-red-400 uppercase tracking-widest leading-none">Hành động Khẩn cấp</p>
+                    <p className="text-2xl font-bold font-sans text-[#262626] tracking-tight mt-1 italic">BÁO MẤT THẺ</p>
                  </div>
               </div>
               <div className="h-16 w-px bg-red-100" />
@@ -138,10 +138,10 @@ export default function UserDashboardPage() {
         <div className="flex items-center justify-between px-2">
            <div className="flex items-center space-x-3">
               <History size={16} className="text-[#4680FF]" />
-              <h3 className="text-[11px] font-bold font-sans text-[#262626] uppercase tracking-[0.2em] italic">Personal Access Archive</h3>
+              <h3 className="text-[11px] font-bold font-sans text-[#262626] uppercase tracking-[0.2em] italic">Lưu trữ Truy cập Cá nhân</h3>
            </div>
            <Link href="/user/history" className="text-[9px] font-bold font-sans text-[#4680FF] uppercase tracking-[0.2em] flex items-center group">
-              Full History <ArrowRight size={12} className="ml-2 group-hover:translate-x-1 transition-transform" />
+              Xem Toàn bộ Lịch sử <ArrowRight size={12} className="ml-2 group-hover:translate-x-1 transition-transform" />
            </Link>
         </div>
 
@@ -170,7 +170,7 @@ export default function UserDashboardPage() {
                      </div>
                   </div>
                   <div className={`flex items-center space-x-3 text-[10px] font-bold font-sans uppercase tracking-widest ${log.status === 'SUCCESS' ? 'text-green-500' : 'text-red-500'}`}>
-                     <span>{log.status === 'SUCCESS' ? 'Authorized' : 'Denied'}</span>
+                     <span>{log.status === 'SUCCESS' ? 'Đã xác thực' : 'Từ chối'}</span>
                      {log.status === 'SUCCESS' ? <BadgeCheck size={18} /> : <XCircle size={18} />}
                   </div>
                </div>
@@ -183,7 +183,7 @@ export default function UserDashboardPage() {
       <Modal 
         isOpen={isLostCardModalOpen} 
         onClose={() => setIsLostCardModalOpen(false)}
-        title="Report Physical Token Loss"
+        title="Báo mất Thẻ Vật lý"
       >
          <div className="p-8 text-center space-y-8">
             <div className="w-20 h-20 bg-red-50 text-red-600 rounded-none flex items-center justify-center mx-auto border-2 border-red-100">
@@ -191,9 +191,9 @@ export default function UserDashboardPage() {
             </div>
             
             <div className="space-y-2">
-               <h3 className="text-xl font-bold font-sans text-[#262626] uppercase italic underline decoration-red-500/30 decoration-4 underline-offset-8">Deactivate RFID Token?</h3>
+               <h3 className="text-xl font-bold font-sans text-[#262626] uppercase italic underline decoration-red-500/30 decoration-4 underline-offset-8">Vô hiệu hóa Thẻ RFID?</h3>
                <p className="text-xs font-medium text-[#8C8C8C] px-6 leading-relaxed">
-                 By confirming, your physical RFID card will be **instantly blacklisted** globally. You will need to visit the HR Enrollment Portal to provision a new credential.
+                 Bằng việc xác nhận, thẻ RFID vật lý của bạn sẽ bị **khóa tức thì** trên toàn bộ hạ tầng. Bạn sẽ cần đến văn phòng HR để được cấp lại thẻ mới.
                </p>
             </div>
 
@@ -201,7 +201,7 @@ export default function UserDashboardPage() {
                <div className="p-4 bg-red-50/50 rounded-none flex items-center space-x-3 text-left">
                   <ShieldAlert size={20} className="text-red-500 shrink-0" />
                   <p className="text-[9px] font-bold text-red-800 uppercase tracking-tight">
-                    Emergency locking will NOT affect your Dynamic QR access. You can still enter authorized zones using the app.
+                    Việc khóa khẩn cấp KHÔNG ảnh hưởng đến quyền truy cập bằng mã QR Động trên ứng dụng.
                   </p>
                </div>
                
@@ -210,14 +210,14 @@ export default function UserDashboardPage() {
                  disabled={processing}
                  className="w-full h-14 bg-red-600 text-white rounded-none font-bold font-sans uppercase tracking-widest text-[10px] shadow-xl shadow-red-500/20 hover:bg-red-700 transition-all active:scale-95 disabled:opacity-50"
                >
-                  Authorize Card Lock
+                  Xác nhận Khóa thẻ
                </button>
                <button 
                  onClick={() => setIsLostCardModalOpen(false)}
                  disabled={processing}
                  className="text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest hover:text-[#262626] transition-colors"
                >
-                  Abort Action
+                  Hủy thao thác
                </button>
             </div>
          </div>
