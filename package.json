@@ -3,10 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "description": "Monorepo quản lý backend, frontend và shared code cho hệ thống SAMS.",
+  "scripts": {
+    "dev": "concurrently -n \"FE,BE\" -c \"blue,green\" \"npm run dev -w frontend\" \"npm run start:dev -w backend\"",
+    "stop": "npx kill-port 3000 3001"
+  },
   "workspaces": [
     "backend",
     "frontend",
     "shared"
-  ]
+  ],
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
 }
-

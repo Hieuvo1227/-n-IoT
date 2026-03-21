@@ -8,8 +8,10 @@ Backend NestJS được thiết lập dưới dạng **Hybrid Application**, h�
 
 ### 1.1. MQTT Broker
 - **Mục đích:** Nhận tín hiệu quẹt thẻ từ firmware ESP32 và gửi lệnh điều khiển.
-- **Broker hiện tại:** `mqtt://broker.emqx.io` (Public broker, dùng cho môi trường Dev/Test nội bộ).
-- **Trạng thái:** Tương tác hai chiều thành công qua `main.ts` (đã cấu hình Microservice MQTT).
+- **Mục đích:** Nhận tín hiệu quẹt thẻ từ firmware ESP32 và gửi lệnh điều khiển.
+- **Cấu hình:** `MQTT_BROKER_URL` được thiết lập linh hoạt qua tệp `.env`.
+- **Broker mặc định:** `mqtt://broker.emqx.io` (Public broker phục vụ Dev/Test).
+- **Trạng thái:** Tương tác hai chiều hoàn thiện qua Microservice MQTT của NestJS.
 
 ### 1.2. WebSocket Gateway
 - **Mục đích:** Đẩy dữ liệu (Access logs, cảnh báo an ninh) từ Backend lên Frontend Dashboard (Next.js) theo thời gian thực.
@@ -38,3 +40,8 @@ Backend NestJS được thiết lập dưới dạng **Hybrid Application**, h�
 4. **Frontend Dashboard -> User:**
    - React components (Sử dụng Hook / Recharts) lắng nghe event WebSocket chuyên biệt.
    - UI tự động cập nhật Data Feed, hiển thị cảnh báo nhấp nháy, hoặc update các biểu đồ KPI theo thời gian thực mà không cần reload trang.
+
+## 3. Quản lý Monorepo (Dev Environment)
+Hệ thống được tổ chức dưới dạng Monorepo để đồng bộ hóa quy trình phát triển:
+- **Khởi động tập trung:** Sử dụng lệnh `npm run dev` tại thư mục gốc để khởi chạy song song cả FE và BE.
+- **Giải phóng tài nguyên:** Tích hợp cơ chế `kill-port` tự động để đảm bảo các cổng 3000 và 3001 luôn sẵn dụng trước khi khởi động.

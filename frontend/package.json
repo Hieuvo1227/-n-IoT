@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Frontend Next.js cho hệ thống SAMS, hiển thị dashboard và giám sát thời gian thực.",
   "scripts": {
+    "predev": "npx kill-port 3000",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

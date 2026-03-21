@@ -22,6 +22,7 @@ Skeleton đề xuất:
   - `nest-cli.json`
   - `src/`
     - `main.ts` – bootstrap NestJS, enable validation, CORS, WebSocket.
+    - `scripts/` – công cụ hỗ trợ (kiểm tra latency, db-seed, etc.).
     - `app.module.ts` – module root, import các module domain.
     - `config/`
       - `configuration.ts` – load biến môi trường (DB, MQTT, WS).
@@ -129,9 +130,12 @@ Skeleton đề xuất:
         - `page.tsx`
     - `components/`
       - `layout/`
-        - `Sidebar.tsx`
-        - `Header.tsx`
-        - `MainLayout.tsx`
+        - `MainPortalLayout.tsx`
+      - `shared/`
+        - `UnifiedSidebar.tsx`
+        - `UnifiedHeader.tsx`
+        - `Table.tsx`
+        - `Modal.tsx`
       - `charts/`
         - `AccessVolumeChart.tsx`
         - `RiskLevelDonut.tsx`

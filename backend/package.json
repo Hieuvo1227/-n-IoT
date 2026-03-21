@@ -4,6 +4,7 @@
   "description": "Backend NestJS cho hệ thống SAMS, xử lý nghiệp vụ và truy cập dữ liệu.",
   "scripts": {
     "start": "nest start",
+    "prestart:dev": "npx kill-port 3001",
     "start:dev": "nest start --watch"
   },
   "dependencies": {

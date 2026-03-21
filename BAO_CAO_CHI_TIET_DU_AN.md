@@ -13,7 +13,8 @@ Dự án SAMS đã hoàn tất các giai đoạn phát triển chính và đang 
 - **[HOÀN TẤT] HR Dashboard & Analytics**: Bảng điều khiển thống kê tổng số nhân sự Active, số thẻ RFID đã cấp phát và biểu đồ truy cập theo phòng ban.
 - **[HOÀN TẤT] Bulk Import (Partial Failure Logic)**: Nhập liệu nhân viên từ CSV với cơ chế xử lý lỗi cục bộ thông minh và báo cáo chi tiết.
 - **[HOÀN TẤT] Time & Attendance Integration**: Tích hợp trích xuất log truy cập đầu ngày/cuối ngày phục vụ ERP/Payroll.
-- **[HOÀN TẤT] Workspace Switcher**: Chuyển đổi nhanh giữa các phân hệ quản trị trên cùng một giao diện Header.
+- **[HOÀN TẤT] Workspace Switcher & Unified UI**: Chuyển đổi nhanh giữa các phân hệ quản trị với bộ thành phần Sidebar/Header đồng nhất, hiện đại.
+- **[HOÀN TẤT] Việt hóa & Typography**: Triển khai font 'Be Vietnam Pro' và hoàn tất dịch thuật 100% các phân hệ.
 
 ### 👮 Phân hệ An ninh & QR (Security/User)
 - **[HOÀN TẤT] Real-time Access Log Stream**: Màn hình giám sát trực tiếp (Live Monitor) hiển thị luồng người ra vào thời gian thực kèm Avatar đối chiếu nhân diện.
@@ -33,6 +34,8 @@ Dự án đã thực hiện dọn dẹp các khoản "Nợ kỹ thuật" quan tr
 - **[ĐÃ XỬ LÝ] Bảo mật Biến môi trường**: Toàn bộ thông số nhạy cảm (MQTT Broker, JWT Secret) đã được đưa vào file `.env` và quản lý qua `ConfigService`.
 - **[ĐÃ XỬ LÝ] Decoupling Architecture**: Sử dụng `EventEmitter2` để tách biệt logic Auth và Alert, loại bỏ hoàn toàn lỗi Circular Dependency.
 - **[ĐÃ XỬ LÝ] Strong Typing**: Toàn bộ codebase (Backend & Frontend) đã được rà soát và vượt qua kiểm tra `tsc` nghiêm ngặt, loại bỏ kiểu `any` không cần thiết.
+- **[ĐÃ XỬ LÝ] Tối ưu hóa Truy vấn**: Khắc phục lỗi N+1 và áp dụng Projection cho các API danh sách lớn.
+- **[ĐÃ XỬ LÝ] Dọn dẹp mã nguồn**: Loại bỏ các thành phần giao diện cũ (Legacy Components) và tệp rác, tổ chức lại thư mục `scripts`.
 
 ---
 

@@ -33,6 +33,7 @@ Firmware được thiết kế để hoạt động 24/7 mà không xảy ra tì
 ### 3.2. MqttClient
 - Duy trì kết nối với Broker.
 - Xử lý nhận lệnh `OPEN`/`DENY` và chuyển tiếp tới `DoorController`.
+- **Heartbeat Message**: Tự động gửi trạng thái `ONLINE` kèm thời gian hoạt động (`uptime_seconds`) lên topic `sams/door/heartbeat` định kỳ mỗi 60 giây.
 - Cơ chế reconnect thông minh không làm gián đoạn vòng lặp chính.
 
 ### 3.3. RFIDReader
@@ -42,6 +43,7 @@ Firmware được thiết kế để hoạt động 24/7 mà không xảy ra tì
 ### 3.4. DoorController
 - Quản lý trạng thái khóa cửa.
 - Điều khiển Relay (mở 3s) và phản hồi âm thanh/ánh sáng tương ứng với lệnh từ Backend.
+- **Global Lockdown**: Hỗ trợ nhận lệnh phong tỏa cưỡng bức từ SysAdmin. Khi ở trạng thái Lockdown, mọi thẻ RFID (trừ thẻ VIP) đều bị từ chối mở cửa trực tiếp tại tầng Firmware.
 
 ## 4. Vòng lặp chính (Main Loop)
 `main.cpp` thực hiện polling tất cả các module trong mỗi chu kỳ loop cực ngắn:

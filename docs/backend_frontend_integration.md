@@ -35,10 +35,10 @@ Dự án sử dụng cơ chế **JWT (JSON Web Token)** được lưu trong Cook
 
 ## 4. Cấu trúc Layout theo vai trò
 
-Phần frontend được tổ chức theo **Route Groups** trong App Router:
-- `(admin)/layout.tsx`: Sidebar chứa menu Quản lý User, Thiết bị, Báo cáo.
-- `(guard)/layout.tsx`: Sidebar tối giản chỉ có Giám sát Live và Cảnh báo.
-- `shared/components`: Các UI Component dùng chung như `Table`, `Card`, `Button`.
+Phần frontend được tổ chức theo **Route Groups** và sử dụng hệ thống **Unified UI Components**:
+- `UnifiedSidebar.tsx`: Tự động thay đổi danh mục menu dựa trên quyền truy cập (Role) của User đang đăng nhập.
+- `UnifiedHeader.tsx`: Tích hợp Workspace Switcher, thông báo và điều khiển Drawer.
+- `shared/components`: Bộ UI Atomic chuẩn hóa (Table, Form, Modal, StatCard) đảm bảo tính nhất quán cao nhất.
 
 ## 5. API Client
 Frontend sử dụng một `api-client.ts` (Axios wrapper) để tự động đính kèm Token từ Cookies vào Headers `Authorization: Bearer <token>` cho mọi request.

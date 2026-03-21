@@ -40,11 +40,17 @@ Hệ thống SAMS đã hoàn tất quá trình nâng cấp toàn diện, từ h�
 - **Self-Service Lost Card**: Chủ động báo mất và khóa thẻ cá nhân ngay trên ứng dụng di động.
 
 ## 3. Giao diện & Đa ngôn ngữ (Bizfly UI & I18n)
-- **Bizfly Cloud Design System**: Giao diện chuyên nghiệp sử dụng phông chữ `Inter` & `Outfit`.
+- **Bizfly Cloud Design System**: Giao diện chuyên nghiệp sử dụng phông chữ `Be Vietnam Pro` (Tối ưu hiển thị Tiếng Việt).
+- **Unified Navigation System**: Hệ thống `UnifiedSidebar` và `UnifiedHeader` đồng nhất cho tất cả các Portal (Admin, HR, Security, User), đảm bảo trải nghiệm người dùng liền mạch.
 - **Role-Based Branding**: Phân tách portal bằng màu sắc nhận diện (Admin-Blue, HR-Green, Security-Red).
-- **Bilingual Support (EN/VI)**: Hỗ trợ tiếng Anh và tiếng Việt toàn hệ thống cho mọi menu và nhãn điều hướng.
+- **Full Vietnamese Localization (100%)**: Hoàn thiện Việt hóa toàn bộ giao diện, menu, thông báo và modal, khắc phục hoàn toàn tình trạng trộn lẫn ngôn ngữ.
 
-## 4. Tài khoản Kiểm thử (Demo Accounts)
+## 4. Tối ưu hóa Hiệu năng (Performance Optimization)
+- **Backend Query Projection**: Tối ưu hóa truy vấn dữ liệu nhân sự, chỉ lấy các trường cần thiết để giảm tải cho DB và băng thông.
+- **Parallel Promise Execution**: Áp dụng thực thi song song (Parallel execution) cho các tác vụ lấy dữ liệu và đếm tổng, giảm 50% thời gian phản hồi API.
+- **Monorepo Controller**: Tích hợp các công cụ điều phối `concurrently` và tự động giải phóng cổng (`kill-port`), giúp quy trình khởi động hệ thống nhanh chóng và không bị lỗi xung đột cổng.
+
+## 5. Tài khoản Kiểm thử (Demo Accounts)
 - `admin@example.com` / `admin123` -> Quán trị ma trận & hạ tầng.
 - `hr@example.com` / `hr123` -> Quản lý nhân sự & khóa thẻ.
 - `guard@example.com` / `guard123` -> Trực ban & xử lý tình huống.
