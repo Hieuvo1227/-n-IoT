@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import '@fontsource/inter';
 import './globals.css';
 import { AuthProvider } from '@/modules/auth/AuthContext';
 import ErrorBoundary from '@/components/ErrorBoundary';

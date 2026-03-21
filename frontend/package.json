@@ -9,7 +9,6 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.2.8",
     "axios": "^1.7.0",
     "date-fns": "^4.1.0",
     "jose": "^6.2.1",
