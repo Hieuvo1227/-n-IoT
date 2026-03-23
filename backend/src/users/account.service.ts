@@ -11,13 +11,25 @@ export class AccountService {
     private readonly userRepo: Repository<User>,
   ) {}
 
-  async updateProfile(userId: string, data: { name?: string; phone?: string; avatar_url?: string }) {
+  async updateProfile(userId: string, data: any) {
     const user = await this.userRepo.findOne({ where: { id: userId } });
     if (!user) throw new BadRequestException('User not found');
 
-    if (data.name) user.full_name = data.name;
-    if (data.phone) user.phone = data.phone;
-    if (data.avatar_url) user.avatar_url = data.avatar_url;
+    const allowedFields = [
+      'full_name', 'phone', 'address', 'secondary_email', 'administrative_bio',
+      'emergency_contact_name', 'emergency_contact_phone', 'id_card_number',
+      'id_card_date', 'id_card_location', 'tax_id', 'tax_id_date', 'gender',
+      'hometown', 'nationality', 'ethnicity', 'religion', 'birthday',
+      'birth_place', 'marital_status', 'education_level', 'degree'
+    ];
+
+    Object.keys(data).forEach(key => {
+      if (allowedFields.includes(key)) {
+        (user as any)[key] = data[key];
+      }
+    });
+
+    if (data.name) user.full_name = data.name; // Mapping for frontend 'name' field
 
     return this.userRepo.save(user);
   }

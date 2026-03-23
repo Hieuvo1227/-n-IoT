@@ -29,6 +29,8 @@ import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
 import apiClient from '@/lib/api-client';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
+import { useDebounce } from '@/hooks/useDebounce';
+import { Pagination } from '@/components/shared/Pagination';
 
 interface Role {
   id: number;
@@ -97,13 +99,15 @@ export default function AccessMatrixPage() {
   const [zoneFilter, setZoneFilter] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  const filteredRules = rules.filter(rule => {
-    const matchesSearch = rule.role?.role_name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                         rule.zone?.zone_name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesRole = roleFilter === '' || rule.role?.id.toString() === roleFilter;
-    const matchesZone = zoneFilter === '' || rule.zone?.id.toString() === zoneFilter;
-    return matchesSearch && matchesRole && matchesZone;
-  });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const debouncedSearch = useDebounce(searchQuery, 500);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, roleFilter, zoneFilter]);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -118,13 +122,23 @@ export default function AccessMatrixPage() {
     try {
       setLoading(true);
       const [rulesRes, rolesRes, zonesRes] = await Promise.all([
-        apiClient.get('/access-rules'),
+        apiClient.get('/access-rules', {
+          params: {
+            page: currentPage,
+            limit: 10,
+            search: debouncedSearch,
+            roleId: roleFilter || undefined,
+            zoneId: zoneFilter || undefined
+          }
+        }),
         apiClient.get('/roles'),
         apiClient.get('/zones'),
       ]);
-      setRules(rulesRes.data);
-      setRoles(rolesRes.data);
-      setZones(zonesRes.data);
+      setRules(rulesRes.data.data);
+      setTotalPages(rulesRes.data.meta.totalPages);
+      setTotalItems(rulesRes.data.meta.total);
+      setRoles(rolesRes.data.data || rolesRes.data);
+      setZones(zonesRes.data.data || zonesRes.data);
     } catch (error) {
       console.error('Failed to fetch data', error);
     } finally {
@@ -134,7 +148,7 @@ export default function AccessMatrixPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [currentPage, debouncedSearch, roleFilter, zoneFilter]);
 
   const handleToggleDay = (day: string) => {
     setFormData(prev => ({
@@ -286,7 +300,7 @@ export default function AccessMatrixPage() {
           className="h-12 px-6 bg-white border border-[#F0F0F0] rounded-xl text-[10px] font-bold font-sans uppercase tracking-widest text-[#262626] outline-none shadow-sm"
         >
           <option value="">Tất cả đối tượng</option>
-          {roles.map(r => {
+          {Array.isArray(roles) && roles.map(r => {
             const roleKey = `${r.role_name.toLowerCase()}_role` as any;
             const roleLabel = t(roleKey);
             const roleText = roleLabel === roleKey ? r.role_name : roleLabel;
@@ -299,7 +313,7 @@ export default function AccessMatrixPage() {
           className="h-12 px-6 bg-white border border-[#F0F0F0] rounded-xl text-[10px] font-bold font-sans uppercase tracking-widest text-[#262626] outline-none shadow-sm"
         >
           <option value="">Tất cả khu vực</option>
-          {zones.map(z => <option key={z.id} value={z.id.toString()}>{z.zone_name}</option>)}
+          {Array.isArray(zones) && zones.map(z => <option key={z.id} value={z.id.toString()}>{z.zone_name}</option>)}
         </select>
       </div>
 
@@ -318,12 +332,12 @@ export default function AccessMatrixPage() {
                   </thead>
                   <tbody className="divide-y divide-[#F8F9FA]">
                      {loading ? (
-                       Array(5).fill(0).map((_, i) => (
+                       Array(10).fill(0).map((_, i) => (
                          <tr key={i} className="animate-pulse">
                            <td colSpan={5} className="px-6 py-8"><div className="h-4 bg-gray-50 rounded w-full" /></td>
                          </tr>
                        ))
-                     ) : filteredRules.length === 0 ? (
+                     ) : rules.length === 0 ? (
                        <tr>
                          <td colSpan={5} className="px-6 py-20 text-center">
                             <div className="flex flex-col items-center space-y-3">
@@ -342,7 +356,7 @@ export default function AccessMatrixPage() {
                             </div>
                          </td>
                        </tr>
-                     ) : filteredRules.map((rule) => {
+                     ) : rules.map((rule) => {
                         const riskColors: any = {
                           HIGH: 'bg-red-50 text-red-600 border-red-100',
                           MEDIUM: 'bg-amber-50 text-amber-600 border-amber-100',
@@ -405,6 +419,19 @@ export default function AccessMatrixPage() {
                   </tbody>
                </table>
             </div>
+
+            {/* Pagination Controls */}
+            {!loading && totalPages > 1 && (
+               <div className="px-6 py-4 border-t border-[#F0F0F0] bg-white">
+                  <Pagination 
+                     currentPage={currentPage}
+                     totalPages={totalPages}
+                     onPageChange={setCurrentPage}
+                     totalItems={totalItems}
+                     itemsPerPage={10}
+                  />
+               </div>
+            )}
          </Card>
       </div>
 
@@ -426,7 +453,7 @@ export default function AccessMatrixPage() {
                 className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
               >
                 <option value="">Chọn chức vụ</option>
-                {roles.map(r => {
+                {Array.isArray(roles) && roles.map(r => {
                   const roleKey = `${r.role_name.toLowerCase()}_role` as any;
                   const roleLabel = t(roleKey);
                   const roleText = roleLabel === roleKey ? r.role_name : roleLabel;
@@ -442,7 +469,7 @@ export default function AccessMatrixPage() {
                 className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
               >
                 <option value="">Chọn khu vực</option>
-                {zones.map(z => <option key={z.id} value={z.id}>{z.zone_name}</option>)}
+                {Array.isArray(zones) && zones.map(z => <option key={z.id} value={z.id}>{z.zone_name}</option>)}
               </Select>
             </FormField>
           </div>

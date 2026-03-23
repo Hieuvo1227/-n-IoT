@@ -28,6 +28,7 @@ import { Modal } from '@/components/shared/Modal';
 import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
+import { useDebounce } from '@/hooks/useDebounce';
 
 interface Device {
   id: string;
@@ -52,6 +53,11 @@ export default function DeviceManagementPage() {
   const [devices, setDevices] = useState<Device[]>([]);
   const [zones, setZones] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(true);
+  
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingDevice, setEditingDevice] = useState<Device | null>(null);
   const [formData, setFormData] = useState({
@@ -65,14 +71,29 @@ export default function DeviceManagementPage() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [zoneFilter, setZoneFilter] = useState('ALL');
 
-  const fetchData = async () => {
+  const debouncedSearch = useDebounce(searchQuery, 500);
+
+  const fetchStaticData = async () => {
     try {
-      const [devRes, zoneRes] = await Promise.all([
-        apiClient.get('/devices'),
-        apiClient.get('/zones'),
-      ]);
-      setDevices(devRes.data);
-      setZones(zoneRes.data);
+      const zoneRes = await apiClient.get('/zones');
+      setZones(zoneRes.data.data || zoneRes.data); // Handle both old and new formats for zones
+    } catch (error) {
+      console.error('Failed to fetch zones', error);
+    }
+  };
+
+  const fetchDevices = async () => {
+    try {
+      setLoading(true);
+      const params = new URLSearchParams();
+      params.append('page', currentPage.toString());
+      params.append('limit', '10');
+      if (debouncedSearch) params.append('search', debouncedSearch);
+      
+      const res = await apiClient.get(`/devices?${params.toString()}`);
+      setDevices(res.data.data);
+      setTotalPages(res.data.totalPages);
+      setTotalItems(res.data.total);
     } catch (error) {
       console.error('Failed to fetch inventory', error);
     } finally {
@@ -81,18 +102,23 @@ export default function DeviceManagementPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    fetchStaticData();
   }, []);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch]);
+
+  useEffect(() => {
+    fetchDevices();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, currentPage]);
+
   const filteredDevices = devices.filter(device => {
-    const matchesSearch = 
-      device.device_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      device.mac_address.toLowerCase().includes(searchQuery.toLowerCase());
-    
     const matchesStatus = statusFilter === 'ALL' || device.status === statusFilter;
     const matchesZone = zoneFilter === 'ALL' || device.zone?.id === zoneFilter;
 
-    return matchesSearch && matchesStatus && matchesZone;
+    return matchesStatus && matchesZone;
   });
 
   const handleOpenModal = (device?: Device) => {
@@ -355,6 +381,50 @@ export default function DeviceManagementPage() {
           ))
         )}
       </div>
+
+      {/* Pagination Controls */}
+      {!loading && totalPages > 1 && (
+        <div className="mt-8 flex items-center justify-between bg-white p-4 border border-[#F0F0F0]">
+          <div className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">
+            Hiển thị {devices.length} / {totalItems} thiết bị
+          </div>
+          <div className="flex items-center space-x-2">
+            <Button
+              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+              disabled={currentPage === 1}
+              variant="outline"
+              className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0] rounded-none"
+            >
+              Trước
+            </Button>
+            
+            <div className="flex items-center space-x-1">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                <button
+                  key={p}
+                  onClick={() => setCurrentPage(p)}
+                  className={`w-8 h-8 text-[10px] font-bold transition-all ${
+                    currentPage === p 
+                      ? 'bg-[#4680FF] text-white shadow-md shadow-[#4680FF]/10' 
+                      : 'text-[#8C8C8C] hover:bg-[#F8F9FA] hover:text-[#4680FF]'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+
+            <Button
+              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+              disabled={currentPage === totalPages}
+              variant="outline"
+              className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0] rounded-none"
+            >
+              Tiếp
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Modal
         isOpen={isModalOpen}

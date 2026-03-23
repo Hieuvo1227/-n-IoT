@@ -116,7 +116,9 @@ export const translations = {
     anomaly_heatmap: 'Anomaly Heatmap',
     rfid_management: 'RFID Credential Management',
     smart_card: 'Digital Credential',
-    token: 'Token',
+    token: 'Access Token',
+    access_requests: 'Access Requests',
+    facility_access: 'Facility Access',
   },
   vi: {
     // Header
@@ -237,6 +239,8 @@ export const translations = {
     rfid_management: 'Quản lý thẻ RFID',
     smart_card: 'Thẻ Định danh Số',
     token: 'Mã Truy cập',
+    access_requests: 'Yêu cầu truy cập',
+    facility_access: 'Truy cập Cơ sở',
   }
 };
 

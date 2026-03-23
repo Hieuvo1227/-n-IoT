@@ -39,8 +39,33 @@ export class DevicesService {
     return this.deviceRepo.save(device);
   }
 
-  findAll(): Promise<Device[]> {
-    return this.deviceRepo.find({ relations: ['zone'] });
+  async findAll(options: { page?: number; limit?: number; search?: string } = {}): Promise<{ data: Device[]; total: number; page: number; limit: number; totalPages: number }> {
+    const { page = 1, limit = 10, search } = options;
+    const skip = (page - 1) * limit;
+
+    const query = this.deviceRepo.createQueryBuilder('device')
+      .leftJoinAndSelect('device.zone', 'zone');
+
+    if (search) {
+      query.andWhere('(device.device_name ILIKE :search OR device.mac_address ILIKE :search)', { search: `%${search}%` });
+    }
+
+    query.orderBy('device.id', 'ASC') // Or any other field
+      .skip(skip)
+      .take(limit);
+
+    const [data, total] = await Promise.all([
+      query.getMany(),
+      query.getCount()
+    ]);
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
   }
 
   findOne(id: string) {
@@ -109,7 +134,7 @@ export class DevicesService {
   }
 
   async rebootAll() {
-    const devices = await this.findAll();
+    const devices = await this.deviceRepo.find();
     const results = [];
     
     for (const device of devices) {

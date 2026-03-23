@@ -69,8 +69,28 @@ export class GuestsService {
     return savedGuest;
   }
 
-  async findAllBySponsor(sponsorId: string) {
-    return this.guestModel.find({ sponsor_id: sponsorId }).sort({ createdAt: -1 }).exec();
+  async findAllBySponsor(sponsorId: string, query: { page?: number; limit?: number }) {
+    const { page = 1, limit = 10 } = query;
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.guestModel.find({ sponsor_id: sponsorId })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .exec(),
+      this.guestModel.countDocuments({ sponsor_id: sponsorId }).exec()
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async revoke(id: string, sponsorId: string) {

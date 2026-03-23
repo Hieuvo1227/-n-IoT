@@ -12,6 +12,7 @@ import { useToast } from '@/components/shared/Toast';
 import { Skeleton } from '@/components/shared/Skeleton';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
+import { useDebounce } from '@/hooks/useDebounce';
 
 interface Zone {
   id: string;
@@ -34,16 +35,25 @@ export default function ZoneConfigurationPage() {
     risk_level: 'LOW',
   });
 
-  const filteredZones = zones.filter(zone => {
-    const matchesSearch = zone.zone_name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesRisk = riskFilter === '' || zone.risk_level === riskFilter;
-    return matchesSearch && matchesRisk;
-  });
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+
+  const debouncedSearch = useDebounce(searchQuery, 500);
 
   const fetchZones = async () => {
     try {
-      const response = await apiClient.get('/zones');
-      setZones(response.data);
+      setLoading(true);
+      const params = new URLSearchParams();
+      params.append('page', currentPage.toString());
+      params.append('limit', '10');
+      if (debouncedSearch) params.append('search', debouncedSearch);
+      
+      const response = await apiClient.get(`/zones?${params.toString()}`);
+      setZones(response.data.data);
+      setTotalPages(response.data.totalPages);
+      setTotalItems(response.data.total);
     } catch (error) {
       console.error('Failed to fetch zones', error);
     } finally {
@@ -52,8 +62,18 @@ export default function ZoneConfigurationPage() {
   };
 
   useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch]);
+
+  useEffect(() => {
     fetchZones();
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, currentPage]);
+
+  const filteredZones = zones.filter(zone => {
+    const matchesRisk = riskFilter === '' || zone.risk_level === riskFilter;
+    return matchesRisk;
+  });
 
   const handleOpenModal = (zone?: Zone) => {
     if (zone) {
@@ -226,13 +246,57 @@ export default function ZoneConfigurationPage() {
         )}
       </div>
 
+      {/* Pagination Controls */}
+      {!loading && totalPages > 1 && (
+        <div className="mt-8 flex items-center justify-between bg-white p-4 border border-[#F0F0F0] rounded-none">
+          <div className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">
+            Hiển thị {zones.length} / {totalItems} khu vực
+          </div>
+          <div className="flex items-center space-x-2">
+            <Button
+              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+              disabled={currentPage === 1}
+              variant="outline"
+              className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0] rounded-none hover:bg-[#F8F9FA]"
+            >
+              Trước
+            </Button>
+            
+            <div className="flex items-center space-x-1">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                <button
+                  key={p}
+                  onClick={() => setCurrentPage(p)}
+                  className={`w-8 h-8 text-[10px] font-bold transition-all ${
+                    currentPage === p 
+                      ? 'bg-[#262626] text-white shadow-md' 
+                      : 'text-[#8C8C8C] hover:bg-[#F8F9FA] hover:text-[#262626]'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+
+            <Button
+              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+              disabled={currentPage === totalPages}
+              variant="outline"
+              className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0] rounded-none hover:bg-[#F8F9FA]"
+            >
+              Tiếp
+            </Button>
+          </div>
+        </div>
+      )}
+
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingZone ? 'Điều chỉnh thông số Khu vực' : 'Định nghĩa Khu vực Vật lý'}
       >
         <form onSubmit={handleSubmit} className="space-y-6">
-          <FormField label="Nhận dạng Khu vực">
+          <FormField label="Nhận dạng Khu vực" required>
             <Input 
               value={formData.zone_name} 
               onChange={(e) => setFormData({...formData, zone_name: e.target.value})}
@@ -240,7 +304,7 @@ export default function ZoneConfigurationPage() {
               required
             />
           </FormField>
-          <FormField label="Đánh giá rủi ro hệ thống">
+          <FormField label="Đánh giá rủi ro hệ thống" required>
             <Select 
               value={formData.risk_level}
               onChange={(e) => setFormData({...formData, risk_level: e.target.value as any})}

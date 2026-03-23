@@ -29,9 +29,16 @@ export class SettingsController {
 
   @Get('health')
   @Roles('SUPER_ADMIN')
-  @ApiOperation({ summary: 'Kiểm tra trạng thái kết nối Database' })
+  @ApiOperation({ summary: 'Kiểm tra trạng thái kết nối và Health/Metrics Database' })
   checkHealth() {
-    return this.settingsService.checkDatabaseHealth();
+    return this.settingsService.getDatabaseMetricsCached();
+  }
+
+  @Get('slow-queries')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Truy xuất Top 10 truy vấn tốn thời gian nhất (CPU)' })
+  getSlowQueries() {
+    return this.settingsService.getSlowQueries();
   }
 
   @Post('purge-logs')
@@ -39,5 +46,19 @@ export class SettingsController {
   @ApiOperation({ summary: 'Xóa nhật ký cũ (mặc định > 30 ngày)' })
   purgeLogs() {
     return this.settingsService.purgeOldLogs(30);
+  }
+
+  @Post('database/vacuum')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Chống phân mảnh và Tối ưu PostgreSQL (VACUUM ANALYZE)' })
+  vacuumDatabase() {
+    return this.settingsService.vacuumDatabase();
+  }
+
+  @Post('cache/clear')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Xóa toàn bộ Cache hệ thống (Redis/Memory)' })
+  clearGlobalCache() {
+    return this.settingsService.clearGlobalCache();
   }
 }

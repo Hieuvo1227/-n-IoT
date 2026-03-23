@@ -7,6 +7,7 @@ import {
   Body,
   UseGuards,
   Req,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { GuestsService } from './guests.service';
@@ -29,8 +30,12 @@ export class GuestsController {
 
   @Get('my-invites')
   @ApiOperation({ summary: 'Lấy danh sách khách đã bảo lãnh của tôi' })
-  getMyInvites(@Req() req: any) {
-    return this.guestsService.findAllBySponsor(req.user.sub);
+  getMyInvites(
+    @Req() req: any,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.guestsService.findAllBySponsor(req.user.sub, { page, limit });
   }
 
   @Patch(':id/revoke')

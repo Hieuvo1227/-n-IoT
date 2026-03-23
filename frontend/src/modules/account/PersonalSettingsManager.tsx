@@ -65,7 +65,7 @@ export const PersonalSettingsManager: React.FC = () => {
                 high_contrast: false,
                 auto_refresh: true,
              })}
-             className="h-12 border border-[#F0F0F0] font-bold font-sans uppercase text-[10px] tracking-widest px-12 min-w-[180px] rounded-none text-[#8C8C8C] hover:text-[#262626] transition-all flex items-center justify-center"
+             className="h-12 border border-[#F0F0F0] font-bold font-sans uppercase text-[10px] tracking-widest px-8 min-w-[140px] rounded-xl text-[#8C8C8C] hover:text-[#262626] hover:bg-gray-50 transition-all flex items-center justify-center bg-white shadow-sm"
            >
               <RotateCcw size={18} className="mr-2" />
               Đặt lại
@@ -73,7 +73,7 @@ export const PersonalSettingsManager: React.FC = () => {
            <button 
              onClick={handleSave} 
              disabled={saving} 
-             className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-12 min-w-[180px] rounded-none shadow-lg shadow-[#4680FF]/15 transition-all active:scale-95 border-b-4 border-[#004AEB] flex items-center justify-center"
+             className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-8 min-w-[140px] rounded-xl shadow-lg shadow-[#4680FF]/15 transition-all active:scale-95 flex items-center justify-center"
            >
               <Save size={18} className="mr-2" />
               {saving ? 'Đang lưu...' : t('save_changes' as any) || 'Lưu Thay đổi'}
@@ -81,9 +81,8 @@ export const PersonalSettingsManager: React.FC = () => {
         </div>
       </PageHeader>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="space-y-8">
-           <Card className="p-8 border-[#F0F0F0] space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
+           <Card className="p-8 border-[#F0F0F0] space-y-8 h-full flex flex-col rounded-2xl shadow-xl shadow-gray-100/50">
               <div className="flex items-center space-x-3 border-b border-[#F8F9FA] pb-6">
                  <div className="w-10 h-10 bg-[#F8F9FA] rounded-none flex items-center justify-center text-[#262626]">
                     <Eye size={20} />
@@ -136,10 +135,8 @@ export const PersonalSettingsManager: React.FC = () => {
                  </div>
               </div>
            </Card>
-        </div>
 
-        <div className="space-y-8">
-           <Card className="p-8 border-[#F0F0F0] space-y-8">
+           <Card className="p-8 border-[#F0F0F0] space-y-8 h-full flex flex-col rounded-2xl shadow-xl shadow-gray-100/50">
               <div className="flex items-center space-x-3 border-b border-[#F8F9FA] pb-6">
                  <div className="w-10 h-10 bg-[#F8F9FA] rounded-none flex items-center justify-center text-[#4680FF]">
                     <Bell size={20} />
@@ -166,15 +163,14 @@ export const PersonalSettingsManager: React.FC = () => {
                       </div>
                       <button 
                         onClick={() => setSettings({...settings, [item.key]: !settings[item.key as keyof typeof settings]})}
-                        className={`w-12 h-6 rounded-none transition-all relative ${settings[item.key as keyof typeof settings] ? 'bg-emerald-500' : 'bg-[#E0E0E0]'}`}
+                        className={`w-12 h-6 rounded-full transition-all relative ${settings[item.key as keyof typeof settings] ? 'bg-emerald-500' : 'bg-[#E0E0E0]'}`}
                       >
-                         <div className={`absolute top-1 w-4 h-4 bg-white rounded-none transition-all ${settings[item.key as keyof typeof settings] ? 'left-7' : 'left-1'}`} />
+                         <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all shadow-sm ${settings[item.key as keyof typeof settings] ? 'left-7' : 'left-1'}`} />
                       </button>
                    </div>
                  ))}
               </div>
            </Card>
-        </div>
       </div>
     </div>
   );

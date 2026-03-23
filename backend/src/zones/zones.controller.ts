@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, UseInterceptors, Query } from '@nestjs/common';
 import { CacheInterceptor } from '@nestjs/cache-manager';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { ZonesService } from './zones.service';
@@ -9,13 +9,20 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 
 @ApiTags('Zones')
-@ApiBearerAuth()
-@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('zones')
 export class ZonesController {
   constructor(private readonly zonesService: ZonesService) {}
 
+  @Get('public')
+  @ApiOperation({ summary: 'Danh sách các vùng (Công khai)' })
+  async findAllPublic() {
+    const zones = await this.zonesService.findAllPublic();
+    return { data: zones };
+  }
+
   @Post()
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Tạo vùng không gian mới' })
   @ApiResponse({ status: 201, description: 'Vùng mới đã được khởi tạo.' })
@@ -24,14 +31,26 @@ export class ZonesController {
   }
 
   @Get()
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @UseInterceptors(CacheInterceptor)
   @Roles('SUPER_ADMIN', 'HR', 'ADMIN')
   @ApiOperation({ summary: 'Danh sách tất cả các vùng' })
-  findAll() {
-    return this.zonesService.findAll();
+  findAll(
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+    @Query('search') search?: string
+  ) {
+    return this.zonesService.findAll({
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+      search,
+    });
   }
 
   @Get(':id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @UseInterceptors(CacheInterceptor)
   @Roles('SUPER_ADMIN', 'HR', 'ADMIN')
   @ApiOperation({ summary: 'Lấy thông tin chi tiết một vùng' })
@@ -40,6 +59,8 @@ export class ZonesController {
   }
 
   @Patch(':id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Cập nhật thông tin vùng' })
   update(@Param('id') id: string, @Body() updateZoneDto: UpdateZoneDto) {
@@ -47,6 +68,8 @@ export class ZonesController {
   }
 
   @Delete(':id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Xóa vùng khỏi hệ thống' })
   remove(@Param('id') id: string) {

@@ -19,8 +19,39 @@ export class ZonesService {
     return this.zoneRepo.save(zone);
   }
 
-  findAll(): Promise<Zone[]> {
-    return this.zoneRepo.find();
+  async findAllPublic(): Promise<Zone[]> {
+    return this.zoneRepo.find({
+      select: ['id', 'zone_name', 'risk_level'],
+      order: { id: 'ASC' }
+    });
+  }
+
+  async findAll(options: { page?: number; limit?: number; search?: string } = {}): Promise<{ data: Zone[]; total: number; page: number; limit: number; totalPages: number }> {
+    const { page = 1, limit = 10, search } = options;
+    const skip = (page - 1) * limit;
+
+    const query = this.zoneRepo.createQueryBuilder('zone');
+
+    if (search) {
+      query.andWhere('zone.zone_name ILIKE :search', { search: `%${search}%` });
+    }
+
+    query.orderBy('zone.id', 'ASC')
+      .skip(skip)
+      .take(limit);
+
+    const [data, total] = await Promise.all([
+      query.getMany(),
+      query.getCount()
+    ]);
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
   }
 
   findOne(id: number) {

@@ -1,28 +1,29 @@
-'use client';
-
 import React, { useState, useRef } from 'react';
 import useSWR from 'swr';
-import { User, Lock, Mail, Phone, BadgeCheck, AlertCircle, Camera, Save, Loader2 } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { User, Lock, Mail, Phone, BadgeCheck, Camera, Save, Loader2, Activity, CreditCard, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/modules/auth/AuthContext';
 import apiClient from '@/lib/api-client';
 import { Card } from '@/components/shared/Card';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useToast } from '@/components/shared/Toast';
 
+// Sub-components for Lazy Loading
+import PersonalDataTab from './components/PersonalDataTab';
+import AccessLogsTab from './components/AccessLogsTab';
+import CredentialsTab from './components/CredentialsTab';
+import SecurityTab from './components/SecurityTab';
+
 const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
+
+type ProfileTab = 'info' | 'activity' | 'credentials' | 'security';
 
 export default function UserProfilePage() {
   const { toast } = useToast();
   const { refreshProfile } = useAuth();
   const { data: user, mutate } = useSWR('/auth/me', fetcher);
-  const [activeTab, setActiveTab] = useState<'info' | 'security'>('info');
-  const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<ProfileTab>('info');
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const { register: regProfile, handleSubmit: handleProfile, setValue: setProfileValue } = useForm();
-  const { register: regPass, handleSubmit: handlePass, reset: resetPass } = useForm();
 
   const handleAvatarClick = () => {
     fileInputRef.current?.click();
@@ -32,29 +33,24 @@ export default function UserProfilePage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate size and type on frontend as well
     if (file.size > 2 * 1024 * 1024) {
       return toast({ title: 'FILE TOO LARGE', message: 'Kích thước ảnh không được vượt quá 2MB', variant: 'error' });
     }
-    if (!file.type.match(/image\/(jpeg|png|webp)/)) {
-      return toast({ title: 'INVALID TYPE', message: 'Chỉ chấp nhận định dạng JPG, PNG hoặc WebP', variant: 'error' });
-    }
-
+    
     try {
       setUploading(true);
       const formData = new FormData();
       formData.append('file', file);
-
-      // Optimistic preview
-      const previewUrl = URL.createObjectURL(file);
       
-      const res = await apiClient.post('/account/avatar', formData, {
+      await apiClient.post('/account/avatar', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
-      await mutate(); // Refresh local page data
-      await refreshProfile(); // Refresh global context data (Header, etc.)
-      setProfileValue('avatar_url', res.data.avatar_url);
+      await mutate(); 
+      await refreshProfile(); 
+      
+      // OPTIONAL: If the user still sees old avatar due to JWT cookie, 
+      // we could force a reload, but let's try with refreshProfile first.
       
       toast({ 
         title: 'IDENTITY UPDATED', 
@@ -72,64 +68,34 @@ export default function UserProfilePage() {
     }
   };
 
-  const onUpdateProfile = async (data: any) => {
-    try {
-      setLoading(true);
-      await apiClient.patch('/account/profile', data);
-      await mutate();
-      toast({ title: 'SUCCESS', message: 'Profile updated successfully', variant: 'success' });
-    } catch (e) {
-      toast({ title: 'ERROR', message: 'Failed to update profile', variant: 'error' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const onChangePassword = async (data: any) => {
-    if (data.new_password !== data.confirm_password) {
-      return toast({ title: 'VALIDATION', message: 'New passwords do not match', variant: 'error' });
-    }
-    try {
-      setLoading(true);
-      await apiClient.post('/account/change-password', {
-        old_password: data.old_password,
-        new_password: data.new_password,
-      });
-      resetPass();
-      toast({ title: 'SECURED', message: 'Password changed successfully', variant: 'success' });
-    } catch (e: any) {
-      toast({ title: 'ERROR', message: e.response?.data?.message || 'Failed to change password', variant: 'error' });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (!user) return <div className="p-8 text-center animate-pulse text-[#BFBFBF]">SYNCING PROFILE...</div>;
+  if (!user) return <div className="p-8 text-center animate-pulse text-[#BFBFBF] uppercase tracking-widest text-[10px]">Đang tải cấu hình nhân sự...</div>;
 
   return (
-    <div className="space-y-6 pb-20">
+    <div className="space-y-6 pb-20 animate-in fade-in duration-500">
       <PageHeader 
-        title="Personal Identity & Security"
-        description="Manage your organizational profile, credentials, and digital security parameters."
+        title="Personal Identity & Audit"
+        description="Quản lý hồ sơ công vụ, lịch sử truy cập và các tham số bảo mật cá nhân."
         portalName="MEMBER HUB"
       />
 
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Sidebar / Profile Card */}
         <div className="w-full lg:w-80 space-y-6">
-           <Card className="text-center p-8 bg-white shadow-xl shadow-[#4680FF]/5">
+           <Card className="text-center p-8 bg-white border-none shadow-xl shadow-gray-200/50 rounded-none relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-blue-50/50 rounded-none -mr-12 -mt-12 blur-3xl group-hover:bg-blue-100/50 transition-colors" />
+              
               <div 
                 onClick={handleAvatarClick}
                 className="relative inline-block group cursor-pointer"
               >
-                 <div className={`w-24 h-24 rounded-full border-4 border-[#F0F4FF] overflow-hidden bg-[#F8F9FA] mx-auto flex items-center justify-center transition-all ${uploading ? 'opacity-50' : 'group-hover:ring-4 group-hover:ring-[#4680FF]/10'}`}>
+                 <div className={`w-24 h-24 rounded-none border-2 border-gray-100 overflow-hidden bg-[#F8F9FA] mx-auto flex items-center justify-center transition-all ${uploading ? 'opacity-50' : 'group-hover:border-[#4680FF]'}`}>
                     {user.avatar_url ? (
                       <img src={user.avatar_url.startsWith('http') ? user.avatar_url : `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '')}${user.avatar_url}`} alt="Profile" className="w-full h-full object-cover" />
                     ) : (
                       <User size={40} className="text-[#BFBFBF]" />
                     )}
                  </div>
-                 <div className="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center text-white">
+                 <div className="absolute inset-0 bg-black/40 rounded-none opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center text-white">
                     {uploading ? <Loader2 className="animate-spin" size={20} /> : <Camera size={20} />}
                  </div>
                  <input 
@@ -140,139 +106,48 @@ export default function UserProfilePage() {
                    accept="image/png, image/jpeg, image/webp"
                  />
               </div>
-              <div className="mt-4">
-                 <h2 className="text-xl font-bold text-[#262626] uppercase tracking-tight italic">{user.full_name}</h2>
-                 <p className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-[0.3em] mt-1">{user.role?.role_name || 'EMPLOYEE'}</p>
+              <div className="mt-6 relative z-10">
+                 <h2 className="text-xl font-black font-display text-[#262626] uppercase tracking-tight italic">{user.full_name}</h2>
+                 <p className="text-[9px] font-black text-[#4680FF] uppercase tracking-[0.3em] mt-2 bg-blue-50 inline-block px-3 py-1">{user.role?.role_name || 'EMPLOYEE'}</p>
               </div>
-              <div className="mt-6 pt-6 border-t border-[#F8F9FA] flex items-center justify-center space-x-2">
+              <div className="mt-6 pt-6 border-t border-gray-50 flex items-center justify-center space-x-2 opacity-50">
                  <BadgeCheck size={14} className="text-[#4680FF]" />
                  <span className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest">Verified Digital ID</span>
               </div>
            </Card>
 
-           <div className="flex flex-col space-y-2">
-              <button 
-                onClick={() => setActiveTab('info')}
-                className={`h-12 px-6 flex items-center space-x-3 transition-all font-bold uppercase text-[10px] tracking-widest ${
-                  activeTab === 'info' ? 'bg-[#4680FF] text-white shadow-lg shadow-[#4680FF]/20' : 'bg-white text-[#8C8C8C] hover:bg-[#F0F4FF]/50'
-                }`}
-              >
-                <User size={16} />
-                <span>Personal Data</span>
-              </button>
-              <button 
-                onClick={() => setActiveTab('security')}
-                className={`h-12 px-6 flex items-center space-x-3 transition-all font-bold uppercase text-[10px] tracking-widest ${
-                  activeTab === 'security' ? 'bg-[#4680FF] text-white shadow-lg shadow-[#4680FF]/20' : 'bg-white text-[#8C8C8C] hover:bg-[#F0F4FF]/50'
-                }`}
-              >
-                <Lock size={16} />
-                <span>Security Access</span>
-              </button>
+           <div className="flex flex-col space-y-1">
+              {[
+                { id: 'info', label: 'Thông số Nhân diện', icon: User },
+                { id: 'activity', label: 'Nhật ký Truy cập', icon: Activity },
+                { id: 'credentials', label: 'Quản lý Định danh', icon: CreditCard },
+                { id: 'security', label: 'Lớp Bảo mật', icon: Lock },
+              ].map((tab) => (
+                <button 
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as ProfileTab)}
+                  className={`h-14 px-6 flex items-center justify-between transition-all font-bold uppercase text-[10px] tracking-widest group ${
+                    activeTab === tab.id 
+                      ? 'bg-[#262626] text-white shadow-xl shadow-black/10' 
+                      : 'bg-white text-[#8C8C8C] hover:bg-gray-50 border-b border-gray-50'
+                  }`}
+                >
+                  <div className="flex items-center space-x-4">
+                    <tab.icon size={16} className={activeTab === tab.id ? 'text-[#4680FF]' : 'group-hover:text-[#4680FF] transition-colors'} />
+                    <span>{tab.label}</span>
+                  </div>
+                  {activeTab === tab.id && <div className="w-1.5 h-1.5 bg-[#4680FF] rounded-none animate-pulse" />}
+                </button>
+              ))}
            </div>
         </div>
 
-        {/* Form Area */}
-        <div className="flex-1">
-           {activeTab === 'info' ? (
-             <Card title="Hồ sơ cá nhân" description="Cập nhật thông tin nhận diện cơ bản">
-                <form onSubmit={handleProfile(onUpdateProfile)} className="space-y-6 mt-6">
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                         <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest flex items-center">
-                            <User size={12} className="mr-2" /> Full Name
-                         </label>
-                         <input 
-                           {...regProfile('name')}
-                           defaultValue={user.full_name}
-                           className="w-full h-12 px-4 bg-[#F8F9FA] border-none rounded-none text-sm font-bold text-[#262626] focus:ring-4 focus:ring-[#4680FF]/5 outline-none" 
-                         />
-                      </div>
-                      <div className="space-y-2">
-                         <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest flex items-center">
-                            <Phone size={12} className="mr-2" /> Primary Phone
-                         </label>
-                         <input 
-                           {...regProfile('phone')}
-                           defaultValue={user.phone}
-                           className="w-full h-12 px-4 bg-[#F8F9FA] border-none rounded-none text-sm font-bold text-[#262626] focus:ring-4 focus:ring-[#4680FF]/5 outline-none" 
-                         />
-                      </div>
-                   </div>
-                   <div className="space-y-2">
-                      <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest flex items-center">
-                         <Camera size={12} className="mr-2" /> Avatar Link (CDN URL)
-                      </label>
-                      <input 
-                        {...regProfile('avatar_url')}
-                        defaultValue={user.avatar_url}
-                        placeholder="https://example.com/photo.jpg"
-                        className="w-full h-12 px-4 bg-[#F8F9FA] border-none rounded-none text-sm font-bold text-[#262626] focus:ring-4 focus:ring-[#4680FF]/5 outline-none" 
-                      />
-                   </div>
-                   <div className="pt-4 border-t border-[#F8F9FA]">
-                      <button 
-                        disabled={loading}
-                        className="h-12 px-8 bg-[#262626] text-white rounded-none font-bold text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-black/10 hover:bg-black transition-all flex items-center space-x-3 disabled:opacity-50"
-                      >
-                         <Save size={16} />
-                         <span>Save Identity Changes</span>
-                      </button>
-                   </div>
-                </form>
-             </Card>
-           ) : (
-             <Card title="Security Parameters" description="Manage your authentication and encryption keys">
-                <form onSubmit={handlePass(onChangePassword)} className="space-y-6 mt-6">
-                   <div className="p-4 bg-amber-50 border-l-4 border-amber-400 flex items-start space-x-3">
-                      <AlertCircle size={20} className="text-amber-500 mt-0.5" />
-                      <div>
-                         <p className="text-xs font-bold text-amber-700 uppercase tracking-tight">Security Protocol</p>
-                         <p className="text-[10px] font-bold text-amber-600 mt-1 uppercase tracking-tight leading-relaxed">Updating your password will rotate all active session keys. You may be required to re-authenticate on other devices.</p>
-                      </div>
-                   </div>
-
-                   <div className="space-y-6">
-                      <div className="space-y-2">
-                         <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">Current Password</label>
-                         <input 
-                           type="password"
-                           {...regPass('old_password', { required: true })}
-                           className="w-full h-12 px-4 bg-[#F8F9FA] border-none rounded-none text-sm font-bold focus:ring-4 focus:ring-[#4680FF]/5 outline-none" 
-                         />
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                         <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">New Private Key</label>
-                            <input 
-                              type="password"
-                              {...regPass('new_password', { required: true })}
-                              className="w-full h-12 px-4 bg-[#F0F4FF] border-none rounded-none text-sm font-bold text-[#4680FF] focus:ring-4 focus:ring-[#4680FF]/5 outline-none" 
-                            />
-                         </div>
-                         <div className="space-y-2">
-                            <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">Confirm New Key</label>
-                            <input 
-                              type="password"
-                              {...regPass('confirm_password', { required: true })}
-                              className="w-full h-12 px-4 bg-[#F0F4FF] border-none rounded-none text-sm font-bold text-[#4680FF] focus:ring-4 focus:ring-[#4680FF]/5 outline-none" 
-                            />
-                         </div>
-                      </div>
-                   </div>
-
-                   <div className="pt-4 border-t border-[#F8F9FA]">
-                      <button 
-                        disabled={loading}
-                        className="h-12 px-8 bg-black text-white rounded-none font-bold text-[10px] uppercase tracking-[0.2em] shadow-2xl shadow-black/20 hover:scale-105 transition-all flex items-center space-x-3 disabled:opacity-50"
-                      >
-                         <Lock size={16} />
-                         <span>Cycle Security Keys</span>
-                      </button>
-                   </div>
-                </form>
-             </Card>
-           )}
+        {/* Dynamic Form Area - Lazy Loading logic by conditional rendering */}
+        <div className="flex-1 min-h-[600px] animate-in slide-in-from-right-4 duration-500">
+           {activeTab === 'info' && <PersonalDataTab />}
+           {activeTab === 'activity' && <AccessLogsTab />}
+           {activeTab === 'credentials' && <CredentialsTab />}
+           {activeTab === 'security' && <SecurityTab />}
         </div>
       </div>
     </div>

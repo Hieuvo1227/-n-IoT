@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Shield, Search, Filter, History, ChevronRight, FileSearch, Trash2, Download, WifiOff, Clock } from 'lucide-react';
+import { Shield, Search, Filter, History, ChevronRight, FileSearch, Trash2, Download, WifiOff, Clock, X, Terminal, Cpu, User as UserIcon, Globe } from 'lucide-react';
 import apiClient from '@/lib/api-client';
 import { Card } from '@/components/shared/Card';
 import { Button } from '@/components/shared/Button';
@@ -14,6 +14,9 @@ export default function AuditLogsPage() {
   const { t } = useTranslation();
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalLogs, setTotalLogs] = useState(0);
   const [filters, setFilters] = useState({
     actor: '',
     role: '',
@@ -22,6 +25,7 @@ export default function AuditLogsPage() {
     method: '',
     status: '',
   });
+  const [selectedLog, setSelectedLog] = useState<any | null>(null);
 
   // Debounce the actor search — only fire API when user stops typing for 500ms
   const debouncedActor = useDebounce(filters.actor, 500);
@@ -36,9 +40,13 @@ export default function AuditLogsPage() {
        if (filters.end) params.append('end', filters.end);
        if (filters.method) params.append('method', filters.method);
        if (filters.status) params.append('status', filters.status);
+       params.append('page', currentPage.toString());
+       params.append('limit', '10');
 
        const res = await apiClient.get(`/audit/logs?${params.toString()}`);
-       setLogs(res.data);
+       setLogs(res.data.data);
+       setTotalPages(res.data.totalPages);
+       setTotalLogs(res.data.total);
      } catch (e) {
        console.error('Failed to fetch audit ledger', e);
      } finally {
@@ -47,9 +55,13 @@ export default function AuditLogsPage() {
   };
 
   useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedActor, filters.role, filters.method, filters.status]);
+
+  useEffect(() => {
     fetchLogs();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedActor, filters.role, filters.method, filters.status]); // Auto-fetch when debounced actor or selects change
+  }, [debouncedActor, filters.role, filters.method, filters.status, currentPage]); // Auto-fetch when debounced actor, selects or page change
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,38 +72,46 @@ export default function AuditLogsPage() {
     const { method, endpoint, payload } = log;
     
     // Helper to get name from payload
-    const getTargetName = () => payload?.full_name || payload?.name || payload?.label || '';
+    const getTargetName = () => payload?.full_name || payload?.name || payload?.label || payload?.zone_name || '';
     const name = getTargetName();
 
     if (endpoint.includes('/api/users')) {
-      if (method === 'POST') return `Cấp quyền nhân sự mới: ${name || 'Quản lý'}`;
-      if (method === 'DELETE') return `Xóa tài khoản nhân sự hệ thống`;
-      if (method === 'PATCH') return `Cập nhật định danh nhân sự: ${name}`;
+      if (method === 'POST') return `Đăng ký nhân sự mới: ${name || 'Đã tạo'}`;
+      if (method === 'DELETE') return `Thu hồi tài khoản nhân dân: ${name || 'Nghiệp vụ'}`;
+      if (method === 'PATCH') return `Điều chỉnh thông tin nhân khẩu: ${name}`;
     }
     
     if (endpoint.includes('/api/settings')) {
-      if (endpoint.includes('/purge-logs')) return 'Thực hiện xóa toàn bộ nhật ký kiểm tra';
-      if (method === 'PATCH') return 'Điều chỉnh tham số kiến trúc hệ thống';
+      if (endpoint.includes('/purge-logs')) return 'Xóa trắng toàn bộ dữ liệu nhật ký hệ thống';
+      if (method === 'PATCH') return 'Thay đổi cấu hình kiến trúc cốt lõi';
     }
 
     if (endpoint.includes('/api/roles')) {
-      if (method === 'POST') return `Thiết lập ma trận truy cập mới: ${name}`;
-      if (method === 'DELETE') return 'Hủy bỏ quy tắc truy cập';
+      if (method === 'POST') return `Phân quyền ma trận nhân sự: ${name}`;
+      if (method === 'DELETE') return 'Hủy bỏ cấu hình vai trò';
+      if (method === 'PATCH') return `Cập nhật quyền hạn: ${name}`;
     }
 
     if (endpoint.includes('/api/zones')) {
-      if (method === 'POST') return `Kích hoạt khu vực hoạt động mới: ${name}`;
-      if (method === 'DELETE') return 'Loại bỏ khu vực khỏi hệ thống';
+      if (method === 'POST') return `Kích hoạt khu vực giám sát: ${name}`;
+      if (method === 'DELETE') return `Gỡ bỏ khu vực: ${name || 'Khỏi hệ thống'}`;
+      if (method === 'PATCH') return `Cập nhật thông số khu vực: ${name}`;
     }
 
     if (endpoint.includes('/api/nodes')) {
-       if (method === 'POST') return `Đăng ký nút IoT mới: ${name}`;
-       if (method === 'DELETE') return 'Gỡ bỏ nút IoT';
+       if (method === 'POST') return `Lắp đặt điểm kiểm soát IoT: ${name}`;
+       if (method === 'DELETE') return `Tháo dỡ thiết bị IoT: ${name || 'Nút mạng'}`;
+       if (method === 'PATCH') return `Hiệu chỉnh tham số thiết bị: ${name}`;
     }
 
-    if (endpoint.includes('/api/auth/login')) return 'Truy cập hệ thống (Đăng nhập)';
+    if (endpoint.includes('/api/access-requests')) {
+       if (endpoint.includes('/status')) return `Phê duyệt/Từ chối yêu cầu ra vào`;
+       if (method === 'POST') return `Gửi yêu cầu truy cập mới`;
+    }
 
-    return `${method} ${endpoint.split('/')[2] || 'Hệ thống'}`;
+    if (endpoint.includes('/api/auth/login')) return 'Truy cập vào trung tâm điều hành';
+
+    return `${method} trên ${endpoint.split('/')[2] || 'Hệ thống'}`;
   };
 
   const getStatusLabel = (code: number) => {
@@ -104,16 +124,40 @@ export default function AuditLogsPage() {
   };
 
   const formatPayload = (payload: any) => {
-    if (!payload || JSON.stringify(payload) === '{}') return 'Không có dữ liệu';
+    if (!payload || JSON.stringify(payload) === '{}') return 'Không có dữ liệu chi tiết';
     
-    // If it's just an ID or a simple key
-    const keys = Object.keys(payload);
+    const keyMap: Record<string, string> = {
+      status: 'Trạng thái',
+      admin_comment: 'Nội dung phản hồi',
+      full_name: 'Họ tên',
+      email: 'Email',
+      role_name: 'Vai trò',
+      zone_name: 'Khu vực',
+      risk_level: 'Mức rủi ro',
+      reason: 'Lý do'
+    };
+
+    const valueMap: Record<string, string> = {
+      'APPROVED': 'Đã chấp thuận',
+      'REJECTED': 'Đã từ chối',
+      'PENDING': 'Đang chờ',
+      'ACTIVE': 'Đang hoạt động',
+      'INACTIVE': 'Đã khóa'
+    };
+
+    const formatEntry = (k: string, v: any) => {
+      const label = keyMap[k] || k.toUpperCase();
+      const val = typeof v === 'string' && valueMap[v] ? valueMap[v] : v;
+      return `${label}: ${val}`;
+    };
+
+    const keys = Object.keys(payload).filter(k => k !== 'password' && k !== 'auth_token');
+    
     if (keys.length === 1) {
-      return `${keys[0].toUpperCase()}: ${payload[keys[0]]}`;
+      return formatEntry(keys[0], payload[keys[0]]);
     }
 
-    // Show first 2 keys
-    return keys.slice(0, 2).map(k => `${k}: ${payload[k]}`).join(', ') + (keys.length > 2 ? '...' : '');
+    return keys.slice(0, 2).map(k => formatEntry(k, payload[k])).join(' | ') + (keys.length > 2 ? ' ...' : '');
   };
 
   const getMethodBadge = (method: string) => {
@@ -130,11 +174,130 @@ export default function AuditLogsPage() {
     );
   };
 
+  const AuditDetailModal = ({ log, onClose }: { log: any; onClose: () => void }) => {
+    if (!log) return null;
+
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 lg:p-10 animate-in fade-in duration-300">
+        <div className="absolute inset-0 bg-[#262626]/60 backdrop-blur-md" onClick={onClose} />
+        <Card className="relative w-full max-w-4xl bg-white border-none shadow-[0_40px_120px_rgba(0,0,0,0.25)] flex flex-col max-h-[90vh] overflow-hidden rounded-none p-0">
+          {/* Header */}
+          <div className="flex items-center justify-between p-6 border-b border-[#F0F0F0] bg-slate-50/50">
+             <div className="flex items-center space-x-3">
+                <div className="h-10 w-10 bg-[#262626] text-white rounded-full flex items-center justify-center">
+                   <Shield size={20} />
+                </div>
+                <div>
+                   <h2 className="text-sm font-black text-[#262626] uppercase tracking-widest">{getEventDescription(log)}</h2>
+                   <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter mt-1">SAMS Immutable Ledger • {log._id}</p>
+                </div>
+             </div>
+             <button onClick={onClose} className="h-10 w-10 flex items-center justify-center rounded-full hover:bg-slate-100 transition-colors">
+                <X size={20} className="text-slate-400" />
+             </button>
+          </div>
+
+          {/* Content */}
+          <div className="flex-1 overflow-y-auto p-8 space-y-8 custom-scrollbar">
+             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Section: Basic Info */}
+                <div className="space-y-6">
+                   <h3 className="text-[10px] font-black text-[#4680FF] uppercase tracking-[0.2em] border-b pb-2">Thông tin định danh</h3>
+                   <div className="space-y-4">
+                      <div className="flex items-start space-x-4">
+                         <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
+                            <UserIcon size={16} className="text-indigo-500" />
+                         </div>
+                         <div>
+                            <p className="text-[9px] font-bold text-slate-400 uppercase">Đối tượng thực hiện</p>
+                            <p className="text-sm font-black text-[#262626] uppercase tracking-tight">{log.actor_name}</p>
+                            <p className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest">{log.actor_role}</p>
+                         </div>
+                      </div>
+                      <div className="flex items-start space-x-4">
+                         <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                            <Globe size={16} className="text-slate-500" />
+                         </div>
+                         <div className="flex-1">
+                            <p className="text-[9px] font-bold text-slate-400 uppercase">Địa chỉ IP / Endpoint</p>
+                            <p className="text-[11px] font-mono font-bold text-[#262626]">{log.ip_address || '127.0.0.1'}</p>
+                            <div className="flex items-center space-x-2 mt-1">
+                               {getMethodBadge(log.method)}
+                               <span className="text-[10px] font-mono text-slate-400">{log.endpoint}</span>
+                            </div>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+
+                {/* Section: Status & Time */}
+                <div className="space-y-6">
+                   <h3 className="text-[10px] font-black text-[#4680FF] uppercase tracking-[0.2em] border-b pb-2">Trạng thái & Thời gian</h3>
+                   <div className="space-y-4">
+                      <div className="flex items-start space-x-4">
+                         <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                            <Clock size={16} className="text-slate-500" />
+                         </div>
+                         <div>
+                            <p className="text-[9px] font-bold text-slate-400 uppercase">Thời điểm ghi nhận</p>
+                            <p className="text-sm font-black text-[#262626] uppercase tracking-tight">{new Date(log.timestamp).toLocaleString('vi-VN')}</p>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight italic">Độ trễ xử lý: {log.response_time || '40ms'}</p>
+                         </div>
+                      </div>
+                      <div className="flex items-start space-x-4">
+                         <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center shrink-0">
+                            <Terminal size={16} className="text-green-500" />
+                         </div>
+                         <div>
+                            <p className="text-[9px] font-bold text-slate-400 uppercase">Kết quả xử lý (HTTP)</p>
+                            <div className="mt-1 flex items-center space-x-2">
+                               <span className="text-lg font-black text-[#262626]">{log.status_code}</span>
+                               <span className={`px-2 py-0.5 text-[9px] font-black uppercase tracking-widest ${log.status_code >= 400 ? 'text-red-500' : 'text-green-500'}`}>
+                                  {getStatusLabel(log.status_code)}
+                               </span>
+                            </div>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+             </div>
+
+             {/* Section: Payload / Detailed Data */}
+             <div className="space-y-4">
+                <div className="flex items-center justify-between border-b pb-2">
+                   <h3 className="text-[10px] font-black text-[#4680FF] uppercase tracking-[0.2em]">Dữ liệu truyền tải (Payload)</h3>
+                   <div className="flex items-center space-x-2 bg-slate-50 px-3 py-1 rounded-full border border-slate-100 shadow-sm">
+                      <Cpu size={12} className="text-slate-400" />
+                      <span className="text-[9px] font-bold text-slate-500 uppercase italic">Raw Input Object</span>
+                   </div>
+                </div>
+                <div className="bg-[#1E1E1E] rounded-none p-6 overflow-hidden relative shadow-inner">
+                   <div className="absolute top-0 right-0 p-3 opacity-20 pointer-events-none">
+                      <Terminal size={100} className="text-white" />
+                   </div>
+                   <pre className="text-[11px] font-mono text-indigo-100 overflow-x-auto custom-scrollbar leading-relaxed">
+                      {JSON.stringify(log.payload, null, 2)}
+                   </pre>
+                </div>
+             </div>
+          </div>
+
+          {/* Footer */}
+          <div className="p-6 bg-slate-50/80 border-t border-[#F0F0F0] flex justify-end">
+             <Button onClick={onClose} variant="primary" className="h-12 px-8 bg-[#262626] hover:bg-black text-white font-black uppercase text-[10px] tracking-widest rounded-none">
+                Đóng chi tiết
+             </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-8 animate-in fade-in duration-700 pb-10">
       <PageHeader 
-        title={t('audit_logs' as any) || "Nhật ký Hoạt động Hệ thống"}
-        description="Sổ cái bất biến cho tất cả các hành động quản trị và can thiệp an ninh. Theo dõi các hoạt động liên kết danh tính 24/7/365."
+        title={t('audit_logs' as any) || "Phân tích Nhật ký Hoạt động"}
+        description="Ghi lại vết dầu vân tay của mọi thay đổi nhân sự và cấu hình an ninh. Sổ cái bất biến, hoạt động liên tục 24/7/365 để bảo mật khu vực."
         portalName="QUẢN TRỊ"
       >
         <Button onClick={() => fetchLogs()} variant="ghost" className="h-12 border-[#F0F0F0] font-bold font-sans uppercase text-[10px] tracking-[0.3em] px-8 rounded-none shadow-sm group">
@@ -251,7 +414,11 @@ export default function AuditLogsPage() {
                   </tr>
                 ) : (
                   logs.map((log) => (
-                    <tr key={log._id} className="group hover:bg-[#F8F9FA] transition-all cursor-pointer">
+                    <tr 
+                      key={log._id} 
+                      onClick={() => setSelectedLog(log)}
+                      className="group hover:bg-[#F8F9FA] transition-all cursor-pointer"
+                    >
                       <td className="px-4 py-4 min-w-[280px]">
                         <div className="flex items-center space-x-4">
                           <div className={`h-11 w-11 rounded-full overflow-hidden flex items-center justify-center shrink-0 ${log.status_code >= 400 ? 'bg-red-50 text-red-500' : 'bg-[#262626] text-white shadow-lg shadow-[#262626]/20'}`}>
@@ -309,7 +476,51 @@ export default function AuditLogsPage() {
             </table>
           </div>
         </Card>
+
+        {/* Pagination Controls */}
+        <div className="flex items-center justify-between px-2 pt-4">
+           <div className="flex items-center space-x-2">
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                 Hiển thị {logs.length} / {totalLogs} bản ghi
+              </span>
+           </div>
+
+           <div className="flex items-center space-x-1">
+              <button
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                className="h-10 w-10 flex items-center justify-center bg-white border border-[#F0F0F0] text-gray-400 hover:text-[#4680FF] disabled:opacity-30 disabled:hover:text-gray-400 transition-all"
+              >
+                 <ChevronRight size={18} className="rotate-180" />
+              </button>
+              
+              <div className="flex items-center">
+                 {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                    <button
+                      key={p}
+                      onClick={() => setCurrentPage(p)}
+                      className={`h-10 w-10 text-[10px] font-black transition-all border-y border-r border-[#F0F0F0] ${p === 1 ? 'border-l' : ''} ${currentPage === p ? 'bg-[#262626] text-white border-[#262626]' : 'bg-white text-gray-500 hover:bg-gray-50'}`}
+                    >
+                       {p}
+                    </button>
+                 ))}
+              </div>
+
+              <button
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                className="h-10 w-10 flex items-center justify-center bg-white border border-[#F0F0F0] text-gray-400 hover:text-[#4680FF] disabled:opacity-30 disabled:hover:text-gray-400 transition-all"
+              >
+                 <ChevronRight size={18} />
+              </button>
+           </div>
+        </div>
       </div>
+
+      {/* Detail Modal */}
+      {selectedLog && (
+        <AuditDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />
+      )}
     </div>
   );
 }

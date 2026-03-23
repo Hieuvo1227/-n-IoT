@@ -13,6 +13,7 @@ import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
 import apiClient from '@/lib/api-client';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
+import { useDebounce } from '@/hooks/useDebounce';
 
 interface Role {
   id: number;
@@ -46,6 +47,11 @@ export default function PersonnelManagementPage() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
+  
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -62,17 +68,35 @@ export default function PersonnelManagementPage() {
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
 
-  const fetchData = async () => {
+  const debouncedSearch = useDebounce(searchQuery, 500);
+
+  const fetchStaticData = async () => {
     try {
-      setLoading(true);
-      const [usersRes, rolesRes, deptsRes] = await Promise.all([
-        apiClient.get('/users/admins'),
+      const [rolesRes, deptsRes] = await Promise.all([
         apiClient.get('/roles'),
         apiClient.get('/departments'),
       ]);
-      setPersonnel(usersRes.data);
       setRoles(rolesRes.data.filter((r: Role) => ['HR', 'SECURITY'].includes(r.role_name)));
       setDepartments(deptsRes.data);
+    } catch (error) {
+       console.error('Failed to fetch static data', error);
+    }
+  };
+
+  const fetchPersonnel = async () => {
+    try {
+      setLoading(true);
+      const params = new URLSearchParams();
+      params.append('page', currentPage.toString());
+      params.append('limit', '10');
+      if (debouncedSearch) params.append('search', debouncedSearch);
+      if (roleFilter !== 'ALL') params.append('role', roleFilter);
+      if (statusFilter !== 'ALL') params.append('status', statusFilter);
+      
+      const res = await apiClient.get(`/users/admins?${params.toString()}`);
+      setPersonnel(res.data.data);
+      setTotalPages(res.data.totalPages);
+      setTotalItems(res.data.total);
     } catch (error) {
       console.error('Failed to fetch personnel data', error);
     } finally {
@@ -81,20 +105,20 @@ export default function PersonnelManagementPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    fetchStaticData();
   }, []);
 
-  const filteredPersonnel = personnel.filter(p => {
-    const matchesSearch = 
-      p.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (p.employee_code && p.employee_code.toLowerCase().includes(searchQuery.toLowerCase()));
-    
-    const matchesRole = roleFilter === 'ALL' || p.role?.role_name === roleFilter;
-    const matchesStatus = statusFilter === 'ALL' || p.status === statusFilter;
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, roleFilter, statusFilter]);
 
-    return matchesSearch && matchesRole && matchesStatus;
-  });
+  useEffect(() => {
+    fetchPersonnel();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, currentPage, roleFilter, statusFilter]);
+
+  // Server-side filtered now, just return data
+  const filteredPersonnel = personnel;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -295,6 +319,50 @@ export default function PersonnelManagementPage() {
                   </tbody>
                </table>
             </div>
+
+            {/* Pagination Controls */}
+            {!loading && totalPages > 1 && (
+               <div className="px-6 py-4 bg-[#F8F9FA] border-t border-[#F0F0F0] flex items-center justify-between">
+                 <div className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">
+                   Hiển thị {personnel.length} / {totalItems} quản trị viên
+                 </div>
+                 <div className="flex items-center space-x-2">
+                   <Button
+                     onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                     disabled={currentPage === 1}
+                     variant="outline"
+                     className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0]"
+                   >
+                     Trước
+                   </Button>
+                   
+                   <div className="flex items-center space-x-1">
+                     {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                       <button
+                         key={p}
+                         onClick={() => setCurrentPage(p)}
+                         className={`w-8 h-8 rounded-lg text-[10px] font-bold transition-all ${
+                           currentPage === p 
+                             ? 'bg-[#4680FF] text-white shadow-md shadow-[#4680FF]/20' 
+                             : 'text-[#8C8C8C] hover:bg-white hover:text-[#4680FF]'
+                         }`}
+                       >
+                         {p}
+                       </button>
+                     ))}
+                   </div>
+
+                   <Button
+                     onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                     disabled={currentPage === totalPages}
+                     variant="outline"
+                     className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0]"
+                   >
+                     Tiếp
+                   </Button>
+                 </div>
+               </div>
+            )}
          </Card>
       </div>
 
@@ -305,7 +373,7 @@ export default function PersonnelManagementPage() {
       >
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
-            <FormField label="Họ và Tên">
+            <FormField label="Họ và Tên" required>
               <Input 
                 value={formData.full_name}
                 onChange={(e) => setFormData({...formData, full_name: e.target.value})}
@@ -316,7 +384,7 @@ export default function PersonnelManagementPage() {
             </FormField>
             
             <div className="grid grid-cols-2 gap-4">
-               <FormField label="Địa chỉ Email">
+               <FormField label="Địa chỉ Email" required>
                   <Input 
                     type="email"
                     value={formData.email}
@@ -336,7 +404,7 @@ export default function PersonnelManagementPage() {
                </FormField>
             </div>
 
-            <FormField label="Mật khẩu Hệ thống">
+            <FormField label="Mật khẩu Hệ thống" required>
               <Input 
                 type="password"
                 value={formData.password}
@@ -347,7 +415,7 @@ export default function PersonnelManagementPage() {
               />
             </FormField>
 
-            <FormField label="Vai trò Có đặc quyền">
+            <FormField label="Vai trò Có đặc quyền" required>
               <Select 
                 value={formData.roleId}
                 onChange={(e) => setFormData({...formData, roleId: e.target.value})}
@@ -359,7 +427,7 @@ export default function PersonnelManagementPage() {
               </Select>
             </FormField>
 
-            <FormField label="Phòng ban cấu trúc">
+            <FormField label="Phòng ban cấu trúc" required>
               <Select 
                 value={formData.deptId}
                 onChange={(e) => setFormData({...formData, deptId: e.target.value})}

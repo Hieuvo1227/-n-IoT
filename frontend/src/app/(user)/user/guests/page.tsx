@@ -18,7 +18,8 @@ import {
   CheckCircle2,
   XCircle,
   Loader2,
-  Download
+  Download,
+  Search
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -32,6 +33,7 @@ import { useToast } from '@/components/shared/Toast';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { useAuth } from '@/modules/auth/AuthContext';
 import apiClient from '@/lib/api-client';
+import { Pagination } from '@/components/shared/Pagination';
 
 interface GuestInvite {
   _id: string;
@@ -62,8 +64,11 @@ export default function GuestSponsorshipPage() {
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [inviteStep, setInviteStep] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
 
-  const { data: invites, mutate, isLoading: isInvitesLoading } = useSWR('/guests/my-invites', fetcher);
+  const { data: response, mutate, isLoading: isInvitesLoading } = useSWR(`/guests/my-invites?page=${currentPage}&limit=10`, fetcher);
+  const invites = response?.data || [];
+  const meta = response?.meta || { total: 0, totalPages: 1 };
   const { data: zones } = useSWR('/zones', fetcher);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
@@ -244,7 +249,7 @@ export default function GuestSponsorshipPage() {
                  </div>
                  <div>
                     <h4 className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">Tổng số khách bảo lãnh</h4>
-                    <p className="text-3xl font-bold text-[#262626] mt-1">{invites?.length || 0}</p>
+                    <p className="text-3xl font-bold text-[#262626] mt-1">{meta.total}</p>
                  </div>
               </div>
               <ExternalLink size={20} className="text-[#BFBFBF] group-hover:text-[#4680FF] transition-colors" />
@@ -257,11 +262,13 @@ export default function GuestSponsorshipPage() {
                     <ShieldCheck size={20} />
                  </div>
                  <div>
-                    <h4 className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">Đang hoạt động</h4>
-                    <p className="text-3xl font-bold text-[#262626] mt-1">{invites?.filter((i: any) => i.status === 'ACTIVE').length || 0}</p>
+                    <h4 className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">Trang hiện tại</h4>
+                    <p className="text-3xl font-bold text-[#262626] mt-1">{meta.page}</p>
                  </div>
               </div>
-              <div className="h-12 w-12 border-2 border-emerald-50 flex items-center justify-center rounded-full text-[10px] font-black text-emerald-300">100%</div>
+              <div className="h-12 w-12 border-2 border-emerald-50 flex items-center justify-center rounded-full text-[10px] font-black text-emerald-300">
+                {meta.totalPages > 0 ? Math.round((meta.page / meta.totalPages) * 100) : 0}%
+              </div>
            </div>
         </Card>
         <Card className="bg-blue-50/50 p-6 flex items-center space-x-4 border-dashed border-blue-200">
@@ -286,6 +293,18 @@ export default function GuestSponsorshipPage() {
               data={invites || []} 
               isLoading={isInvitesLoading} 
            />
+           
+           {!isInvitesLoading && meta.totalPages > 1 && (
+             <div className="px-6 py-4 border-t border-[#F0F0F0]">
+               <Pagination 
+                 currentPage={currentPage}
+                 totalPages={meta.totalPages}
+                 onPageChange={setCurrentPage}
+                 totalItems={meta.total}
+                 itemsPerPage={10}
+               />
+             </div>
+           )}
         </div>
       </div>
 

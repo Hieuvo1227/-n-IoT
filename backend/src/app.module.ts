@@ -33,6 +33,7 @@ import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { ShiftsModule } from './shifts/shifts.module';
 import { AccessProfilesModule } from './profiles/profiles.module';
+import { AccessRequestsModule } from './access-requests/access-requests.module';
 
 @Module({
   imports: [
@@ -54,7 +55,7 @@ import { AccessProfilesModule } from './profiles/profiles.module';
         type: 'postgres',
         url: process.env.DATABASE_URL,
         autoLoadEntities: true,
-        synchronize: true,
+        synchronize: false,
         logging: true,
       }),
     }),
@@ -95,6 +96,7 @@ import { AccessProfilesModule } from './profiles/profiles.module';
     CleanupModule,
     ShiftsModule,
     AccessProfilesModule,
+    AccessRequestsModule,
   ],
   controllers: [],
   providers: [],

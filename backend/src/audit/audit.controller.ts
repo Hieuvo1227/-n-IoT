@@ -18,6 +18,8 @@ export class AuditController {
     @Query('end') end?: string,
     @Query('method') method?: string,
     @Query('status') status?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
     return this.auditService.findAllLogs({
       actor_role: role,
@@ -26,6 +28,8 @@ export class AuditController {
       endDate: end,
       method,
       status_code: status,
+      page: page ? parseInt(page, 10) : 1,
+      limit: limit ? parseInt(limit, 10) : 10,
     });
   }
 }

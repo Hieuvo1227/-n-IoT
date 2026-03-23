@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { Role } from '../domain/entities/role.entity';
 import { User } from '../domain/entities/user.entity';
+import { Credential } from '../domain/entities/credential.entity';
 
 @Injectable()
 export class SeedService implements OnModuleInit {
@@ -14,9 +15,12 @@ export class SeedService implements OnModuleInit {
     private readonly roleRepo: Repository<Role>,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
+    @InjectRepository(Credential)
+    private readonly credentialRepo: Repository<Credential>,
   ) {}
 
   async onModuleInit() {
+    this.logger.log('Starting SAMS Seed sequence...');
     await this.seedRoles();
     await this.seedUsers();
     
@@ -38,7 +42,7 @@ export class SeedService implements OnModuleInit {
       const exists = await this.roleRepo.findOne({ where: { role_name: r.role_name } });
       if (!exists) {
         await this.roleRepo.save(this.roleRepo.create(r));
-        this.logger.log(`Role ${r.role_name} created.`);
+        this.logger.log(`[Seed] Role ${r.role_name} created.`);
       }
     }
   }
@@ -50,7 +54,8 @@ export class SeedService implements OnModuleInit {
       'SAMS Super Admin', 
       'SYS001', 
       'admin123', 
-      'SUPER_ADMIN'
+      'SUPER_ADMIN',
+      'RFID_ADMIN_001'
     );
 
     // 2. HR Manager
@@ -68,7 +73,8 @@ export class SeedService implements OnModuleInit {
       'Security Guard', 
       'SEC001', 
       'guard123', 
-      'SECURITY'
+      'SECURITY',
+      'RFID_GUARD_001'
     );
 
     // 4. Regular User
@@ -81,8 +87,18 @@ export class SeedService implements OnModuleInit {
     );
   }
 
-  private async createUserIfNotExist(email: string, full_name: string, code: string, pass: string, roleName: string) {
-    const user = await this.userRepo.findOne({ where: { email }, relations: ['role'] });
+  private async createUserIfNotExist(
+    email: string, 
+    full_name: string, 
+    code: string, 
+    pass: string, 
+    roleName: string,
+    defaultCredential?: string
+  ) {
+    let user = await this.userRepo.findOne({ 
+      where: { email }, 
+      relations: ['role', 'credentials'] 
+    });
     const role = await this.roleRepo.findOne({ where: { role_name: roleName } });
     
     if (!role) {
@@ -99,13 +115,27 @@ export class SeedService implements OnModuleInit {
         role,
         status: 'ACTIVE',
       });
-      await this.userRepo.save(newUser);
-      this.logger.log(`User created: ${email} (${roleName})`);
+      user = await this.userRepo.save(newUser);
+      this.logger.log(`[Seed] User created: ${email} (${roleName})`);
     } else if (user.role?.role_name !== roleName) {
-      // Role mismatch logic (migration for SUPER_ADMIN refresh)
       user.role = role;
-      await this.userRepo.save(user);
-      this.logger.log(`User role synchronized: ${email} -> ${roleName}`);
+      user = await this.userRepo.save(user);
+      this.logger.log(`[Seed] User role synchronized: ${email} -> ${roleName}`);
+    }
+
+    // Handle Credential for VIP (SUPER_ADMIN, SECURITY)
+    if (defaultCredential && user) {
+      const hasActiveCred = user.credentials?.some(c => c.is_active);
+      if (!hasActiveCred) {
+        const newCred = this.credentialRepo.create({
+          user,
+          cred_type: 'RFID',
+          cred_value: defaultCredential,
+          is_active: true,
+        });
+        await this.credentialRepo.save(newCred);
+        this.logger.log(`[Seed] Primary Credential assigned to ${email}: ${defaultCredential}`);
+      }
     }
   }
 }

@@ -184,7 +184,7 @@ export default function SysAdminDashboard() {
         {/* Trend Chart (Recharts) */}
         <Card title="Phân tích Lưu lượng" description="Xu hướng lưu lượng truy cập 7 ngày qua" className="lg:col-span-2">
            <div className="h-[300px] w-full mt-4">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
               <AreaChart data={trends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorAccess" x1="0" y1="0" x2="0" y2="1">
@@ -224,7 +224,7 @@ export default function SysAdminDashboard() {
         <div className="space-y-6 lg:col-span-1">
            <Card title="Thông minh Khu vực" description="Mật độ nhân sự thời gian thực (24h)" className="border-none shadow-sm relative overflow-hidden bg-white">
               <div className="h-[280px] mt-4">
-                 <ResponsiveContainer width="100%" height="100%">
+                 <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                     <BarChart data={zoneHeatmap} layout="vertical" margin={{ left: 10, right: 30, top: 0, bottom: 0 }}>
                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f0f0f0" />
                        <XAxis type="number" hide />

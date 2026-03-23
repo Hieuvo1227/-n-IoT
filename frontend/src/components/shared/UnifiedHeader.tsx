@@ -52,7 +52,7 @@ export const UnifiedHeader: React.FC = () => {
           className="flex items-center space-x-2 group/logo"
         >
           <div className="w-10 h-10 rounded-none flex items-center justify-center transition-transform group-hover/logo:scale-105">
-             <Image src="/pictures/logo1.png" alt="SAMS Logo" width={40} height={40} className="object-contain" priority />
+             <Image src="/pictures/logo1.png" alt="SAMS Logo" width={40} height={40} className="object-contain" style={{ width: 'auto', height: 'auto' }} priority />
           </div>
           <div className="flex flex-col">
             <h1 className="text-xl font-bold font-sans tracking-tight leading-none italic uppercase transition-colors group-hover/logo:text-[#4680FF]">

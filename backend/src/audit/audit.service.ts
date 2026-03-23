@@ -15,7 +15,7 @@ export class AuditService {
     return newLog.save();
   }
 
-  async findAllLogs(filters: any = {}): Promise<SystemAuditLog[]> {
+  async findAllLogs(filters: any = {}): Promise<{ data: SystemAuditLog[]; total: number; page: number; limit: number; totalPages: number }> {
     const query: any = {};
     
     if (filters.actor_role) query.actor_role = filters.actor_role;
@@ -33,6 +33,21 @@ export class AuditService {
       if (filters.endDate) query.timestamp.$lte = new Date(filters.endDate);
     }
 
-    return this.auditLogModel.find(query).sort({ timestamp: -1 }).limit(500).exec();
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.auditLogModel.find(query).sort({ timestamp: -1 }).skip(skip).limit(limit).exec(),
+      this.auditLogModel.countDocuments(query).exec(),
+    ]);
+
+    return {
+      data,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 }

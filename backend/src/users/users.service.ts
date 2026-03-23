@@ -111,8 +111,8 @@ export class UsersService {
   async findAll(
     requesterRole?: string,
     options: { page?: number; limit?: number; search?: string } = {}
-  ): Promise<{ data: User[]; total: number }> {
-    const { page = 1, limit = 20, search } = options;
+  ): Promise<{ data: User[]; total: number; page: number; limit: number; totalPages: number }> {
+    const { page = 1, limit = 10, search } = options;
     const skip = (page - 1) * limit;
 
     const query = this.userRepo.createQueryBuilder('user')
@@ -147,7 +147,13 @@ export class UsersService {
       query.getCount()
     ]);
 
-    return { data, total };
+    return { 
+      data, 
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
   }
 
   async getDepartments(): Promise<string[]> {
@@ -228,12 +234,44 @@ export class UsersService {
     return this.userRepo.delete(id);
   }
 
-  async findAdminLevelUsers(): Promise<User[]> {
+  async findAdminLevelUsers(options: { page?: number; limit?: number; search?: string; role?: string; status?: string } = {}): Promise<{ data: User[]; total: number; page: number; limit: number; totalPages: number }> {
     const adminRoles = ['SUPER_ADMIN', 'HR', 'SECURITY'];
-    return this.userRepo.createQueryBuilder('user')
+    const { page = 1, limit = 10, search, role, status } = options;
+    const skip = (page - 1) * limit;
+
+    const query = this.userRepo.createQueryBuilder('user')
       .leftJoinAndSelect('user.role', 'role')
-      .where('role.role_name IN (:...roles)', { roles: adminRoles })
-      .getMany();
+      .leftJoinAndSelect('user.dept', 'dept')
+      .where('role.role_name IN (:...roles)', { roles: adminRoles });
+
+    if (search) {
+      query.andWhere('(user.full_name ILIKE :search OR user.employee_code ILIKE :search)', { search: `%${search}%` });
+    }
+
+    if (role && role !== 'ALL') {
+      query.andWhere('role.role_name = :role', { role });
+    }
+
+    if (status && status !== 'ALL') {
+      query.andWhere('user.status = :status', { status });
+    }
+
+    query.orderBy('user.created_at', 'DESC')
+      .skip(skip)
+      .take(limit);
+
+    const [data, total] = await Promise.all([
+      query.getMany(),
+      query.getCount()
+    ]);
+
+    return { 
+      data, 
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit)
+    };
   }
 
   async revoke(id: string, requesterRole?: string) {

@@ -11,7 +11,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/_next') || 
     pathname === '/favicon.ico' || 
     pathname.startsWith('/api') ||
-    pathname === '/403'
+    pathname === '/403' ||
+    pathname === '/access-request'
   ) {
     return NextResponse.next();
   }

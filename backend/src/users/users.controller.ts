@@ -20,6 +20,12 @@ export class UsersController {
     return this.usersService.findOne(req.user.userId);
   }
 
+  @Get('me/credentials')
+  @ApiOperation({ summary: 'Xem danh sách thẻ RFID của chính mình' })
+  findMyCredentials(@Req() req: any) {
+    return this.usersService.listCredentials(req.user.userId);
+  }
+
   @Patch('me')
   @ApiOperation({ summary: 'Cập nhật profile cá nhân' })
   @ApiBody({ type: UpdateUserDto })
@@ -39,8 +45,20 @@ export class UsersController {
   @Get('admins')
   @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Danh sách nhân sự cấp cao (Admins)' })
-  findAdmins() {
-    return this.usersService.findAdminLevelUsers();
+  findAdmins(
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+    @Query('search') search?: string,
+    @Query('role') role?: string,
+    @Query('status') status?: string
+  ) {
+    return this.usersService.findAdminLevelUsers({
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+      search,
+      role,
+      status
+    });
   }
 
   @Post('admins')

@@ -18,23 +18,55 @@ export class AccessRulesService {
     private readonly roleRepo: Repository<Role>,
   ) {}
 
-  async findAll(actor: any): Promise<AccessRule[]> {
+  async findAll(query: { page?: number; limit?: number; search?: string; roleId?: number; zoneId?: number }, actor: any): Promise<any> {
+    const { page = 1, limit = 10, search, roleId, zoneId } = query;
+    const skip = (page - 1) * limit;
     const actorRole = actor?.role?.toUpperCase() || '';
-    
-    const findOptions: any = {
-      relations: ['zone', 'role'],
-      order: { id: 'DESC' }
-    };
 
+    const queryBuilder = this.ruleRepo.createQueryBuilder('rule')
+      .leftJoinAndSelect('rule.zone', 'zone')
+      .leftJoinAndSelect('rule.role', 'role')
+      .orderBy('rule.id', 'DESC');
+
+    // Filter by actor role (HR restriction)
     if (actorRole === 'HR') {
-      findOptions.where = {
-        role: {
-          role_name: Not(In(['ADMIN', 'SUPER_ADMIN']))
-        }
-      };
+      queryBuilder.andWhere('role.role_name NOT IN (:...restrictedRoles)', {
+        restrictedRoles: ['ADMIN', 'SUPER_ADMIN']
+      });
     }
 
-    return this.ruleRepo.find(findOptions);
+    // Role Filter
+    if (roleId) {
+      queryBuilder.andWhere('role.id = :roleId', { roleId });
+    }
+
+    // Zone Filter
+    if (zoneId) {
+      queryBuilder.andWhere('zone.id = :zoneId', { zoneId });
+    }
+
+    // Search Filter (on role_name or zone_name)
+    if (search) {
+      queryBuilder.andWhere(
+        '(LOWER(role.role_name) LIKE LOWER(:search) OR LOWER(zone.zone_name) LIKE LOWER(:search))',
+        { search: `%${search}%` }
+      );
+    }
+
+    const [data, total] = await queryBuilder
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
+
+    return {
+      data,
+      meta: {
+        total,
+        page: Number(page),
+        limit: Number(limit),
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async findOne(id: number): Promise<AccessRule> {

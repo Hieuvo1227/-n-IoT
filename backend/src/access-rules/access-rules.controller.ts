@@ -9,6 +9,7 @@ import {
   UseGuards,
   ParseIntPipe,
   Req,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AccessRulesService } from './access-rules.service';
@@ -28,8 +29,15 @@ export class AccessRulesController {
   @Get()
   @Roles('SUPER_ADMIN', 'HR', 'ADMIN')
   @ApiOperation({ summary: 'Lấy danh sách tất cả các quy tắc truy cập' })
-  findAll(@Req() req: any) {
-    return this.rulesService.findAll(req.user);
+  findAll(
+    @Req() req: any,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+    @Query('search') search?: string,
+    @Query('roleId') roleId?: number,
+    @Query('zoneId') zoneId?: number,
+  ) {
+    return this.rulesService.findAll({ page, limit, search, roleId, zoneId }, req.user);
   }
 
   @Get(':id')

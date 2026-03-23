@@ -33,7 +33,7 @@ import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { PageHeader } from '@/components/shared/PageHeader';
 
 export const ProfileManager: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const { alert } = useConfirm();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -186,17 +186,42 @@ export const ProfileManager: React.FC = () => {
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const url = URL.createObjectURL(file);
-      setAvatarPreview(url);
-      
-      toast({
-        title: 'Avatar Updated Local',
-        message: `Image "${file.name}" has been mapped to your tactical profile. Click [Update Identity] to synchronize.`,
-        variant: 'info'
-      });
+      if (file.size > 2 * 1024 * 1024) {
+        return toast({ title: 'FILE TOO LARGE', message: 'Kích thước ảnh không được vượt quá 2MB', variant: 'error' });
+      }
+
+      setSaving(true);
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        const response = await apiClient.post('/account/avatar', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        
+        const newAvatarUrl = response.data.avatar_url;
+        setAvatarPreview(newAvatarUrl.startsWith('http') ? newAvatarUrl : `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '')}${newAvatarUrl}`);
+        
+        toast({
+          title: 'Avatar Synchronized',
+          message: 'Ảnh chân dung đã được tải lên và lưu trữ thành công trên server.',
+          variant: 'success'
+        });
+        
+        // Refresh AuthContext profile
+        await refreshProfile();
+      } catch (error: any) {
+        toast({
+          title: 'Upload Failed',
+          message: error.response?.data?.message || 'Không thể tải ảnh lên',
+          variant: 'error'
+        });
+      } finally {
+        setSaving(false);
+      }
     }
   };
 
@@ -248,18 +273,26 @@ export const ProfileManager: React.FC = () => {
                        <div className="relative overflow-hidden border border-[#F0F0F0] group rounded-none flex flex-col md:flex-row items-center p-8 bg-[#F8F9FA] gap-8">
                           <div className="relative shrink-0 w-32 h-32 bg-white rounded-full border-4 border-white shadow-md flex items-center justify-center overflow-hidden">
                              <div className="w-full h-full bg-[#F8F9FA] flex items-center justify-center text-4xl font-bold font-sans text-[#4680FF] overflow-hidden">
-                                {avatarPreview ? (
-                                  <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover" />
+                                {avatarPreview || (user?.avatar_url) ? (
+                                  <img 
+                                    src={avatarPreview || (user.avatar_url.startsWith('http') ? user.avatar_url : `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '')}${user.avatar_url}`)} 
+                                    alt="Avatar" 
+                                    className="w-full h-full object-cover" 
+                                  />
                                 ) : (
                                   formData.full_name?.charAt(0) || 'U'
                                 )}
+                                <div className="absolute bottom-1 right-1 bg-white p-1 rounded-full shadow-lg border border-slate-100 z-10">
+                                  <Camera size={14} className="text-blue-600" />
+                                </div>
                              </div>
-                             <button 
+                             <div 
                                onClick={() => fileInputRef.current?.click()}
-                               className="absolute inset-0 bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                               className="absolute inset-0 bg-black/5 hover:bg-black/30 group-hover:opacity-100 transition-all flex flex-col items-center justify-center cursor-pointer"
                              >
-                                <Camera size={20} />
-                             </button>
+                                <Camera size={24} className="text-white drop-shadow-md opacity-0 group-hover:opacity-100" />
+                                <span className="text-[7px] font-bold mt-1 uppercase tracking-widest text-white drop-shadow-md opacity-0 group-hover:opacity-100">{t('update_identity' as any)}</span>
+                             </div>
                              <input 
                                type="file" 
                                ref={fileInputRef} 
@@ -289,21 +322,21 @@ export const ProfileManager: React.FC = () => {
                              <h3 className="text-xs font-bold font-sans text-[#262626] uppercase tracking-widest font-bold">{t('basic_info' as any)}</h3>
                           </div>
                           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-                             <FormField label={t('employee_name' as any)}>
+                             <FormField label={<>{t('employee_name' as any)} <span className="text-[8px] opacity-60 ml-1 font-normal lowercase normal-case">({language === 'vi' ? 'Họ tên đầy đủ' : 'Full name'})</span></>}>
                                 <Input 
                                   value={formData.full_name} 
                                   onChange={e => setFormData({...formData, full_name: e.target.value})}
                                   className="h-12 bg-[#F8F9FA] border-none rounded-none px-4 font-bold text-xs"
                                 />
                              </FormField>
-                             <FormField label={t('employee_code_label' as any)}>
+                             <FormField label={<>{t('employee_code_label' as any)} <span className="text-[8px] opacity-60 ml-1 font-normal lowercase normal-case">({language === 'vi' ? 'Mã định danh duy nhất' : 'Unique ID'})</span></>}>
                                 <Input 
                                   value={formData.employee_code} 
                                   className="h-12 bg-[#F8F9FA] border-none rounded-none px-4 font-bold text-xs text-[#BFBFBF]"
                                   disabled
                                 />
                              </FormField>
-                             <FormField label={t('gender_label' as any)}>
+                             <FormField label={<>{t('gender_label' as any)} <span className="text-[8px] opacity-60 ml-1 font-normal lowercase normal-case">({language === 'vi' ? 'Giới tính pháp lý' : 'Legal gender'})</span></>}>
                                 <select 
                                   value={formData.gender}
                                   onChange={e => setFormData({...formData, gender: e.target.value})}
@@ -315,14 +348,15 @@ export const ProfileManager: React.FC = () => {
                                    <option value="Khác">{language === 'vi' ? 'Khác' : 'Other'}</option>
                                 </select>
                              </FormField>
-                             <FormField label={t('id_card_number_label' as any)}>
+                             <FormField label={<>{t('id_card_number_label' as any)} <span className="text-[8px] opacity-60 ml-1 font-normal lowercase normal-case">({language === 'vi' ? 'Căn cước công dân/Hộ chiếu' : 'CCCD/Passport'})</span></>}>
                                 <Input 
                                   value={formData.id_card_number} 
                                   onChange={e => setFormData({...formData, id_card_number: e.target.value})}
-                                  className="h-12 bg-[#F8F9FA] border-none rounded-none px-4 font-bold text-xs"
+                                  placeholder={language === 'vi' ? 'Ví dụ: 00120300... (Số CCCD)' : 'Example: Passport No.'}
+                                  className="h-12 bg-[#F8F9FA] border-none rounded-none px-4 font-bold text-xs placeholder:italic placeholder:font-medium placeholder:opacity-50"
                                 />
                              </FormField>
-                             <FormField label={t('id_card_date_label' as any)}>
+                             <FormField label={<>{t('id_card_date_label' as any)} <span className="text-[8px] opacity-60 ml-1 font-normal lowercase normal-case">({language === 'vi' ? 'Ngày phát hành trên thẻ' : 'Issued date'})</span></>}>
                                 <Input 
                                   type="date"
                                   value={formData.id_card_date} 
@@ -330,21 +364,23 @@ export const ProfileManager: React.FC = () => {
                                   className="h-12 bg-[#F8F9FA] border-none rounded-none px-4 font-bold text-xs"
                                 />
                              </FormField>
-                             <FormField label={t('id_card_location_label' as any)}>
+                             <FormField label={<>{t('id_card_location_label' as any)} <span className="text-[8px] opacity-60 ml-1 font-normal lowercase normal-case">({language === 'vi' ? 'Nơi cấp thẻ' : 'Issuing authority'})</span></>}>
                                 <Input 
                                   value={formData.id_card_location} 
                                   onChange={e => setFormData({...formData, id_card_location: e.target.value})}
-                                  className="h-12 bg-[#F8F9FA] border-none rounded-none px-4 font-bold text-xs"
+                                  placeholder={language === 'vi' ? 'Ví dụ: Cục Cảnh sát QLHC về TTXH' : 'Example: Immigration Department'}
+                                  className="h-12 bg-[#F8F9FA] border-none rounded-none px-4 font-bold text-xs placeholder:italic placeholder:font-medium placeholder:opacity-50"
                                 />
                              </FormField>
-                             <FormField label={t('tax_id_label' as any)}>
+                             <FormField label={<>{t('tax_id_label' as any)} <span className="text-[8px] opacity-60 ml-1 font-normal lowercase normal-case">({language === 'vi' ? 'Mã số thuế cá nhân' : 'Personal Tax ID'})</span></>}>
                                 <Input 
                                   value={formData.tax_id} 
                                   onChange={e => setFormData({...formData, tax_id: e.target.value})}
-                                  className="h-12 bg-[#F8F9FA] border-none rounded-none px-4 font-bold text-xs"
+                                  placeholder={language === 'vi' ? 'Nhập mã số thuế cá nhân của bạn' : 'Enter your Personal Tax ID'}
+                                  className="h-12 bg-[#F8F9FA] border-none rounded-none px-4 font-bold text-xs placeholder:italic placeholder:font-medium placeholder:opacity-50"
                                 />
                              </FormField>
-                             <FormField label={t('tax_id_date_label' as any)}>
+                             <FormField label={<>{t('tax_id_date_label' as any)} <span className="text-[8px] opacity-60 ml-1 font-normal lowercase normal-case">({language === 'vi' ? 'Ngày đăng ký thuế' : 'Tax reg date'})</span></>}>
                                 <Input 
                                   type="date"
                                   value={formData.tax_id_date} 

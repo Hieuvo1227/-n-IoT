@@ -74,6 +74,7 @@ export default function LoginPage() {
                   width={80} 
                   height={80} 
                   className="mx-auto object-contain"
+                  style={{ width: 'auto', height: 'auto' }}
                   priority 
                 />
              </div>
@@ -160,9 +161,9 @@ export default function LoginPage() {
 
           <div className="mt-10 pt-8 border-t border-[#F8F9FA] text-center">
              <div className="flex flex-col space-y-3">
-                <a href="#" className="text-[10px] font-bold text-[#8C8C8C] hover:text-[#4680FF] uppercase tracking-widest transition-colors">
+                <Link href="/access-request" className="text-[10px] font-bold text-[#4680FF] hover:text-[#004AEB] uppercase tracking-widest transition-colors font-sans decoration-dotted underline underline-offset-4">
                   Yêu cầu quyền truy cập cơ sở
-                </a>
+                </Link>
                 <p className="text-[9px] font-bold text-[#BFBFBF] uppercase tracking-[0.4em]">
                    SAMS Unified Security Protocol v2.5
                 </p>

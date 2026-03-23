@@ -11,7 +11,7 @@ import SWRegistration from '@/components/shared/SWRegistration';
 
 
 export const metadata: Metadata = {
-  title: 'SAMS V3.0 - Hệ thống Quản lý Truy cập Thông minh',
+  title: 'SAMS - Hệ thống Quản lý Truy cập Thông minh',
   description: 'Giải pháp quản lý an ninh và nhân sự tập trung cho tòa nhà hiện đại.',
   icons: {
     icon: '/pictures/logo1.png',
@@ -28,7 +28,7 @@ export default function RootLayout({
       <head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#4680FF" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
       </head>
       <body className="bg-gray-50 text-gray-900">
