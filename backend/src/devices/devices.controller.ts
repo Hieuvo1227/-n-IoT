@@ -48,14 +48,14 @@ export class DevicesController {
     return this.devicesService.remove(id);
   }
 
-  @Put(':id/reboot')
-  @ApiOperation({ summary: 'Reboot thiết bị từ xa' })
+  @Post(':id/reboot')
+   @ApiOperation({ summary: 'Reboot thiết bị từ xa' })
   reboot(@Param('id') id: string) {
     return this.devicesService.reboot(id);
   }
 
-  @Put('reboot-all')
-  @ApiOperation({ summary: 'Reboot tất cả thiết bị trong hệ thống' })
+  @Post('reboot-all')
+   @ApiOperation({ summary: 'Reboot tất cả thiết bị trong hệ thống' })
   rebootAll() {
     return this.devicesService.rebootAll();
   }

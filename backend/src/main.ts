@@ -4,8 +4,9 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
-import { Logger } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import * as helmet from 'helmet';
 
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
@@ -25,6 +26,14 @@ async function bootstrap() {
     },
   });
 
+  // 🔒 HTTP Security Headers (chặn XSS, clickjacking, MIME sniff...)
+  // Phải gọi trước enableCors và các middleware khác
+  app.use(
+    (helmet as any).default({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
+
   // Multi-origin CORS support
   app.enableCors({
     origin: [frontendUrl, 'http://127.0.0.1:3000', 'http://localhost:3000'],
@@ -36,6 +45,22 @@ async function bootstrap() {
   const compression = require('compression');
   app.use(compression());
   app.useGlobalFilters(new HttpExceptionFilter());
+
+  // ✅ Global Validation Pipe:
+  // - whitelist: true           → xóa các trường không khai báo trong DTO
+  // - forbidNonWhitelisted: true → trả lỗi 400 nếu client gửi trường lạ
+  // - transform: true            → tự động chuyển kiểu (string → number, v.v.)
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
+    }),
+  );
+
   app.setGlobalPrefix('api');
 
   // Thiết lập Swagger
@@ -43,6 +68,7 @@ async function bootstrap() {
     .setTitle('SAMS API')
     .setDescription('Tài liệu REST API cho hệ thống kiểm soát ra vào SAMS.')
     .setVersion('1.0')
+    .addBearerAuth() // Cho phép test JWT trực tiếp trên Swagger UI
     .addServer('/api')
     .build();
 
@@ -58,4 +84,3 @@ async function bootstrap() {
 }
 
 bootstrap();
-

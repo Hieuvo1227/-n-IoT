@@ -3,7 +3,7 @@
 import React from 'react';
 
 interface FormFieldProps {
-  label: string;
+  label: React.ReactNode;
   description?: string;
   error?: string;
   children: React.ReactNode;

@@ -87,7 +87,43 @@ const user = await this.userRepo.findOne({ where: { id: userId, status: 'ACTIVE'
 if (!user) throw new ForbiddenException('User is not active');
 ```
 
+### 8.3. Luồng dữ liệu Real-time (Chuẩn Architecture)
+
+Hệ thống SAMS được thiết kế theo mô hình **Backend-Centric (Central Brain)** để đảm bảo tính an toàn (Security), độ trễ thấp (Latency) và tính sẵn sàng cao (Reliability). Máy chủ NestJS đóng vai trò trung tâm ra quyết định, không phụ thuộc vào trạng thái của trình duyệt Admin.
+
+**Quy trình vận hành chuẩn Enterprise:**
+1.  **Giai đoạn Yêu cầu (ESP32):** Khi có sự kiện quẹt thẻ, ESP32 phát (Publish) yêu cầu tới topic `sams/door/request/{MAC}` tại Broker `broker.emqx.io`.
+2.  **Giai đoạn Quyết định (NestJS):** `MqttService` tiếp nhận bản tin, truy vấn PostgreSQL để kiểm tra ma trận quyền truy cập (Access Matrix).
+3.  **Giai đoạn Phản hồi Song song (Parallel Flow):**
+    -   **Phản hồi Phần cứng (Ưu tiên):** Backend bắn ngược lệnh `GRANTED/DENIED` trực tiếp xuống ESP32 qua MQTT để mở cửa ngay lập tức.
+    -   **Báo cáo Giao diện (Background):** Backend đồng thời ghi Log và phát WebSocket tới Next.js để cập nhật bảng giám sát.
+
+**Sơ đồ luồng dữ liệu (Sequence Diagram):**
+```mermaid
+sequenceDiagram
+    participant E as ESP32 (Hardware)
+    participant B as NestJS (Backend)
+    participant D as PostgreSQL (Database)
+    participant F as Next.js (Admin UI)
+
+    E->>B: 1. MQTT Publish (sams/door/request/{MAC})
+    Note over B: MqttService phân tích JSON
+    B->>D: 2. Truy vấn Quyền truy cập (Access Matrix)
+    D-->>B: Trả kết quả (Hợp lệ / Không hợp lệ)
+    
+    par Luồng Phản hồi Phần cứng (Quan trọng nhất)
+        B-->>E: 3a. MQTT Publish (sams/door/response/{MAC})
+        Note over E: Thực thi GRANTED/DENIED
+    and Luồng Hiển thị Giao diện (Chạy song song)
+        B->>D: 3b. Ghi Log truy cập (AccessLogs)
+        B->>F: 3c. WebSocket Emit (live-device-request)
+        Note over F: Đổ dữ liệu lên bảng Live Monitor
+    end
+```
+
 ---
 
 ## 9. KẾT LUẬN
 Hệ thống SAMS hiện tại không chỉ là một giải pháp quản lý truy cập cơ bản mà đã trở thành một hệ sinh thái an ninh tích hợp sâu giữa phần cứng và phần mềm. Việc chuẩn hóa Firmware và cơ chế báo cáo an ninh thời gian thực giúp tòa nhà vận hành an toàn và chuyên nghiệp hơn.
+
+http://localhost:18083/#/dashboard/overview

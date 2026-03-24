@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import useSWR from 'swr';
 import { useForm } from 'react-hook-form';
-import { User, Phone, Save, Loader2, Mail, CreditCard, Calendar, Landmark, Hash, Info, VenusMars } from 'lucide-react';
+import { User, Phone, Save, Loader2, Mail, CreditCard, Calendar, Landmark, Hash, Info } from 'lucide-react';
 import apiClient from '@/lib/api-client';
 import { Card } from '@/components/shared/Card';
 import { useToast } from '@/components/shared/Toast';
@@ -84,7 +84,7 @@ export default function PersonalDataTab() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
             <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest flex items-center">
-              <VenusMars size={12} className="mr-2" /> Phân loại giới tính <span className="text-[8px] opacity-60 ml-2 font-normal lowercase">(Giới tính pháp lý)</span>
+              <User size={12} className="mr-2" /> Phân loại giới tính <span className="text-[8px] opacity-60 ml-2 font-normal lowercase">(Giới tính pháp lý)</span>
             </label>
             <select
               {...register('gender')}

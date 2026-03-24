@@ -1,6 +1,7 @@
-import { Module } from '@nestjs/common';
+import { Module, Global } from '@nestjs/common';
 import { AlertWebsocketGateway } from './alert.gateway';
 
+@Global()
 @Module({
   providers: [AlertWebsocketGateway],
   exports: [AlertWebsocketGateway],

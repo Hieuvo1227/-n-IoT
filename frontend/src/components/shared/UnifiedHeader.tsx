@@ -11,8 +11,14 @@ import { NotificationDropdown } from './NotificationDropdown';
 import { HelpModal } from './HelpModal';
 import { HeaderSearch } from './HeaderSearch';
 
-const getPortalPrefix = (role?: string): string => {
-  switch (role) {
+const getRoleString = (role: any): string => {
+  if (!role) return '';
+  return typeof role === 'object' ? role.role_name : String(role);
+};
+
+const getPortalPrefix = (role?: any): string => {
+  const roleStr = getRoleString(role);
+  switch (roleStr) {
     case 'SUPER_ADMIN': return '/sysadmin';
     case 'HR': return '/hr';
     case 'SECURITY': return '/security';
@@ -33,7 +39,8 @@ export const UnifiedHeader: React.FC = () => {
   const isSecurityPortal = pathname.startsWith('/security');
 
   const getPortalColor = () => {
-    switch (user?.role) {
+    const roleStr = getRoleString(user?.role);
+    switch (roleStr) {
       case 'SUPER_ADMIN': return 'var(--role-admin)';
       case 'HR': return 'var(--role-hr)';
       case 'SECURITY': return 'var(--role-security)';
@@ -64,9 +71,13 @@ export const UnifiedHeader: React.FC = () => {
                   {loading ? (
                     <div className="h-3 w-20 bg-gray-200 animate-pulse rounded-sm"></div>
                   ) : (
-                    user?.role === 'SUPER_ADMIN' 
-                      ? (isHrPortal ? t('hr_personnel_title' as any) : isSecurityPortal ? t('security_guard_title' as any) : t('super_admin_role' as any))
-                      : (user?.role ? t((user.role.toLowerCase() + '_role') as any) : t('guest' as any))
+                    (() => {
+                      const roleStr = getRoleString(user?.role);
+                      if (roleStr === 'SUPER_ADMIN') {
+                        return isHrPortal ? t('hr_personnel_title' as any) : isSecurityPortal ? t('security_guard_title' as any) : t('super_admin_role' as any);
+                      }
+                      return roleStr ? t((roleStr.toLowerCase() + '_role') as any) : t('guest' as any);
+                    })()
                   )}
                 </span>
             </div>
@@ -93,7 +104,7 @@ export const UnifiedHeader: React.FC = () => {
         {/* Actions */}
         <div className="flex items-center space-x-3">
           {/* Portal Switcher - RESTRICTED TO SUPER_ADMIN */}
-          {user?.role === 'SUPER_ADMIN' && (
+          {getRoleString(user?.role) === 'SUPER_ADMIN' && (
             <div className="relative group">
               <button className="h-9 px-4 bg-[#F0F4FF] border border-[#4680FF]/10 text-[#4680FF] hover:bg-[#4680FF] hover:text-white rounded-none text-[10px] font-bold font-sans uppercase tracking-widest flex items-center space-x-2 transition-all">
                 <LayoutGrid size={14} />
@@ -195,9 +206,10 @@ export const UnifiedHeader: React.FC = () => {
                           {loading ? (
                             <div className="h-2 w-16 bg-gray-100 animate-pulse rounded-sm mt-1" />
                           ) : (
-                            <>
-                              {user?.role ? t((user.role.toLowerCase() + '_role') as any) : t('guest' as any)} {t('portal_env' as any)}
-                            </>
+                            (() => {
+                                const roleStr = getRoleString(user?.role);
+                                return <>{roleStr ? t((roleStr.toLowerCase() + '_role') as any) : t('guest' as any)} {t('portal_env' as any)}</>;
+                              })()
                           )}
                         </span>
                      </div>

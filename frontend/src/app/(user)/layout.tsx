@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { MainPortalLayout } from '@/components/layout/MainPortalLayout';
-import { LayoutDashboard, Key, History, User, Settings } from 'lucide-react';
+import { LayoutDashboard, Key, History, User, Settings, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/modules/auth/AuthContext';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 
@@ -17,7 +17,8 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
     'USER': '/user/dashboard'
   };
   
-  const dashboardHref = user ? dashboardMap[user.role] : '/user/dashboard';
+  const roleStr = user?.role && typeof user.role === 'object' ? (user.role as any).role_name : user?.role;
+  const dashboardHref = user ? (dashboardMap[roleStr as string] || '/user/dashboard') : '/user/dashboard';
 
   const navGroups = [
     {

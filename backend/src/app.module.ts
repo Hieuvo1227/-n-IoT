@@ -8,6 +8,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { CacheModule } from '@nestjs/cache-manager';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 import { UsersModule } from './users/users.module';
 import { DevicesModule } from './devices/devices.module';
 import { RolesModule } from './roles/roles.module';
@@ -34,6 +36,7 @@ import { join } from 'path';
 import { ShiftsModule } from './shifts/shifts.module';
 import { AccessProfilesModule } from './profiles/profiles.module';
 import { AccessRequestsModule } from './access-requests/access-requests.module';
+import { MqttModule } from './mqtt/mqtt.module';
 
 @Module({
   imports: [
@@ -43,10 +46,15 @@ import { AccessRequestsModule } from './access-requests/access-requests.module';
     }),
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
+    // 🚦 Rate Limiting toàn cục: giới hạn 20 request mỗi 60 giây mỗi IP
+    ThrottlerModule.forRoot([{
+      ttl: 60000,  // 60 giây (ms)
+      limit: 20,   // Tối đa 20 request
+    }]),
     CacheModule.register({
       isGlobal: true,
-      ttl: 60000, // 60 seconds default Time-To-Live
-      max: 100, // Max 100 items in memory
+      ttl: 60000,
+      max: 100,
     }),
 
     // Kết nối PostgreSQL qua TypeORM, sử dụng DATABASE_URL trong .env
@@ -55,7 +63,7 @@ import { AccessRequestsModule } from './access-requests/access-requests.module';
         type: 'postgres',
         url: process.env.DATABASE_URL,
         autoLoadEntities: true,
-        synchronize: false,
+        synchronize: process.env.DB_SYNC === 'true',
         logging: true,
       }),
     }),
@@ -97,8 +105,15 @@ import { AccessRequestsModule } from './access-requests/access-requests.module';
     ShiftsModule,
     AccessProfilesModule,
     AccessRequestsModule,
+    MqttModule,
   ],
   controllers: [],
-  providers: [],
+  providers: [
+    // 🛡️ Rate Limit Guard áp dụng toàn cục — chặn brute-force
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}

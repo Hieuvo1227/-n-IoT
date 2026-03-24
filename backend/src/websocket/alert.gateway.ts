@@ -11,9 +11,10 @@ import { ConfigService } from '@nestjs/config';
 
 @WebSocketGateway({
   cors: {
-    origin: process.env.FRONTEND_URL || '*',
+    origin: true,
     credentials: true,
   },
+  transports: ['polling', 'websocket'],
 })
 export class AlertWebsocketGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
@@ -63,5 +64,14 @@ export class AlertWebsocketGateway
   // Hàm để báo trạng thái LOCKDOWN toàn hệ thống
   broadcastLockdown(locked: boolean) {
     this.server.emit('system-lockdown', { locked });
+  }
+
+  // Hàm để phát sự kiện yêu cầu từ thiết bị (Live Monitor)
+  emitLiveDeviceRequest(data: any) {
+    if (this.server) {
+      this.server.emit('live-device-request', data);
+    } else {
+      this.logger.warn('Cannot emit live-device-request: WebSocket server not initialized');
+    }
   }
 }

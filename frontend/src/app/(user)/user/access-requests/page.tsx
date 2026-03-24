@@ -80,7 +80,7 @@ export default function UserAccessRequestsPage() {
                       <div className="flex flex-col items-center justify-center space-y-4 opacity-40">
                         <ShieldQuestion size={48} className="text-slate-400" />
                         <p className="text-[10px] font-bold uppercase tracking-[0.2em] font-sans">Bạn chưa có yêu cầu nào.</p>
-                        <Button variant="outline" size="sm" onClick={() => setIsModalOpen(true)}>BẮT ĐẦU GỬI YÊU CẦU</Button>
+                        <Button variant="secondary" size="sm" onClick={() => setIsModalOpen(true)}>BẮT ĐẦU GỬI YÊU CẦU</Button>
                       </div>
                     </td>
                   </tr>

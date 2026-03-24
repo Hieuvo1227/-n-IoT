@@ -142,7 +142,7 @@ export default function PersonnelManagementPage() {
         message: `Quản lý "${formData.full_name}" đã được cấp quyền truy cập hệ thống thành công.`,
         variant: 'success'
       });
-      fetchData();
+      fetchPersonnel();
     } catch (error) {
       console.error('Provisioning failed', error);
       toast({
@@ -171,7 +171,7 @@ export default function PersonnelManagementPage() {
           message: 'Tài khoản quản trị đã được xóa thành công khỏi danh sách.',
           variant: 'success'
         });
-        fetchData();
+        fetchPersonnel();
       } catch (error) {
         console.error('Deletion failed', error);
         toast({
@@ -330,7 +330,7 @@ export default function PersonnelManagementPage() {
                    <Button
                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                      disabled={currentPage === 1}
-                     variant="outline"
+                     variant="secondary"
                      className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0]"
                    >
                      Trước
@@ -355,7 +355,7 @@ export default function PersonnelManagementPage() {
                    <Button
                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                      disabled={currentPage === totalPages}
-                     variant="outline"
+                     variant="secondary"
                      className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0]"
                    >
                      Tiếp

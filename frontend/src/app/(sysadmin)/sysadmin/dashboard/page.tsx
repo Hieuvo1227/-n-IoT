@@ -32,6 +32,7 @@ export default function SysAdminDashboard() {
   const { confirm } = useConfirm();
   const { toast } = useToast();
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
+  const [isEmergencyLoading, setIsEmergencyLoading] = useState(false);
   
   // SWR automatically handles caching, revalidation, and retry on error
   const { data, error, isLoading, mutate } = useSWR('/stats/overview', fetcher, {
@@ -110,6 +111,38 @@ export default function SysAdminDashboard() {
         message: e?.response?.data?.message || 'Lỗi khi phát lệnh reboot tới cluster.',
         variant: 'error'
       });
+    }
+  };
+
+  const handleEmergencyStop = async () => {
+    const isConfirmed = await confirm({
+      title: '⚠️ XÁC NHẬN DỪNG KHẨN CẤP',
+      message:
+        'Lệnh này sẽ KHÓA TOÀN BỘ hệ thống ra vào trong vòng 500ms qua broadcast MQTT. ' +
+        'Tất cả cửa sẽ DỪng hoạt động cho đến khi Admin gỡ lệnh khóa. ' +
+        'Hành động này sẽ được ghi vào Audit Log. Bạn có chắc chắn?',
+      type: 'danger',
+      confirmText: 'KÍCH HOẠT NGAY',
+    });
+
+    if (!isConfirmed) return;
+
+    try {
+      setIsEmergencyLoading(true);
+      await apiClient.post('/access-control/lockdown');
+      toast({
+        title: '🔴 LỆNH KHÓA ĐÃ KÍCH HOẠT',
+        message: 'Toàn bộ thiết bị đã nhận lệnh. Truy cập vào trang Live Monitor để giám sát.',
+        variant: 'error',
+      });
+    } catch (e: any) {
+      toast({
+        title: 'THẤT BẠI',
+        message: e?.response?.data?.message || 'Không thể gửi lệnh khóa khẩn cấp.',
+        variant: 'error',
+      });
+    } finally {
+      setIsEmergencyLoading(false);
     }
   };
 
@@ -278,9 +311,17 @@ export default function SysAdminDashboard() {
                     <Send size={14} />
                     <span>Gửi thông báo</span>
                   </button>
-                 <button className="w-full h-11 bg-transparent text-red-500 border border-red-100 rounded-none font-bold uppercase text-[10px] tracking-widest hover:bg-red-50 hover:border-red-200 transition-all flex items-center justify-center space-x-2">
-                    <Zap size={14} />
-                    <span>Dừng khẩn cấp</span>
+                 <button
+                    onClick={handleEmergencyStop}
+                    disabled={isEmergencyLoading}
+                    className="w-full h-11 bg-red-600 text-white border border-red-700 rounded-none font-bold uppercase text-[10px] tracking-widest hover:bg-red-700 active:scale-95 transition-all flex items-center justify-center space-x-2 disabled:opacity-60 disabled:cursor-not-allowed shadow-lg shadow-red-500/20"
+                 >
+                    {isEmergencyLoading ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <Zap size={14} />
+                    )}
+                    <span>{isEmergencyLoading ? 'Đang kích hoạt...' : 'Dừng khẩn cấp'}</span>
                  </button>
               </div>
            </Card>

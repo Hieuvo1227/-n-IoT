@@ -19,6 +19,11 @@ import {
 } from 'lucide-react';
 import { SendNotificationModal } from './SendNotificationModal';
 
+const getRoleString = (role: any): string => {
+  if (!role) return '';
+  return typeof role === 'object' ? role.role_name : String(role);
+};
+
 interface NavItem {
   label: string;
   href: string;
@@ -50,13 +55,13 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
   };
 
   const getPortalColor = () => {
-    if (user?.role === 'SUPER_ADMIN') {
+    const roleStr = getRoleString(user?.role);
+    if (roleStr === 'SUPER_ADMIN') {
         if (isHrPortal) return 'var(--role-hr)';
         if (isSecurityPortal) return 'var(--role-security)';
         return 'var(--role-admin)';
     }
-    switch (user?.role) {
-      case 'SUPER_ADMIN': return 'var(--role-admin)';
+    switch (roleStr) {
       case 'HR': return 'var(--role-hr)';
       case 'SECURITY': return 'var(--role-security)';
       default: return 'var(--role-user)';
@@ -77,9 +82,13 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
                 {loading ? (
                   <div className="h-3 w-20 bg-gray-100 animate-pulse rounded-sm"></div>
                 ) : (
-                  user?.role === 'SUPER_ADMIN'
-                    ? (isHrPortal ? t('hr_role' as any) : isSecurityPortal ? t('security_role' as any) : t('super_admin_role' as any))
-                    : (user?.role ? t((user.role.toLowerCase() + '_role') as any) : t('guest' as any))
+                  (() => {
+                    const roleStr = getRoleString(user?.role);
+                    if (roleStr === 'SUPER_ADMIN') {
+                        return isHrPortal ? t('hr_role' as any) : isSecurityPortal ? t('security_role' as any) : t('super_admin_role' as any);
+                    }
+                    return roleStr ? t((roleStr.toLowerCase() + '_role') as any) : t('guest' as any);
+                  })()
                 )}
             </span>
             <span className="text-xl font-bold font-sans tracking-tight leading-none italic uppercase text-[#262626] mt-0.5">
@@ -122,17 +131,20 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
       </nav>
 
       {/* Secondary Actions (Notifications) */}
-      {(user?.role === 'SUPER_ADMIN' || user?.role === 'HR') && (
-        <div className="px-4 py-2">
-           <button 
-            onClick={() => setIsNotificationModalOpen(true)}
-            className="w-full h-10 flex items-center space-x-3 px-4 py-2 text-blue-600 bg-blue-50 border border-blue-100 hover:bg-blue-100 transition-all rounded-none"
-          >
-            <Send size={16} />
-            <span className="text-[11px] font-bold uppercase tracking-widest">Gửi thông báo</span>
-          </button>
-        </div>
-      )}
+      {(() => {
+          const roleStr = getRoleString(user?.role);
+          return (roleStr === 'SUPER_ADMIN' || roleStr === 'HR') && (
+            <div className="px-4 py-2">
+               <button 
+                onClick={() => setIsNotificationModalOpen(true)}
+                className="w-full h-10 flex items-center space-x-3 px-4 py-2 text-blue-600 bg-blue-50 border border-blue-100 hover:bg-blue-100 transition-all rounded-none"
+              >
+                <Send size={16} />
+                <span className="text-[11px] font-bold uppercase tracking-widest">Gửi thông báo</span>
+              </button>
+            </div>
+          );
+      })()}
 
       {/* Logout Action */}
       <div className="p-4 border-t border-[#E1E8ED] bg-gray-50/50">

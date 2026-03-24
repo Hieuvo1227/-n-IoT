@@ -275,7 +275,7 @@ export const ProfileManager: React.FC = () => {
                              <div className="w-full h-full bg-[#F8F9FA] flex items-center justify-center text-4xl font-bold font-sans text-[#4680FF] overflow-hidden">
                                 {avatarPreview || (user?.avatar_url) ? (
                                   <img 
-                                    src={avatarPreview || (user.avatar_url.startsWith('http') ? user.avatar_url : `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '')}${user.avatar_url}`)} 
+                                    src={avatarPreview || (user?.avatar_url?.startsWith('http') ? user.avatar_url : (user?.avatar_url ? `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '')}${user.avatar_url}` : undefined)) || undefined} 
                                     alt="Avatar" 
                                     className="w-full h-full object-cover" 
                                   />

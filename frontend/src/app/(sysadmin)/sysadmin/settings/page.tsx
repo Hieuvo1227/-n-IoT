@@ -18,7 +18,8 @@ import {
   Trash2,
   Activity,
   X,
-  Loader2
+  Loader2,
+  CheckCircle2
 } from 'lucide-react';
 import { Card } from '@/components/shared/Card';
 import { Button } from '@/components/shared/Button';
@@ -123,7 +124,7 @@ export default function GlobalSettingsPage() {
         toast({ title: 'Tối ưu Cơ sở dữ liệu', message: res.data.message, variant: 'success' });
         runDiagnostic();
       } else {
-        toast({ title: 'Cảnh báo', message: res.data.message || 'Có lỗi xảy ra', variant: 'warning' });
+        toast({ title: 'Cảnh báo', message: res.data.message || 'Có lỗi xảy ra', variant: 'info' });
       }
     } catch (error) {
       toast({ title: 'Thất bại', message: 'Không thể thực thi VACUUM ANALYZE. Vui lòng thử lại.', variant: 'error' });
@@ -162,10 +163,10 @@ export default function GlobalSettingsPage() {
         setSlowQueries(res.data.data);
         setShowSlowQueryModal(true);
       } else {
-        toast.error('Lỗi truy cập: ' + res.data.message);
+        toast({ title: 'Lỗi', message: 'Lỗi truy cập: ' + res.data.message, variant: 'error' });
       }
     } catch (err: any) {
-      toast.error('Lỗi khi tải Slow Queries');
+      toast({ title: 'Lỗi', message: 'Lỗi khi tải Slow Queries', variant: 'error' });
     } finally {
       setFetchingSlowQ(false);
     }
@@ -178,7 +179,7 @@ export default function GlobalSettingsPage() {
       if (res.data?.success) {
         toast({ title: 'Đã Dọn Cache', message: res.data.message, variant: 'success' });
       } else {
-        toast({ title: 'Cảnh báo', message: res.data.message || 'Có lỗi xảy ra', variant: 'warning' });
+        toast({ title: 'Cảnh báo', message: res.data.message || 'Có lỗi xảy ra', variant: 'info' });
       }
     } catch (error) {
       toast({ title: 'Thất bại', message: 'Không thể xóa bộ nhớ đệm toàn cục.', variant: 'error' });

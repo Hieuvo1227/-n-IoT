@@ -138,7 +138,7 @@ export class UsersService {
       'user.status', 'user.department', 'user.avatar_url', 'user.created_at',
       'role.id', 'role.role_name',
       'dept.id', 'dept.name',
-      'credentials.id', 'credentials.cred_type', 'credentials.is_active'
+      'credentials.id', 'credentials.cred_type', 'credentials.cred_value', 'credentials.is_active'
     ]);
 
     // Parallel Execution Optimization
@@ -388,13 +388,29 @@ export class UsersService {
       throw new Error(`Thẻ RFID UID ${rfidUid} đang được sử dụng bởi nhân viên khác (${existing.user?.full_name}).`);
     }
 
-    // 2. Vô hiệu hóa tất cả thẻ RFID cũ của user này
-    await this.credentialRepo.update(
-      { user: { id: userId }, cred_type: 'RFID', is_active: true },
-      { is_active: false },
-    );
+    // 2. Vô hiệu hóa tất cả thẻ RFID cũ của user này (Sử dụng QueryBuilder để chính xác hơn với relation)
+    await this.credentialRepo.createQueryBuilder()
+      .update(Credential)
+      .set({ is_active: false })
+      .where('user_id = :userId AND cred_type = :type AND is_active = :active', {
+        userId,
+        type: 'RFID',
+        active: true
+      })
+      .execute();
 
-    // 3. Tạo/Cập nhật credential mới
+    // 3. Tìm thẻ hiện có trong DB (đã exist nhưng inactive) hoặc tạo mới
+    const maybeExisting = await this.credentialRepo.findOne({
+      where: { cred_value: rfidUid },
+      relations: ['user']
+    });
+
+    if (maybeExisting) {
+      maybeExisting.user = user;
+      maybeExisting.is_active = true;
+      return this.credentialRepo.save(maybeExisting);
+    }
+
     const credential = this.credentialRepo.create({
       user,
       cred_type: 'RFID',

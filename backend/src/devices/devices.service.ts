@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Inject } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject, ConflictException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ClientProxy } from '@nestjs/microservices';
@@ -18,14 +18,27 @@ export class DevicesService {
   ) {}
 
   async create(createDeviceDto: CreateDeviceDto): Promise<Device> {
+    // 1. Check if MAC address already exists
+    const existing = await this.deviceRepo.findOne({ where: { mac_address: createDeviceDto.mac_address } });
+    if (existing) {
+      throw new ConflictException(`Thiết bị với mã MAC ${createDeviceDto.mac_address} đã tồn tại trong hệ thống.`);
+    }
+
+    if (createDeviceDto.mac_address && createDeviceDto.mac_address.length > 17) {
+      throw new BadRequestException('Mã MAC không đúng định dạng (tối đa 17 ký tự).');
+    }
+
     let zone: Zone | null = null;
-    if (createDeviceDto.zoneId !== undefined) {
+    // 2. Safe zoneId handling (check for numeric conversion if it's sent as string)
+    const zoneId = createDeviceDto.zoneId ? Number(createDeviceDto.zoneId) : null;
+    
+    if (zoneId && !isNaN(zoneId)) {
       zone = await this.zoneRepo.findOne({
-        where: { id: createDeviceDto.zoneId },
+        where: { id: zoneId },
       });
       if (!zone) {
         throw new NotFoundException(
-          `Zone with id ${createDeviceDto.zoneId} not found`,
+          `Zone with id ${zoneId} not found`,
         );
       }
     }
@@ -39,7 +52,7 @@ export class DevicesService {
     return this.deviceRepo.save(device);
   }
 
-  async findAll(options: { page?: number; limit?: number; search?: string } = {}): Promise<{ data: Device[]; total: number; page: number; limit: number; totalPages: number }> {
+  async findAll(options: { page?: number; limit?: number; search?: string } = {}): Promise<{ data: Device[]; total: number; page: number; limit: number; totalPages: number; serverTime: string }> {
     const { page = 1, limit = 10, search } = options;
     const skip = (page - 1) * limit;
 
@@ -64,7 +77,8 @@ export class DevicesService {
       total,
       page,
       limit,
-      totalPages: Math.ceil(total / limit)
+      totalPages: Math.ceil(total / limit),
+      serverTime: new Date().toISOString()
     };
   }
 
@@ -86,15 +100,20 @@ export class DevicesService {
     }
 
     if (updateDeviceDto.zoneId !== undefined) {
-      const zone = await this.zoneRepo.findOne({
-        where: { id: updateDeviceDto.zoneId },
-      });
-      if (!zone) {
-        throw new NotFoundException(
-          `Zone with id ${updateDeviceDto.zoneId} not found`,
-        );
+      const zoneId = updateDeviceDto.zoneId ? Number(updateDeviceDto.zoneId) : null;
+      if (zoneId && !isNaN(zoneId)) {
+        const zone = await this.zoneRepo.findOne({
+          where: { id: zoneId },
+        });
+        if (!zone) {
+          throw new NotFoundException(
+            `Zone with id ${zoneId} not found`,
+          );
+        }
+        device.zone = zone;
+      } else {
+        device.zone = null;
       }
-      device.zone = zone;
     }
 
     if (updateDeviceDto.device_name) {

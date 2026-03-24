@@ -4,6 +4,7 @@
   "description": "Backend NestJS cho hệ thống SAMS, xử lý nghiệp vụ và truy cập dữ liệu.",
   "scripts": {
     "start": "nest start",
+    "build": "nest build",
     "prestart:dev": "npx kill-port 3001",
     "start:dev": "nest start --watch"
   },
@@ -23,6 +24,7 @@
     "@nestjs/schedule": "^6.1.1",
     "@nestjs/serve-static": "^5.0.4",
     "@nestjs/swagger": "^11.0.0",
+    "@nestjs/throttler": "^6.5.0",
     "@nestjs/typeorm": "^11.0.0",
     "@nestjs/websockets": "^11.0.0",
     "bcrypt": "^6.0.0",
@@ -31,6 +33,7 @@
     "class-validator": "^0.14.1",
     "compression": "^1.8.1",
     "csv-parse": "^6.2.0",
+    "helmet": "^8.1.0",
     "json2csv": "^6.0.0-alpha.2",
     "mongoose": "^8.23.0",
     "mqtt": "^5.15.0",

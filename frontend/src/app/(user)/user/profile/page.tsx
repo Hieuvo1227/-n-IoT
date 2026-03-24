@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useRef } from 'react';
 import useSWR from 'swr';
 import { User, Lock, Mail, Phone, BadgeCheck, Camera, Save, Loader2, Activity, CreditCard, ShieldCheck } from 'lucide-react';

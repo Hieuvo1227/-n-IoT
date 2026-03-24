@@ -15,9 +15,10 @@ import { Logger } from '@nestjs/common';
 // Cho phép mọi origin kết nối (dùng CORS của socket.io)
 @WebSocketGateway({
   cors: {
-    origin: 'http://localhost:3000',
-    methods: ['GET', 'POST'],
+    origin: true,
+    credentials: true,
   },
+  transports: ['polling', 'websocket'],
 })
 export class LiveGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect

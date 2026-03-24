@@ -217,9 +217,9 @@ export default function AdminAccessRequestsPage() {
           </FormField>
 
           <div className="flex justify-end space-x-3 pt-4 border-t border-[#F0F0F0]">
-            <Button variant="outline" onClick={() => setDecisionModal(null)} disabled={!!processingId}>HỦY</Button>
+            <Button variant="secondary" onClick={() => setDecisionModal(null)} disabled={!!processingId}>HỦY</Button>
             <Button 
-              variant={decisionModal?.status === 'APPROVED' ? 'default' : 'destructive'} 
+              variant={decisionModal?.status === 'APPROVED' ? 'primary' : 'danger'} 
               onClick={handleAction}
               disabled={!!processingId}
             >

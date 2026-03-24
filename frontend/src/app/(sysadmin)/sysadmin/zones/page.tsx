@@ -256,7 +256,7 @@ export default function ZoneConfigurationPage() {
             <Button
               onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              variant="outline"
+              variant="secondary"
               className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0] rounded-none hover:bg-[#F8F9FA]"
             >
               Trước
@@ -281,7 +281,7 @@ export default function ZoneConfigurationPage() {
             <Button
               onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
               disabled={currentPage === totalPages}
-              variant="outline"
+              variant="secondary"
               className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0] rounded-none hover:bg-[#F8F9FA]"
             >
               Tiếp

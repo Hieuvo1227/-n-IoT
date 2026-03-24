@@ -68,6 +68,12 @@ export default function AuditLogsPage() {
     fetchLogs();
   };
 
+  const renderRoleLabel = (role: any) => {
+    if (!role) return 'GUEST';
+    if (typeof role === 'object') return role.role_name || 'UNKNOWN';
+    return String(role);
+  };
+
   const getEventDescription = (log: any) => {
     const { method, endpoint, payload } = log;
     
@@ -211,7 +217,7 @@ export default function AuditLogsPage() {
                          <div>
                             <p className="text-[9px] font-bold text-slate-400 uppercase">Đối tượng thực hiện</p>
                             <p className="text-sm font-black text-[#262626] uppercase tracking-tight">{log.actor_name}</p>
-                            <p className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest">{log.actor_role}</p>
+                            <p className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest">{renderRoleLabel(log.actor_role)}</p>
                          </div>
                       </div>
                       <div className="flex items-start space-x-4">
@@ -446,7 +452,7 @@ export default function AuditLogsPage() {
                       <td className="px-4 py-4 w-fit whitespace-nowrap">
                          <div className="flex flex-col">
                             <span className="text-[11px] font-black font-sans text-[#262626] uppercase tracking-tight">{log.actor_name}</span>
-                            <span className="text-[9px] font-bold text-[#4680FF] uppercase tracking-[0.15em] mt-1">{log.actor_role}</span>
+                            <span className="text-[9px] font-bold text-[#4680FF] uppercase tracking-[0.15em] mt-1">{renderRoleLabel(log.actor_role)}</span>
                          </div>
                       </td>
                       <td className="px-4 py-4 max-w-[250px] min-w-0">

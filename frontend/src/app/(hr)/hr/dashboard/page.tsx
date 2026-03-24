@@ -58,7 +58,7 @@ export default function HRDashboardPage() {
     <div className="space-y-6">
       <PageHeader 
         title="Thông tin Nhân sự"
-        description="Giám sát lực lượng lao động toàn diện và phân tích chính sách truy cập."
+        description="Quản lý danh tính tập trung. Cấp phát định danh phần cứng và phân tích hoạt động của nhân sự."
         portalName="NHÂN SỰ"
       />
 

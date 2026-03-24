@@ -3,12 +3,22 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files and install dependencies
+# Copy root package files
 COPY package*.json ./
+# Copy workspace package files
+COPY backend/package*.json ./backend/
+COPY frontend/package*.json ./frontend/
+COPY shared/package*.json ./shared/
+
+# Install dependencies
 RUN npm install
 
-# Copy source code and build
-COPY . .
+# Copy source code
+COPY frontend ./frontend
+COPY shared ./shared
+
+# Build frontend
+WORKDIR /app/frontend
 RUN npm run build
 
 # Stage 2: Runtime
@@ -17,11 +27,7 @@ FROM node:20-alpine
 WORKDIR /app
 
 # Copy necessary files from builder
-COPY --from=builder /app/package*.json ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/next.config.js ./next.config.js
+COPY --from=builder /app /app
 
 # Standard environment variables
 ENV NODE_ENV=production
@@ -29,4 +35,5 @@ ENV PORT=3000
 
 EXPOSE 3000
 
+WORKDIR /app/frontend
 CMD ["npm", "start"]

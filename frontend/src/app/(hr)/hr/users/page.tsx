@@ -290,11 +290,19 @@ export default function HRUsersPage() {
                           </td>
                           <td className="px-8 py-5">
                             {activeRfid ? (
-                               <span className="inline-flex px-3 py-1 bg-white text-[#4680FF] rounded-lg text-[10px] font-bold font-sans uppercase tracking-widest border border-[#F0F0F0]">
-                                 {activeRfid.uid}
-                               </span>
+                               <div className="flex items-center space-x-3 bg-[#F0F4FF]/50 border border-[#4680FF]/10 py-1.5 px-3 rounded-xl w-fit group-hover:bg-white transition-all shadow-sm shadow-blue-500/5">
+                                 <div className="w-6 h-6 bg-white text-[#4680FF] rounded-lg flex items-center justify-center shadow-sm">
+                                   <CreditCard size={12} />
+                                 </div>
+                                 <span className="text-[11px] font-bold font-mono text-[#4680FF] tracking-widest">
+                                   {activeRfid.uid}
+                                 </span>
+                               </div>
                             ) : (
-                              <span className="text-[10px] font-bold text-[#D9D9D9] uppercase tracking-widest">CHƯA GÁN THẺ</span>
+                               <div className="flex items-center space-x-2 opacity-50">
+                                 <CreditCard size={14} className="text-[#BFBFBF]" />
+                                 <span className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">Chưa gán thẻ</span>
+                               </div>
                             )}
                           </td>
                           <td className="px-8 py-5 text-right">

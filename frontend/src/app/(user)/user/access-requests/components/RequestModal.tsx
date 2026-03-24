@@ -6,7 +6,7 @@ import { FormField, Select, Input } from '@/components/shared/FormPrimitives';
 import { Button } from '@/components/shared/Button';
 import { useToast } from '@/components/shared/Toast';
 import apiClient from '@/lib/api-client';
-import { Loader2, Send } from 'lucide-material';
+import { Loader2, Send } from 'lucide-react';
 
 interface RequestModalProps {
   isOpen: boolean;
@@ -95,7 +95,7 @@ export const RequestModal: React.FC<RequestModalProps> = ({ isOpen, onClose, onS
         </FormField>
 
         <div className="flex justify-end space-x-3 pt-4 border-t border-[#F0F0F0]">
-          <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>HỦY BỎ</Button>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>HỦY BỎ</Button>
           <Button type="submit" disabled={submitting}>
             {submitting ? <Loader2 className="animate-spin" size={16} /> : <Send size={16} className="mr-2" />}
             GỬI YÊU CẦU

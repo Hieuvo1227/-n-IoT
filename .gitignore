@@ -26,9 +26,18 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Local env files
-.env*.local
+# ════════════════════════════════════════════════════════════
+#  🔒 SECURITY: Biến môi trường — KHÔNG BAO GIỜ commit file thật!
+#  ✅ Chỉ commit file .env.example (chứa biến rỗng/placeholder).
+# ════════════════════════════════════════════════════════════
 .env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
+
+# Uploads (avatars, documents) — không cần track
+backend/uploads/
 
 # IDEs
 .vscode/

@@ -1,4 +1,4 @@
-version: "3.8"
+name: sams-smart-access
 
 services:
   postgres:
@@ -7,12 +7,12 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: admin
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: LwZW4QNSvVyVsCVfvdu-7g
       POSTGRES_DB: sams_db
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - sams_postgres_data:/var/lib/postgresql/data
       - ./db-init/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
       - sams-network
@@ -23,11 +23,12 @@ services:
     restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_ROOT_PASSWORD: bjf1KyAac5CndzLjtxEZ7A
     ports:
       - "27017:27017"
     volumes:
-      - mongo_data:/data/db
+      - sams_mongo_data:/data/db
+      - sams_mongo_config:/data/configdb
     networks:
       - sams-network
 
@@ -35,34 +36,50 @@ services:
     image: emqx/emqx:5.3.0
     container_name: sams-mqtt
     restart: unless-stopped
+    environment:
+      EMQX_DASHBOARD__DEFAULT_USERNAME: admin
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: SamsAdm1n@2026
+      EMQX_ALLOW_ANONYMOUS: "true"
+      EMQX_LISTENERS__TCP__DEFAULT__BIND: "0.0.0.0:1883"
     ports:
       - "1883:1883"
       - "18083:18083"
+    volumes:
+      - sams_emqx_data:/opt/emqx/data
+      - sams_emqx_log:/opt/emqx/log
     networks:
       - sams-network
 
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: sams-backend
     restart: unless-stopped
     depends_on:
       - postgres
       - mongo
       - emqx
+    env_file:
+      - ./backend/.env
     environment:
-      DATABASE_URL: postgres://admin:password@postgres:5432/sams_db
-      MONGODB_URI: mongodb://admin:password@mongo:27017/sams_logs?authSource=admin
+      DATABASE_URL: postgres://admin:LwZW4QNSvVyVsCVfvdu-7g@postgres:5432/sams_db
+      MONGODB_URI: mongodb://admin:bjf1KyAac5CndzLjtxEZ7A@mongo:27017/sams_logs?authSource=admin
       MQTT_BROKER_URL: mqtt://emqx:1883
+      DB_SYNC: "false"
+      MQTT_PASSWORD: wEK9A_RWwSqejpz76qhf-w
       FRONTEND_URL: http://localhost:3000
     ports:
       - "3001:3001"
     volumes:
-      - ./backend/uploads:/app/uploads
+      - sams_backend_uploads:/app/uploads
     networks:
       - sams-network
 
   frontend:
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     container_name: sams-frontend
     restart: unless-stopped
     depends_on:
@@ -80,6 +97,10 @@ networks:
     driver: bridge
 
 volumes:
-  postgres_data:
-  mongo_data:
+  sams_postgres_data:
+  sams_mongo_data:
+  sams_mongo_config:
+  sams_emqx_data:
+  sams_emqx_log:
+  sams_backend_uploads:
 
