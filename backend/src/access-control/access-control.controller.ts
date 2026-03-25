@@ -9,6 +9,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { AlertWebsocketGateway } from '../websocket/alert.gateway';
+import { Role } from '../common/enums/role.enum';
 
 class TestSwipeDto {
   mac_address: string;
@@ -44,10 +45,10 @@ export class AccessControlController {
    */
   @Post('lockdown')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN', 'SECURITY')
+  @Roles(Role.SYSADMIN)
   @ApiOperation({ 
     summary: 'Kích hoạt khóa khẩn cấp toàn hệ thống',
-    description: 'Chỉ ADMIN/SECURITY mới có quyền. Gửi lệnh LOCKDOWN tới toàn bộ thiết bị qua MQTT và thông báo qua WS.'
+    description: 'Chỉ SYSADMIN mới có quyền. Gửi lệnh LOCKDOWN tới toàn bộ thiết bị qua MQTT và thông báo qua WS.'
   })
   @ApiResponse({ status: 201, description: 'Hệ thống đã chuyển sang trạng thái LOCKDOWN.' })
   async lockdown() {
@@ -71,7 +72,7 @@ export class AccessControlController {
    */
   @Post('unlock')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('ADMIN', 'SECURITY')
+  @Roles(Role.SYSADMIN)
   @ApiOperation({ 
     summary: 'Hủy khóa khẩn cấp',
     description: 'Khôi phục hệ thống về trạng thái hoạt động bình thường.'

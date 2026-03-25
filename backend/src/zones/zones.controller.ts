@@ -7,6 +7,7 @@ import { UpdateZoneDto } from './dto/update-zone.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Role } from '../common/enums/role.enum';
 
 @ApiTags('Zones')
 @Controller('zones')
@@ -23,7 +24,7 @@ export class ZonesController {
   @Post()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles(Role.SYSADMIN)
   @ApiOperation({ summary: 'Tạo vùng không gian mới' })
   @ApiResponse({ status: 201, description: 'Vùng mới đã được khởi tạo.' })
   create(@Body() createZoneDto: CreateZoneDto) {
@@ -34,7 +35,7 @@ export class ZonesController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @UseInterceptors(CacheInterceptor)
-  @Roles('SUPER_ADMIN', 'HR', 'ADMIN')
+  @Roles(Role.SYSADMIN, Role.HR)
   @ApiOperation({ summary: 'Danh sách tất cả các vùng' })
   findAll(
     @Query('page') page?: number,
@@ -52,7 +53,7 @@ export class ZonesController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @UseInterceptors(CacheInterceptor)
-  @Roles('SUPER_ADMIN', 'HR', 'ADMIN')
+  @Roles(Role.SYSADMIN, Role.HR)
   @ApiOperation({ summary: 'Lấy thông tin chi tiết một vùng' })
   findOne(@Param('id') id: string) {
     return this.zonesService.findOne(+id);
@@ -61,7 +62,7 @@ export class ZonesController {
   @Patch(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles(Role.SYSADMIN)
   @ApiOperation({ summary: 'Cập nhật thông tin vùng' })
   update(@Param('id') id: string, @Body() updateZoneDto: UpdateZoneDto) {
     return this.zonesService.update(+id, updateZoneDto);
@@ -70,7 +71,7 @@ export class ZonesController {
   @Delete(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles(Role.SYSADMIN)
   @ApiOperation({ summary: 'Xóa vùng khỏi hệ thống' })
   remove(@Param('id') id: string) {
     return this.zonesService.remove(+id);

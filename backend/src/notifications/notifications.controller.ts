@@ -4,6 +4,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Request as ExpressRequest } from 'express';
+import { Role } from '../common/enums/role.enum';
 
 @Controller('notifications')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -28,7 +29,7 @@ export class NotificationsController {
   }
 
   @Post('send')
-  @Roles('SUPER_ADMIN', 'HR')
+  @Roles(Role.SYSADMIN, Role.HR, Role.SECURITY)
   async sendNotification(
     @Body() body: { 
       targetType: 'ALL' | 'SPECIFIC' | 'DEPARTMENT', 
