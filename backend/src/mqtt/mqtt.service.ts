@@ -2,7 +2,7 @@ import { Logger, Injectable, OnModuleInit } from '@nestjs/common';
 import * as mqtt from 'mqtt';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, ILike } from 'typeorm';
 import { Device } from '../domain/entities/device.entity';
 import { Credential } from '../domain/entities/credential.entity';
 import { User } from '../domain/entities/user.entity';
@@ -98,16 +98,14 @@ export class MqttService implements OnModuleInit {
         relations: ['zone'],
       });
 
-      // Fallback: tìm bằng format không có dấu ":"
+      // Fallback: tìm bằng MAC format không có dấu ":" (ESP32 gửi không có dấu phân cách)
+      // Dùng ILIKE để không cần phân biệt hoa/thường — BỎ HOÀN TOÀN find()-all
       if (!device) {
         const rawMac = macFromTopic.replace(/:/g, '').toUpperCase();
-        const allDevices = await this.deviceRepository.find({
-          select: ['id', 'mac_address', 'device_name', 'status', 'uptime', 'memory_usage'],
+        device = await this.deviceRepository.findOne({
+          where: { mac_address: ILike(rawMac) },
           relations: ['zone'],
         });
-        device = allDevices.find(
-          d => d.mac_address.replace(/:/g, '').toUpperCase() === rawMac
-        ) || null;
       }
 
       if (device) {
