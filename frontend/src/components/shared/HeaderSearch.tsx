@@ -39,70 +39,70 @@ const INTENTS: Intent[] = [
     id: 'users', keywords: ['nhân viên','nhân sự','nhân viên','users','employees','staff','people','người','onboard','tiếp nhận'],
     label: 'Quản lý Nhân sự', labelEn: 'Employee Management',
     description: 'Danh sách nhân viên, RFID, thẻ truy cập', icon: <Users size={14} />,
-    href: '/hr/users', roles: ['HR', 'SUPER_ADMIN'],
+    href: '/hr/users', roles: ['HR', 'SYSADMIN'],
   },
   // Zones
   {
     id: 'zones', keywords: ['zone','khu vực','vùng','area','phòng','floor','tầng','khu','vị trí'],
     label: 'Khu vực (Zones)', labelEn: 'Access Zones',
     description: 'Quản lý khu vực vật lý trong tòa nhà', icon: <MapPin size={14} />,
-    href: '/sysadmin/zones', roles: ['SUPER_ADMIN'],
+    href: '/sysadmin/zones', roles: ['SYSADMIN'],
   },
   // Devices / IoT
   {
     id: 'devices', keywords: ['thiết bị','device','iot','esp32','node','nodes','máy','hardware','reader','đầu đọc','raspberry','arduino','mqtt'],
     label: 'Thiết bị IoT', labelEn: 'IoT Nodes',
     description: 'Trạng thái ESP32, reboot, heartbeat', icon: <Cpu size={14} />,
-    href: '/sysadmin/nodes', roles: ['SUPER_ADMIN'],
+    href: '/sysadmin/nodes', roles: ['SYSADMIN'],
   },
   // Alerts
   {
     id: 'alerts', keywords: ['cảnh báo','alert','alarm','sự cố','incident','warning','nguy','nguy hiểm','threat','risk','xâm nhập','intrusion'],
     label: 'Cảnh báo An ninh', labelEn: 'Security Alerts',
     description: 'Xử lý sự cố bảo mật đang chờ', icon: <Shield size={14} />,
-    href: '/security/alerts', roles: ['SECURITY', 'SUPER_ADMIN'],
+    href: '/security/alerts', roles: ['SECURITY', 'SYSADMIN'],
   },
   // Live Monitor
   {
     id: 'monitor', keywords: ['live','monitor','giám sát','trực tiếp','real-time','realtime','luồng','stream','camera','stream','xem trực tiếp'],
     label: 'Live Monitor', labelEn: 'Live Feed',
     description: 'Màn hình giám sát truy cập thời gian thực', icon: <AlarmClock size={14} />,
-    href: '/security/live-monitor', roles: ['SECURITY', 'SUPER_ADMIN'],
+    href: '/security/live-monitor', roles: ['SECURITY', 'SYSADMIN'],
   },
   // Audit
   {
     id: 'audit', keywords: ['audit','log','nhật ký','lịch sử','history','activity','hoạt động','ai đã','ai làm','log','ghi lại','trace','track'],
     label: 'Nhật ký Audit', labelEn: 'Audit Logs',
     description: 'Sổ cái bất biến tất cả thao tác Admin', icon: <FileSearch size={14} />,
-    href: '/sysadmin/audit', roles: ['SUPER_ADMIN'],
+    href: '/sysadmin/audit', roles: ['SYSADMIN'],
   },
   // Lockdown
   {
     id: 'lockdown', keywords: ['lockdown','khóa','lock','phong tỏa','khẩn cấp','emergency','dừng','close all','tắt cửa','cấm vào'],
     label: '🔴 Kích hoạt Lockdown', labelEn: 'Emergency Lockdown',
     description: 'Phong tỏa toàn bộ tòa nhà ngay lập tức', icon: <Zap size={14} />,
-    href: '__lockdown__', roles: ['SECURITY', 'SUPER_ADMIN'],
+    href: '__lockdown__', roles: ['SECURITY', 'SYSADMIN'],
   },
   // Access rules
   {
     id: 'rules', keywords: ['rule','quy tắc','quy định','policy','permission','quyền','truy cập','access control','ma trận','matrix','schedule','giờ làm','giờ vào'],
     label: 'Ma trận Truy cập', labelEn: 'Access Rules',
     description: 'Cấu hình Role × Zone × Giờ hoạt động', icon: <Key size={14} />,
-    href: '/sysadmin/access-matrix', roles: ['SUPER_ADMIN', 'HR'],
+    href: '/sysadmin/access-matrix', roles: ['SYSADMIN', 'HR'],
   },
   // Departments
   {
     id: 'depts', keywords: ['phòng ban','department','dept','bộ phận','đơn vị','org','tổ chức','team','nhóm'],
     label: 'Phòng ban', labelEn: 'Departments',
     description: 'Cấu trúc tổ chức và phân cấp nhân sự', icon: <Building2 size={14} />,
-    href: '/sysadmin/departments', roles: ['SUPER_ADMIN', 'HR'],
+    href: '/sysadmin/departments', roles: ['SYSADMIN', 'HR'],
   },
   // RFID
   {
     id: 'rfid', keywords: ['rfid','thẻ','card','swipe','quẹt','tag','badge','cấp thẻ','thu hồi','revoke'],
     label: 'Quản lý RFID', labelEn: 'RFID Cards',
     description: 'Gán & thu hồi thẻ RFID nhân viên', icon: <Key size={14} />,
-    href: '/hr/rfid-management', roles: ['HR', 'SUPER_ADMIN'],
+    href: '/hr/rfid-management', roles: ['HR', 'SYSADMIN'],
   },
   // QR Credential
   {
@@ -123,7 +123,7 @@ const INTENTS: Intent[] = [
     id: 'reports', keywords: ['báo cáo','report','export','csv','thống kê','statistics','phân tích','analytics','xuất','summary','tháng','tổng hợp'],
     label: 'Báo cáo', labelEn: 'Reports',
     description: 'Xuất báo cáo truy cập theo phòng ban', icon: <FileSearch size={14} />,
-    href: '/hr/reports', roles: ['HR', 'SUPER_ADMIN'],
+    href: '/hr/reports', roles: ['HR', 'SYSADMIN'],
   },
   // Profile
   {
@@ -144,11 +144,11 @@ const INTENTS: Intent[] = [
 // Popular fallback suggestions when query is empty
 const POPULAR: { label: string; labelEn: string; icon: React.ReactNode; href: string; roles?: string[] }[] = [
   { label: 'Dashboard', labelEn: 'Dashboard', icon: <LayoutDashboard size={14} />, href: '' },
-  { label: 'Nhân sự', labelEn: 'Employees', icon: <Users size={14} />, href: '/hr/users', roles: ['HR', 'SUPER_ADMIN'] },
-  { label: 'Cảnh báo', labelEn: 'Alerts', icon: <Shield size={14} />, href: '/security/alerts', roles: ['SECURITY', 'SUPER_ADMIN'] },
-  { label: 'Live Monitor', labelEn: 'Live Monitor', icon: <AlarmClock size={14} />, href: '/security/live-monitor', roles: ['SECURITY', 'SUPER_ADMIN'] },
+  { label: 'Nhân sự', labelEn: 'Employees', icon: <Users size={14} />, href: '/hr/users', roles: ['HR', 'SYSADMIN'] },
+  { label: 'Cảnh báo', labelEn: 'Alerts', icon: <Shield size={14} />, href: '/security/alerts', roles: ['SECURITY', 'SYSADMIN'] },
+  { label: 'Live Monitor', labelEn: 'Live Monitor', icon: <AlarmClock size={14} />, href: '/security/live-monitor', roles: ['SECURITY', 'SYSADMIN'] },
   { label: 'QR Truy cập', labelEn: 'QR Access', icon: <Key size={14} />, href: '/user/credential', roles: ['USER'] },
-  { label: 'Nhật ký Audit', labelEn: 'Audit', icon: <FileSearch size={14} />, href: '/sysadmin/audit', roles: ['SUPER_ADMIN'] },
+  { label: 'Nhật ký Audit', labelEn: 'Audit', icon: <FileSearch size={14} />, href: '/sysadmin/audit', roles: ['SYSADMIN'] },
 ];
 
 // ───────────────────────────────────────────────────────────────
@@ -279,7 +279,7 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
 
       try {
         // Users — HR/Admin
-        if (['HR', 'SUPER_ADMIN'].includes(role)) {
+        if (['HR', 'SYSADMIN'].includes(role)) {
           const res = await apiClient.get(`/users?search=${encodeURIComponent(debouncedQuery)}&limit=5`);
           const items = res.data?.data || [];
           items.forEach((u: any) => {
@@ -297,11 +297,10 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
         }
 
         // Zones — Admin
-        if (role === 'SUPER_ADMIN') {
-          const res = await apiClient.get('/zones');
-          const zones: any[] = res.data || [];
-          zones.filter((z: any) => z.name?.toLowerCase().includes(debouncedQuery.toLowerCase()))
-            .slice(0, 3).forEach((z: any) => {
+        if (role === 'SYSADMIN') {
+          const res = await apiClient.get(`/zones?search=${encodeURIComponent(debouncedQuery)}&limit=3`);
+          const zones: any[] = res.data?.data || res.data || [];
+          zones.slice(0, 3).forEach((z: any) => {
               results.push({
                 id: `z-${z.id}`,
                 label: z.name,
@@ -314,7 +313,7 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
         }
 
         // Departments — HR/Admin
-        if (['HR', 'SUPER_ADMIN'].includes(role)) {
+        if (['HR', 'SYSADMIN'].includes(role)) {
           const res = await apiClient.get('/departments');
           const depts: any[] = res.data || [];
           depts.filter((d: any) => d.name?.toLowerCase().includes(debouncedQuery.toLowerCase()))
@@ -331,13 +330,10 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
         }
 
         // IoT Devices — Admin
-        if (role === 'SUPER_ADMIN') {
-          const res = await apiClient.get('/devices');
-          const devices: any[] = res.data || [];
-          devices.filter((d: any) =>
-            d.device_name?.toLowerCase().includes(debouncedQuery.toLowerCase()) ||
-            d.mac_address?.toLowerCase().includes(debouncedQuery.toLowerCase())
-          ).slice(0, 3).forEach((d: any) => {
+        if (role === 'SYSADMIN') {
+          const res = await apiClient.get(`/devices?search=${encodeURIComponent(debouncedQuery)}&limit=3`);
+          const devices: any[] = res.data?.data || res.data || [];
+          devices.slice(0, 3).forEach((d: any) => {
             results.push({
               id: `dev-${d.id}`,
               label: d.device_name || d.mac_address,

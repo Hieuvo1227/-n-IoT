@@ -22,7 +22,7 @@ export const WorkspaceSwitcher: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  if (user?.role !== 'SUPER_ADMIN') return null;
+  if (user?.role !== 'SYSADMIN') return null;
 
   const workspaces = [
     {

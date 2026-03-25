@@ -25,7 +25,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 
   // Map roles to Vietnamese titles for the portal badge
   const roleMap: Record<string, string> = {
-    'SUPER_ADMIN': 'QUẢN TRỊ ADMIN',
+    'SYSADMIN': 'QUẢN TRỊ ADMIN',
     'HR': 'NHÂN SỰ & CÔNG TÁC',
     'SECURITY': 'AN NINH TÒA NHÀ',
     'USER': 'CỔNG NGƯỜI DÙNG'

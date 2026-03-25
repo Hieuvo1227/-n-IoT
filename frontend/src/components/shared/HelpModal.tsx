@@ -24,7 +24,7 @@ const ROLE_GUIDES: Record<string, {
   icon: React.ReactNode;
   sections: { icon: React.ReactNode; title: string; items: string[] }[];
 }> = {
-  SUPER_ADMIN: {
+  SYSADMIN: {
     title: 'Hướng dẫn SysAdmin',
     color: '#4680FF',
     icon: <Shield size={20} />,
@@ -205,7 +205,7 @@ const SHORTCUTS: { key: string; desc: string; roles?: string[] }[] = [
   { key: '↑ ↓', desc: 'Di chuyển giữa các mục trong Palette' },
   { key: 'Enter', desc: 'Mở mục được chọn' },
   { key: 'Esc', desc: 'Đóng Palette hoặc Modal' },
-  { key: 'Ctrl + K → "lock"', desc: 'Tìm nhanh lệnh Lockdown', roles: ['SECURITY', 'SUPER_ADMIN'] },
+  { key: 'Ctrl + K → "lock"', desc: 'Tìm nhanh lệnh Lockdown', roles: ['SECURITY', 'SYSADMIN'] },
 ];
 
 // ── FAQ ───────────────────────────────────────────────
@@ -223,12 +223,12 @@ const FAQ: { q: string; a: string; roles?: string[] }[] = [
   {
     q: 'ESP32 hiển thị Offline trong IoT Nodes?',
     a: 'Kiểm tra nguồn điện và kết nối WiFi của thiết bị. Thử nhấn "Reboot" từ IoT Nodes dashboard. Nếu vẫn lỗi sau 2 phút, thiết bị có thể cần kiểm tra vật lý.',
-    roles: ['SUPER_ADMIN'],
+    roles: ['SYSADMIN'],
   },
   {
     q: 'Làm sao để xem ai đã vào cửa lúc X giờ?',
     a: 'SysAdmin/Security: Mở Live Monitor lọc theo thời gian, hoặc vào Audit Logs để tra cứu chi tiết. HR: vào Reports lọc theo nhân sự và ngày.',
-    roles: ['SUPER_ADMIN', 'HR', 'SECURITY'],
+    roles: ['SYSADMIN', 'HR', 'SECURITY'],
   },
   {
     q: 'Tôi quên mật khẩu, làm sao đặt lại?',
@@ -237,7 +237,7 @@ const FAQ: { q: string; a: string; roles?: string[] }[] = [
   {
     q: 'Risk Score là gì?',
     a: 'Risk Score (0-100) đo mức độ bất thường của chuỗi quẹt thẻ trong 5 phút gần nhất. Score ≥ 75 → Tạo Security Alert tự động và phát cảnh báo âm thanh.',
-    roles: ['SECURITY', 'SUPER_ADMIN'],
+    roles: ['SECURITY', 'SYSADMIN'],
   },
 ];
 

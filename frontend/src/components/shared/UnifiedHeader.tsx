@@ -19,7 +19,7 @@ const getRoleString = (role: any): string => {
 const getPortalPrefix = (role?: any): string => {
   const roleStr = getRoleString(role);
   switch (roleStr) {
-    case 'SUPER_ADMIN': return '/sysadmin';
+    case 'SYSADMIN': return '/sysadmin';
     case 'HR': return '/hr';
     case 'SECURITY': return '/security';
     case 'USER': return '/user';
@@ -41,7 +41,7 @@ export const UnifiedHeader: React.FC = () => {
   const getPortalColor = () => {
     const roleStr = getRoleString(user?.role);
     switch (roleStr) {
-      case 'SUPER_ADMIN': return 'var(--role-admin)';
+      case 'SYSADMIN': return 'var(--role-admin)';
       case 'HR': return 'var(--role-hr)';
       case 'SECURITY': return 'var(--role-security)';
       default: return 'var(--role-user)';
@@ -73,7 +73,7 @@ export const UnifiedHeader: React.FC = () => {
                   ) : (
                     (() => {
                       const roleStr = getRoleString(user?.role);
-                      if (roleStr === 'SUPER_ADMIN') {
+                      if (roleStr === 'SYSADMIN') {
                         return isHrPortal ? t('hr_personnel_title' as any) : isSecurityPortal ? t('security_guard_title' as any) : t('super_admin_role' as any);
                       }
                       return roleStr ? t((roleStr.toLowerCase() + '_role') as any) : t('guest' as any);
@@ -103,8 +103,8 @@ export const UnifiedHeader: React.FC = () => {
 
         {/* Actions */}
         <div className="flex items-center space-x-3">
-          {/* Portal Switcher - RESTRICTED TO SUPER_ADMIN */}
-          {getRoleString(user?.role) === 'SUPER_ADMIN' && (
+          {/* Portal Switcher - RESTRICTED TO SYSADMIN */}
+          {getRoleString(user?.role) === 'SYSADMIN' && (
             <div className="relative group">
               <button className="h-9 px-4 bg-[#F0F4FF] border border-[#4680FF]/10 text-[#4680FF] hover:bg-[#4680FF] hover:text-white rounded-none text-[10px] font-bold font-sans uppercase tracking-widest flex items-center space-x-2 transition-all">
                 <LayoutGrid size={14} />

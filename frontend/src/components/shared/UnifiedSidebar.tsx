@@ -56,7 +56,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
 
   const getPortalColor = () => {
     const roleStr = getRoleString(user?.role);
-    if (roleStr === 'SUPER_ADMIN') {
+    if (roleStr === 'SYSADMIN') {
         if (isHrPortal) return 'var(--role-hr)';
         if (isSecurityPortal) return 'var(--role-security)';
         return 'var(--role-admin)';
@@ -84,7 +84,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
                 ) : (
                   (() => {
                     const roleStr = getRoleString(user?.role);
-                    if (roleStr === 'SUPER_ADMIN') {
+                    if (roleStr === 'SYSADMIN') {
                         return isHrPortal ? t('hr_role' as any) : isSecurityPortal ? t('security_role' as any) : t('super_admin_role' as any);
                     }
                     return roleStr ? t((roleStr.toLowerCase() + '_role') as any) : t('guest' as any);
@@ -133,7 +133,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
       {/* Secondary Actions (Notifications) */}
       {(() => {
           const roleStr = getRoleString(user?.role);
-          return (roleStr === 'SUPER_ADMIN' || roleStr === 'HR') && (
+          return (roleStr === 'SYSADMIN' || roleStr === 'HR') && (
             <div className="px-4 py-2">
                <button 
                 onClick={() => setIsNotificationModalOpen(true)}

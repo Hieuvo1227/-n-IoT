@@ -60,73 +60,73 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     {
       id: 'nav-dashboard', label: 'Dashboard', description: 'Bảng điều khiển tổng quan',
       icon: <LayoutDashboard size={15} />, group: '🧭 Điều hướng',
-      action: () => { router.push(`/${role === 'SUPER_ADMIN' ? 'sysadmin' : role === 'HR' ? 'hr' : role === 'SECURITY' ? 'security' : 'user'}/dashboard`); onClose(); },
+      action: () => { router.push(`/${role === 'SYSADMIN' ? 'sysadmin' : role === 'HR' ? 'hr' : role === 'SECURITY' ? 'security' : 'user'}/dashboard`); onClose(); },
     },
     {
       id: 'nav-profile', label: 'Hồ sơ cá nhân', description: 'Xem & chỉnh sửa thông tin',
       icon: <User size={15} />, group: '🧭 Điều hướng',
-      action: () => { router.push(`/${role === 'SUPER_ADMIN' ? 'sysadmin' : role === 'HR' ? 'hr' : role === 'SECURITY' ? 'security' : 'user'}/profile`); onClose(); },
+      action: () => { router.push(`/${role === 'SYSADMIN' ? 'sysadmin' : role === 'HR' ? 'hr' : role === 'SECURITY' ? 'security' : 'user'}/profile`); onClose(); },
     },
     {
       id: 'nav-settings', label: 'Cài đặt', description: 'Cấu hình cá nhân',
       icon: <Settings size={15} />, group: '🧭 Điều hướng',
-      action: () => { router.push(`/${role === 'SUPER_ADMIN' ? 'sysadmin' : role === 'HR' ? 'hr' : role === 'SECURITY' ? 'security' : 'user'}/settings`); onClose(); },
+      action: () => { router.push(`/${role === 'SYSADMIN' ? 'sysadmin' : role === 'HR' ? 'hr' : role === 'SECURITY' ? 'security' : 'user'}/settings`); onClose(); },
     },
     // Management — HR/Admin
     {
       id: 'mgmt-users', label: 'Quản lý Nhân sự', description: 'Danh sách nhân viên & thẻ RFID',
-      icon: <Users size={15} />, group: '👥 Quản lý', roles: ['HR', 'SUPER_ADMIN'],
+      icon: <Users size={15} />, group: '👥 Quản lý', roles: ['HR', 'SYSADMIN'],
       action: () => { router.push('/hr/users'); onClose(); },
     },
     {
       id: 'mgmt-zones', label: 'Khu vực (Zones)', description: 'Quản lý khu vực vật lý',
-      icon: <MapPin size={15} />, group: '👥 Quản lý', roles: ['SUPER_ADMIN'],
+      icon: <MapPin size={15} />, group: '👥 Quản lý', roles: ['SYSADMIN'],
       action: () => { router.push('/sysadmin/zones'); onClose(); },
     },
     {
       id: 'mgmt-departments', label: 'Phòng ban', description: 'Cấu trúc phòng ban tổ chức',
-      icon: <Building2 size={15} />, group: '👥 Quản lý', roles: ['SUPER_ADMIN', 'HR'],
+      icon: <Building2 size={15} />, group: '👥 Quản lý', roles: ['SYSADMIN', 'HR'],
       action: () => { router.push('/sysadmin/departments'); onClose(); },
     },
     {
       id: 'mgmt-nodes', label: 'Thiết bị IoT', description: 'Trạng thái node ESP32',
-      icon: <Cpu size={15} />, group: '👥 Quản lý', roles: ['SUPER_ADMIN'],
+      icon: <Cpu size={15} />, group: '👥 Quản lý', roles: ['SYSADMIN'],
       action: () => { router.push('/sysadmin/nodes'); onClose(); },
     },
     {
       id: 'mgmt-access-matrix', label: 'Ma trận Truy cập', description: 'Cấu hình Rule Role × Zone × Time',
-      icon: <ClipboardList size={15} />, group: '👥 Quản lý', roles: ['SUPER_ADMIN', 'HR'],
+      icon: <ClipboardList size={15} />, group: '👥 Quản lý', roles: ['SYSADMIN', 'HR'],
       action: () => { router.push('/sysadmin/access-matrix'); onClose(); },
     },
     {
       id: 'mgmt-rfid', label: 'Quản lý RFID', description: 'Gán & thu hồi thẻ RFID nhân viên',
-      icon: <Key size={15} />, group: '👥 Quản lý', roles: ['HR', 'SUPER_ADMIN'],
+      icon: <Key size={15} />, group: '👥 Quản lý', roles: ['HR', 'SYSADMIN'],
       action: () => { router.push('/hr/rfid-management'); onClose(); },
     },
     {
       id: 'mgmt-audit', label: 'Nhật ký Audit', description: 'Sổ cái bất biến thao tác Admin',
-      icon: <FileSearch size={15} />, group: '👥 Quản lý', roles: ['SUPER_ADMIN'],
+      icon: <FileSearch size={15} />, group: '👥 Quản lý', roles: ['SYSADMIN'],
       action: () => { router.push('/sysadmin/audit'); onClose(); },
     },
     {
       id: 'mgmt-reports', label: 'Báo cáo Nhân sự', description: 'Báo cáo truy cập theo tháng & phòng ban',
-      icon: <FileSearch size={15} />, group: '👥 Quản lý', roles: ['HR', 'SUPER_ADMIN'],
+      icon: <FileSearch size={15} />, group: '👥 Quản lý', roles: ['HR', 'SYSADMIN'],
       action: () => { router.push('/hr/reports'); onClose(); },
     },
     // Quick Actions — Security/Admin
     {
       id: 'action-live-monitor', label: 'Live Monitor', description: 'Màn hình giám sát thời gian thực',
-      icon: <AlarmClock size={15} />, group: '⚡ Hành động nhanh', roles: ['SECURITY', 'SUPER_ADMIN'],
+      icon: <AlarmClock size={15} />, group: '⚡ Hành động nhanh', roles: ['SECURITY', 'SYSADMIN'],
       action: () => { router.push('/security/live-monitor'); onClose(); },
     },
     {
       id: 'action-alerts', label: 'Cảnh báo An ninh', description: 'Xem & xử lý cảnh báo đang chờ',
-      icon: <ShieldAlert size={15} />, group: '⚡ Hành động nhanh', roles: ['SECURITY', 'SUPER_ADMIN'],
+      icon: <ShieldAlert size={15} />, group: '⚡ Hành động nhanh', roles: ['SECURITY', 'SYSADMIN'],
       action: () => { router.push('/security/alerts'); onClose(); },
     },
     {
       id: 'action-lockdown', label: '🔴 Kích hoạt Lockdown', description: 'Phong tỏa toàn bộ tòa nhà ngay lập tức',
-      icon: <Zap size={15} />, group: '⚡ Hành động nhanh', roles: ['SECURITY', 'SUPER_ADMIN'],
+      icon: <Zap size={15} />, group: '⚡ Hành động nhanh', roles: ['SECURITY', 'SYSADMIN'],
       danger: true,
       action: async () => {
         onClose();
@@ -181,7 +181,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
       try {
         // Search users (HR/Admin only)
-        if (['HR', 'SUPER_ADMIN'].includes(role)) {
+        if (['HR', 'SYSADMIN'].includes(role)) {
           const resp = await apiClient.get(`/users?search=${encodeURIComponent(debouncedQuery)}&limit=4`);
           const users = resp.data?.data || [];
           users.forEach((u: any) => {
@@ -197,7 +197,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         }
 
         // Search zones (Admin only)
-        if (role === 'SUPER_ADMIN') {
+        if (role === 'SYSADMIN') {
           const resp = await apiClient.get(`/zones`);
           const zones: any[] = resp.data || [];
           const matched = zones.filter((z: any) =>
@@ -216,7 +216,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         }
 
         // Search departments (Admin/HR)
-        if (['HR', 'SUPER_ADMIN'].includes(role)) {
+        if (['HR', 'SYSADMIN'].includes(role)) {
           const resp = await apiClient.get(`/departments`);
           const depts: any[] = resp.data || [];
           const matched = depts.filter((d: any) =>
@@ -235,7 +235,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         }
 
         // Search devices (Admin only)
-        if (role === 'SUPER_ADMIN') {
+        if (role === 'SYSADMIN') {
           const resp = await apiClient.get('/devices');
           const devices: any[] = resp.data || [];
           const matched = devices.filter((d: any) =>
