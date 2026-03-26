@@ -169,18 +169,25 @@ export class SettingsService implements OnModuleInit {
   }
 
   async onModuleInit() {
-    // Ensure at least one settings record exists
-    const count = await this.settingsRepo.count();
-    if (count === 0) {
-      const defaultSettings = this.settingsRepo.create({
-        qr_token_ttl: 30,
-        max_failed_attempts: 5,
-        system_maintenance_mode: false,
-        mqtt_broadcast_topic: 'sams/system/broadcast',
-      });
-      await this.settingsRepo.save(defaultSettings);
+    try {
+      // Ensure at least one settings record exists
+      const count = await this.settingsRepo.count();
+      if (count === 0) {
+        const defaultSettings = this.settingsRepo.create({
+          qr_token_ttl: 30,
+          max_failed_attempts: 5,
+          system_maintenance_mode: false,
+          mqtt_broadcast_topic: 'sams/system/broadcast',
+        });
+        await this.settingsRepo.save(defaultSettings);
+      }
+    } catch (error: any) {
+      // Table may not exist yet on first boot (DB_SYNC runs async).
+      // This is non-fatal — settings will be created on next restart.
+      console.warn('[SettingsService] onModuleInit skipped (table may not exist yet):', error.message);
     }
   }
+
 
   async getSettings(): Promise<SystemSetting> {
     // Check cache first

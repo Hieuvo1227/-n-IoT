@@ -43,8 +43,8 @@ export default function SysAdminDashboard() {
     return (
       <div className="flex h-[400px] flex-col items-center justify-center space-y-4 text-red-500">
         <ShieldAlert size={48} className="animate-pulse" />
-        <p className="text-sm font-bold uppercase tracking-widest">Lỗi kết nối Phân tích Hệ thống</p>
-        <button onClick={() => mutate()} className="text-[10px] text-[#4680FF] underline mt-2">Thử lại</button>
+        <p className="text-sm font-bold uppercase tracking-widest">{t('connectivity_error_title' as any)}</p>
+        <button onClick={() => mutate()} className="text-[10px] text-[#4680FF] underline mt-2">{t('retry_btn' as any)}</button>
       </div>
     );
   }
@@ -90,10 +90,10 @@ export default function SysAdminDashboard() {
 
   const handleRebootCluster = async () => {
     const isConfirmed = await confirm({
-      title: 'Xác nhận khởi động lại Cluster',
-      message: 'Bạn có chắc chắn muốn khởi động lại toàn bộ Cluster MQTT? Tất cả thiết bị sẽ bị ngắt kết nối tạm thời và dữ liệu realtime có thể bị gián đoạn.',
+      title: t('confirm_reboot_title' as any),
+      message: t('confirm_reboot_msg' as any),
       type: 'danger',
-      confirmText: 'Khởi động lại ngay'
+      confirmText: t('confirm_reboot_btn' as any)
     });
 
     if (!isConfirmed) return;
@@ -101,14 +101,14 @@ export default function SysAdminDashboard() {
     try {
       await apiClient.put('/devices/reboot-all');
       toast({
-        title: 'Đã khởi động lại Cụm hệ thống',
-        message: 'Lệnh Reboot đã được phát tới toàn bộ thiết bị trong surveillance grid.',
+        title: t('reboot_success_title' as any),
+        message: t('reboot_success_msg' as any),
         variant: 'success'
       });
     } catch (e: any) {
       toast({
-        title: 'Lỗi Kết nối Hệ thống',
-        message: e?.response?.data?.message || 'Lỗi khi phát lệnh reboot tới cluster.',
+        title: t('reboot_error_title' as any),
+        message: e?.response?.data?.message || t('reboot_error_msg' as any),
         variant: 'error'
       });
     }
@@ -116,13 +116,10 @@ export default function SysAdminDashboard() {
 
   const handleEmergencyStop = async () => {
     const isConfirmed = await confirm({
-      title: '⚠️ XÁC NHẬN DỪNG KHẨN CẤP',
-      message:
-        'Lệnh này sẽ KHÓA TOÀN BỘ hệ thống ra vào trong vòng 500ms qua broadcast MQTT. ' +
-        'Tất cả cửa sẽ DỪng hoạt động cho đến khi Admin gỡ lệnh khóa. ' +
-        'Hành động này sẽ được ghi vào Audit Log. Bạn có chắc chắn?',
+      title: t('confirm_emergency_title' as any),
+      message: t('confirm_emergency_msg' as any),
       type: 'danger',
-      confirmText: 'KÍCH HOẠT NGAY',
+      confirmText: t('confirm_emergency_btn' as any),
     });
 
     if (!isConfirmed) return;
@@ -131,14 +128,14 @@ export default function SysAdminDashboard() {
       setIsEmergencyLoading(true);
       await apiClient.post('/access-control/lockdown');
       toast({
-        title: '🔴 LỆNH KHÓA ĐÃ KÍCH HOẠT',
-        message: 'Toàn bộ thiết bị đã nhận lệnh. Truy cập vào trang Live Monitor để giám sát.',
+        title: t('emergency_active_title' as any),
+        message: t('emergency_active_msg' as any),
         variant: 'error',
       });
     } catch (e: any) {
       toast({
-        title: 'THẤT BẠI',
-        message: e?.response?.data?.message || 'Không thể gửi lệnh khóa khẩn cấp.',
+        title: t('emergency_error_title' as any),
+        message: e?.response?.data?.message || t('emergency_error_msg' as any),
         variant: 'error',
       });
     } finally {
@@ -149,9 +146,9 @@ export default function SysAdminDashboard() {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <PageHeader 
-        title={t('dashboard' as any) || "Trạm Điều Khiển Trung Tâm"} 
-        description="Giám sát tổng quan hệ thống SAMS, trạng thái thiết bị IoT và phân tích an ninh theo thời gian thực."
-        portalName="QUẢN TRỊ ADMIN"
+        title={t('sysadmin_dash_title' as any)} 
+        description={t('sysadmin_dash_desc' as any)}
+        portalName={t('sysadmin_portal_name' as any)}
       />
       
       {/* Rest of the metrics grid remains the same... */}
@@ -161,11 +158,11 @@ export default function SysAdminDashboard() {
               <div className="p-3 bg-blue-50 rounded-none text-[#4680FF]">
                  <Users size={20} />
               </div>
-              <span className="text-[10px] font-bold font-sans text-emerald-500 uppercase tracking-widest">Đang hoạt động</span>
+              <span className="text-[10px] font-bold font-sans text-emerald-500 uppercase tracking-widest">{t('active_status' as any)}</span>
            </div>
            <div className="mt-6">
               <div className="text-3xl font-bold font-sans text-[#262626] tracking-tight">{totalUsers.toLocaleString()}</div>
-              <div className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest mt-1">Tổng số Người dùng</div>
+              <div className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest mt-1">{t('total_users_kpi' as any)}</div>
            </div>
         </Card>
 
@@ -175,12 +172,12 @@ export default function SysAdminDashboard() {
                  <Cpu size={20} />
               </div>
               <span className={`text-[10px] font-bold font-sans uppercase tracking-widest ${onlineDevices === totalDevices ? 'text-emerald-500' : 'text-amber-500'}`}>
-                {onlineDevices} TRỰC TUYẾN
+                {onlineDevices} {t('online_status' as any)}
               </span>
            </div>
            <div className="mt-6">
               <div className="text-3xl font-bold font-sans text-[#262626] tracking-tight">{totalDevices.toLocaleString()}</div>
-              <div className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest mt-1">Tổng Nodes IoT</div>
+              <div className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest mt-1">{t('total_nodes_kpi' as any)}</div>
            </div>
         </Card>
 
@@ -189,11 +186,11 @@ export default function SysAdminDashboard() {
               <div className="p-3 bg-emerald-50 rounded-none text-emerald-500">
                  <Activity size={20} />
               </div>
-              <span className="text-[10px] font-bold font-sans text-emerald-500 uppercase tracking-widest">Hôm nay</span>
+              <span className="text-[10px] font-bold font-sans text-emerald-500 uppercase tracking-widest">{t('today_stat' as any)}</span>
            </div>
            <div className="mt-6">
               <div className="text-3xl font-bold font-sans text-[#262626] tracking-tight">{todayEntries.toLocaleString()}</div>
-              <div className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest mt-1">Lượt vào hợp lệ</div>
+              <div className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest mt-1">{t('valid_entries_kpi' as any)}</div>
            </div>
         </Card>
 
@@ -203,19 +200,19 @@ export default function SysAdminDashboard() {
                  <ShieldAlert size={20} />
               </div>
               <span className={`text-[10px] font-bold font-sans uppercase tracking-widest ${pendingAlerts > 0 ? 'text-red-500 animate-pulse' : 'text-emerald-500'}`}>
-                {pendingAlerts > 0 ? 'Cần xử lý' : 'An toàn'}
+                {pendingAlerts > 0 ? t('needs_processing' as any) : t('safe_status' as any)}
               </span>
            </div>
            <div className="mt-6">
               <div className="text-3xl font-bold font-sans text-[#262626] tracking-tight">{pendingAlerts}</div>
-              <div className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest mt-1">Cảnh báo chưa xử lý</div>
+              <div className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest mt-1">{t('pending_alerts_kpi_desc' as any)}</div>
            </div>
         </Card>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Trend Chart (Recharts) */}
-        <Card title="Phân tích Lưu lượng" description="Xu hướng lưu lượng truy cập 7 ngày qua" className="lg:col-span-2">
+        <Card title={t('traffic_analysis_title' as any)} description={t('traffic_analysis_desc' as any)} className="lg:col-span-2">
            <div className="h-[300px] w-full mt-4">
             <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
               <AreaChart data={trends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
@@ -246,8 +243,8 @@ export default function SysAdminDashboard() {
                   contentStyle={{ backgroundColor: '#fff', borderRadius: '8px', border: '1px solid #F0F0F0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                   labelStyle={{ fontWeight: 'bold', color: '#262626', marginBottom: '8px' }}
                 />
-                <Area type="monotone" name="Truy cập hợp lệ" dataKey="access" stroke="#4680FF" strokeWidth={3} fillOpacity={1} fill="url(#colorAccess)" />
-                <Area type="monotone" name="Từ chối/Rủi ro" dataKey="alerts" stroke="#EF4444" strokeWidth={2} fillOpacity={1} fill="url(#colorAlerts)" />
+                <Area type="monotone" name={t('valid_access_label' as any)} dataKey="access" stroke="#4680FF" strokeWidth={3} fillOpacity={1} fill="url(#colorAccess)" />
+                <Area type="monotone" name={t('denied_risk_label' as any)} dataKey="alerts" stroke="#EF4444" strokeWidth={2} fillOpacity={1} fill="url(#colorAlerts)" />
               </AreaChart>
             </ResponsiveContainer>
            </div>
@@ -255,7 +252,7 @@ export default function SysAdminDashboard() {
 
         {/* Action Panel & Heatmap */}
         <div className="space-y-6 lg:col-span-1">
-           <Card title="Thông minh Khu vực" description="Mật độ nhân sự thời gian thực (24h)" className="border-none shadow-sm relative overflow-hidden bg-white">
+           <Card title={t('zone_intelligence_title' as any)} description={t('zone_intelligence_desc' as any)} className="border-none shadow-sm relative overflow-hidden bg-white">
               <div className="h-[280px] mt-4">
                  <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
                     <BarChart data={zoneHeatmap} layout="vertical" margin={{ left: 10, right: 30, top: 0, bottom: 0 }}>
@@ -289,27 +286,27 @@ export default function SysAdminDashboard() {
               <div className="mt-4 flex items-center justify-between px-2">
                  <div className="flex items-center space-x-2">
                     <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                    <span className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">Luồng dữ liệu trực tiếp</span>
+                    <span className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('live_data_stream' as any)}</span>
                  </div>
-                 <span className="text-[10px] font-bold text-[#4680FF] uppercase tracking-widest bg-blue-50 px-2 py-0.5 rounded">AI Phân tích</span>
+                 <span className="text-[10px] font-bold text-[#4680FF] uppercase tracking-widest bg-blue-50 px-2 py-0.5 rounded">{t('ai_analysis' as any)}</span>
               </div>
            </Card>
 
-           <Card title="Bàn điều hành" description="Can thiệp hệ thống quan trọng" className="bg-[#F0F4FF]/30 border-[#4680FF]/10">
+           <Card title={t('executive_desk_title' as any)} description={t('executive_desk_desc' as any)} className="bg-[#F0F4FF]/30 border-[#4680FF]/10">
               <div className="space-y-3">
                  <button 
                     onClick={handleRebootCluster}
                     className="w-full h-11 bg-[#4680FF] text-white rounded-none font-bold uppercase text-[10px] tracking-widest shadow-lg shadow-[#4680FF]/20 hover:bg-[#004AEB] transition-all flex items-center justify-center space-x-2"
                  >
                     <RefreshCw size={14} />
-                    <span>Khởi động lại Cụm MQTT</span>
+                    <span>{t('reboot_mqtt_btn' as any)}</span>
                  </button>
                   <button 
                     onClick={() => setIsNotificationModalOpen(true)}
                     className="w-full h-11 bg-white text-[#262626] border border-[#F0F0F0] rounded-none font-bold uppercase text-[10px] tracking-widest hover:border-[#4680FF] transition-all flex items-center justify-center space-x-2"
                   >
                     <Send size={14} />
-                    <span>Gửi thông báo</span>
+                    <span>{t('send_notification_btn' as any)}</span>
                   </button>
                  <button
                     onClick={handleEmergencyStop}
@@ -321,7 +318,7 @@ export default function SysAdminDashboard() {
                     ) : (
                       <Zap size={14} />
                     )}
-                    <span>{isEmergencyLoading ? 'Đang kích hoạt...' : 'Dừng khẩn cấp'}</span>
+                    <span>{isEmergencyLoading ? t('activating_msg' as any) : t('emergency_stop_btn' as any)}</span>
                  </button>
               </div>
            </Card>

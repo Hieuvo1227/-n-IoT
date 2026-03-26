@@ -20,6 +20,9 @@ export class SystemAuditLog {
   @Prop({ type: String, required: true })
   endpoint: string;
 
+  @Prop({ type: String })
+  action_description: string;
+
   @Prop({ type: Object })
   payload: any;
 

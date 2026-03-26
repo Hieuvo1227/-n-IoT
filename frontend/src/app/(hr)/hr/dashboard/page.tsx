@@ -45,21 +45,21 @@ export default function HRDashboardPage() {
   };
 
   if (loading || !data) {
-    return <div className="p-8 text-center text-[#BFBFBF] font-bold animate-pulse">ĐANG TẢI PHÂN TÍCH...</div>;
+    return <div className="p-8 text-center text-[#BFBFBF] font-bold animate-pulse">{t('loading_analytics')}</div>;
   }
 
   const summaryStats = [
-    { label: 'Nhân sự đang hoạt động', value: data.activePersonnel, icon: <Users size={18} /> },
-    { label: 'RFID đã cấp', value: data.rfidIssued, icon: <BadgeCheck size={18} /> },
-    { label: 'Cảnh báo đang chờ', value: data.pendingAlerts, icon: <Shield size={18} /> },
+    { label: t('active_personnel_kpi'), value: data.activePersonnel, icon: <Users size={18} /> },
+    { label: t('rfid_issued_kpi'), value: data.rfidIssued, icon: <BadgeCheck size={18} /> },
+    { label: t('pending_alerts_kpi'), value: data.pendingAlerts, icon: <Shield size={18} /> },
   ];
 
   return (
     <div className="space-y-6">
       <PageHeader 
-        title="Thông tin Nhân sự"
-        description="Quản lý danh tính tập trung. Cấp phát định danh phần cứng và phân tích hoạt động của nhân sự."
-        portalName="NHÂN SỰ"
+        title={t('hr_personnel_dash_title')}
+        description={t('hr_personnel_dash_desc')}
+        portalName={t('hr_portal_name')}
       />
 
       {/* KPI Cards */}
@@ -71,7 +71,7 @@ export default function HRDashboardPage() {
                    <div className="w-10 h-10 bg-[#F0F4FF] text-[#4680FF] rounded-xl flex items-center justify-center transition-transform group-hover:scale-110">
                       {stat.icon}
                    </div>
-                   <span className="text-[9px] font-bold text-[#BFBFBF] uppercase tracking-widest">DỮ LIỆU TRỰC TIẾP</span>
+                   <span className="text-[9px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('live_data_badge')}</span>
                 </div>
                 <div>
                    <p className="text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">{stat.label}</p>
@@ -84,7 +84,7 @@ export default function HRDashboardPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Department Distribution */}
-        <Card title="Phân bổ Phòng ban" description="Phân bổ lực lượng lao động theo phòng ban vận hành">
+        <Card title={t('dept_distribution_title')} description={t('dept_distribution_desc')}>
           <div className="h-[300px] w-full mt-4">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -109,7 +109,7 @@ export default function HRDashboardPage() {
         </Card>
 
         {/* Access Trends */}
-        <Card title="Xu hướng Truy cập (7 Ngày)" description="Tương tác hệ thống so với Cảnh báo an ninh">
+        <Card title={t('access_trends_title')} description={t('access_trends_desc')}>
           <div className="h-[300px] w-full mt-4">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data.trends}>
@@ -118,8 +118,8 @@ export default function HRDashboardPage() {
                 <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#8C8C8C' }} />
                 <Tooltip labelStyle={{ color: '#262626', fontWeight: 'bold' }} />
                 <Legend iconType="circle" />
-                <Line type="monotone" name="Lượt Truy cập" dataKey="access" stroke="#4680FF" strokeWidth={3} dot={{ r: 4 }} />
-                <Line type="monotone" name="Cảnh báo" dataKey="alerts" stroke="#FF4D4F" strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="monotone" name={t('access_line_label')} dataKey="access" stroke="#4680FF" strokeWidth={3} dot={{ r: 4 }} />
+                <Line type="monotone" name={t('alerts_line_label')} dataKey="alerts" stroke="#FF4D4F" strokeWidth={2} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -130,8 +130,8 @@ export default function HRDashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="bg-[#4680FF] rounded-none p-8 flex items-center justify-between text-white group cursor-pointer overflow-hidden relative" onClick={handleExportCsv}>
           <div className="relative z-10">
-            <h3 className="text-xl font-bold uppercase tracking-tight">Xuất Nhật ký Điểm danh</h3>
-            <p className="text-sm opacity-80 mt-1">Tạo tệp CSV đã xác thực để tích hợp Bảng lương/ERP</p>
+            <h3 className="text-xl font-bold uppercase tracking-tight">{t('export_attendance_log')}</h3>
+            <p className="text-sm opacity-80 mt-1">{t('export_attendance_desc')}</p>
           </div>
           <Download size={40} className="opacity-20 group-hover:opacity-100 transition-all transform group-hover:scale-110 relative z-10" />
           <div className="absolute top-0 right-0 -mr-8 -mt-8 w-32 h-32 bg-white/10 rounded-full blur-2xl group-hover:scale-150 transition-all"></div>
@@ -139,8 +139,8 @@ export default function HRDashboardPage() {
 
         <div className="border border-dashed border-[#DADADA] rounded-none p-8 flex items-center justify-between group hover:border-[#4680FF]/50 transition-all cursor-pointer">
           <div>
-            <h3 className="text-xl font-bold text-[#262626] uppercase tracking-tight">Kiểm tra Thông tin Xác thực Hàng loạt</h3>
-            <p className="text-sm text-[#8C8C8C] mt-1">Xác minh tất cả các thẻ RFID đang hoạt động và trạng thái an ninh</p>
+            <h3 className="text-xl font-bold text-[#262626] uppercase tracking-tight">{t('batch_credential_audit')}</h3>
+            <p className="text-sm text-[#8C8C8C] mt-1">{t('batch_audit_desc')}</p>
           </div>
           <FileText size={40} className="text-[#F0F0F0] group-hover:text-[#4680FF]/20 transition-all" />
         </div>
@@ -150,8 +150,8 @@ export default function HRDashboardPage() {
           className="border border-dashed border-[#DADADA] rounded-none p-8 flex items-center justify-between group hover:border-[#4680FF]/50 transition-all cursor-pointer"
         >
           <div>
-            <h3 className="text-xl font-bold text-[#262626] uppercase tracking-tight">Gửi Thông cáo Nội bộ</h3>
-            <p className="text-sm text-[#8C8C8C] mt-1">Phát hành các chỉ thị hành chính hoặc thông báo khẩn cấp tới nhân sự</p>
+            <h3 className="text-xl font-bold text-[#262626] uppercase tracking-tight">{t('send_internal_comms')}</h3>
+            <p className="text-sm text-[#8C8C8C] mt-1">{t('send_comms_desc')}</p>
           </div>
           <Send size={40} className="text-[#F0F0F0] group-hover:text-[#4680FF]/20 transition-all" />
         </div>

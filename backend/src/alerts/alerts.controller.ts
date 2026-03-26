@@ -12,7 +12,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AlertsService } from './alerts.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { Roles } from '../common/rbac';
 import { ResolveAlertDto } from './dto/resolve-alert.dto';
 
 @ApiTags('Alerts')
@@ -40,6 +40,6 @@ export class AlertsController {
     @Body() dto: ResolveAlertDto,
     @Req() req: any,
   ) {
-    return this.alertsService.resolve(id, dto.status as any, dto.resolution_note || '', req.user.sub);
+    return this.alertsService.resolve(id, dto.status as any, dto.resolution_note || '', req.user.userId);
   }
 }

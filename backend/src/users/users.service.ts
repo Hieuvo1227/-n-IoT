@@ -1,20 +1,20 @@
 // Service Users cung cấp API tạo và lấy danh sách người dùng, kiểm tra role_id hợp lệ trước khi lưu.
 
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, OnModuleInit, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Not, Like, ILike } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { CreateUserDto } from './dto/create-user.dto';
-import { UpdateUserDto } from './dto/update-user.dto';
+import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
 import { User } from '../domain/entities/user.entity';
 import { Role } from '../domain/entities/role.entity';
 import { Credential } from '../domain/entities/credential.entity';
 import { Department } from '../domain/entities/department.entity';
 import { AccessProfile } from '../domain/entities/access-profile.entity';
+import { MqttService } from '../mqtt/mqtt.service';
 
 @Injectable()
-export class UsersService {
+export class UsersService implements OnModuleInit {
   constructor(
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
@@ -27,10 +27,59 @@ export class UsersService {
     @InjectRepository(AccessProfile)
     private readonly profileRepo: Repository<AccessProfile>,
     private readonly eventEmitter: EventEmitter2,
+    private readonly mqttService: MqttService,
   ) {}
 
+  async onModuleInit() {
+    try {
+      // 1. Seed default roles if table is empty
+      const roleCount = await this.roleRepo.count();
+      if (roleCount === 0) {
+        const defaultRoles = [
+          { role_name: 'SUPER_ADMIN', description: 'Quản trị viên cao cấp có toàn quyền hệ thống' },
+          { role_name: 'HR', description: 'Quản lý nhân sự' },
+          { role_name: 'SECURITY', description: 'Nhân viên bảo vệ' },
+          { role_name: 'EMPLOYEE', description: 'Nhân viên thông thường' },
+        ];
+        await this.roleRepo.save(this.roleRepo.create(defaultRoles));
+        console.log('[Seed] Đã tạo 4 roles mặc định.');
+      }
+
+      // 2. Seed SUPER_ADMIN user from .env if not exists
+      const adminEmail = process.env.SEED_ADMIN_EMAIL;
+      const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+      const adminName = process.env.SEED_ADMIN_NAME ?? 'System Administrator';
+
+      if (adminEmail && adminPassword) {
+        const existing = await this.userRepo.findOne({ where: { email: adminEmail } });
+        if (!existing) {
+          const superAdminRole = await this.roleRepo.findOne({ where: { role_name: 'SUPER_ADMIN' } });
+          if (superAdminRole) {
+            const hashedPwd = await bcrypt.hash(adminPassword, 10);
+            const admin = this.userRepo.create({
+              full_name: adminName,
+              email: adminEmail,
+              password: hashedPwd,
+              role: superAdminRole,
+              status: 'ACTIVE',
+            });
+            await this.userRepo.save(admin);
+            console.log(`[Seed] Đã tạo tài khoản SUPER_ADMIN: ${adminEmail}`);
+          }
+        }
+      }
+    } catch (error: any) {
+      console.warn('[UsersService] onModuleInit seed skipped:', error.message);
+    }
+  }
   async create(createUserDto: CreateUserDto): Promise<User> {
-    return await this.userRepo.manager.transaction(async (transactionalEntityManager) => {
+    // 0. Check if email already exists
+    const existingUser = await this.userRepo.findOne({ where: { email: createUserDto.email } });
+    if (existingUser) {
+      throw new ConflictException(`Email ${createUserDto.email} đã được sử dụng trong hệ thống.`);
+    }
+
+    const result = await this.userRepo.manager.transaction(async (transactionalEntityManager) => {
       const role = await transactionalEntityManager.findOne(Role, {
         where: { id: createUserDto.roleId },
       });
@@ -106,6 +155,11 @@ export class UsersService {
 
       return savedUser;
     });
+
+    // Broadcast VIPs after transaction completes
+    await this.mqttService.broadcastVips();
+    
+    return result;
   }
 
   async findAll(
@@ -292,11 +346,13 @@ export class UsersService {
     // 2. Deactivate all credentials associated with this user
     await this.credentialRepo.update({ user: { id } }, { is_active: false });
 
+    await this.mqttService.broadcastVips();
+
     return { message: `Access revoked for user ${user.full_name}`, status: 'SUSPENDED' };
   }
 
   async offboard(id: string, requesterRole?: string) {
-    return await this.userRepo.manager.transaction(async (transactionalEntityManager) => {
+    const result = await this.userRepo.manager.transaction(async (transactionalEntityManager) => {
       const user = await transactionalEntityManager.findOne(User, { 
         where: { id }, 
         relations: ['role'] 
@@ -326,6 +382,9 @@ export class UsersService {
         status: 'SUSPENDED' 
       };
     });
+    
+    await this.mqttService.broadcastVips();
+    return result;
   }
 
 
@@ -338,6 +397,8 @@ export class UsersService {
       { user: { id: userId } },
       { is_active: false },
     );
+
+    await this.mqttService.broadcastVips();
 
     return {
       message:
@@ -408,7 +469,9 @@ export class UsersService {
     if (maybeExisting) {
       maybeExisting.user = user;
       maybeExisting.is_active = true;
-      return this.credentialRepo.save(maybeExisting);
+      const saved = await this.credentialRepo.save(maybeExisting);
+      await this.mqttService.broadcastVips();
+      return saved;
     }
 
     const credential = this.credentialRepo.create({
@@ -417,7 +480,9 @@ export class UsersService {
       cred_value: rfidUid,
       is_active: true,
     });
-    return this.credentialRepo.save(credential);
+    const saved = await this.credentialRepo.save(credential);
+    await this.mqttService.broadcastVips();
+    return saved;
   }
 
   /** Vô hiệu hóa một credential cụ thể theo ID */
@@ -438,6 +503,7 @@ export class UsersService {
 
     cred.is_active = false;
     await this.credentialRepo.save(cred);
+    await this.mqttService.broadcastVips();
     return { message: `Credential ${cred.cred_type}:${cred.cred_value} đã bị vô hiệu hóa.` };
   }
 }

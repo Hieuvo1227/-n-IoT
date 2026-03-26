@@ -14,11 +14,13 @@ import {
 } from 'lucide-react';
 import { Card } from '@/components/shared/Card';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { useTranslation } from '@/modules/i18n/LanguageContext';
 import apiClient from '@/lib/api-client';
 
 const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
 
 export default function AnomalyHeatmapPage() {
+  const { t } = useTranslation();
   const { data: heatmapData, isLoading } = useSWR('/access-logs/heatmap', fetcher);
   const { data: zones } = useSWR('/zones', fetcher);
 
@@ -27,7 +29,10 @@ export default function AnomalyHeatmapPage() {
   const matrix = useMemo(() => {
     if (!heatmapData || !zones) return [];
     
-    return zones.map((zone: any) => {
+    // Zones might be paginated { data, total, ... } or a flat array
+    const zoneArray = Array.isArray(zones) ? zones : (zones.data || []);
+    
+    return zoneArray.map((zone: any) => {
       const zoneRows = hours.map(hour => {
         const found = heatmapData.find((d: any) => d.zone_id === zone.id && d.hour === hour);
         return {
@@ -53,9 +58,9 @@ export default function AnomalyHeatmapPage() {
   return (
     <div className="space-y-6">
       <PageHeader 
-        title="Anomaly Detection Heatmap"
-        description="Phân tích mật độ truy cập theo thời gian thực để phát hiện các hành vi ra vào bất thường."
-        portalName="Security & HR"
+        title={t('anomaly_heatmap_title')}
+        description={t('anomaly_heatmap_desc')}
+        portalName={t('security_hr_portal' as any)}
       />
 
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
@@ -67,11 +72,11 @@ export default function AnomalyHeatmapPage() {
                      <Zap size={20} />
                   </div>
                   <div>
-                     <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">System Sensitivity</p>
-                     <p className="text-2xl font-black">HIGH (Active)</p>
+                     <p className="text-[10px] font-bold uppercase tracking-widest opacity-80">{t('system_sensitivity')}</p>
+                     <p className="text-2xl font-black">{t('high_active')}</p>
                   </div>
                   <p className="text-[10px] leading-relaxed opacity-70">
-                     Hệ thống đang quét các mẫu truy cập ngoài giờ hành chính (22h - 05h) và các khu vực hạn chế.
+                     {t('system_scanning_msg')}
                   </p>
                </div>
             </Card>
@@ -79,24 +84,24 @@ export default function AnomalyHeatmapPage() {
             <Card className="p-5 border-none shadow-sm space-y-4">
                <h4 className="text-[10px] font-black uppercase tracking-widest text-[#8C8C8C] flex items-center space-x-2">
                   <ShieldAlert size={14} className="text-red-500" />
-                  <span>Legend</span>
+                  <span>{t('legend')}</span>
                </h4>
                <div className="space-y-3">
                   <div className="flex items-center space-x-3">
                      <div className="w-4 h-4 bg-red-500 rounded-sm" />
-                     <span className="text-[11px] font-bold text-[#595959]">High Risk (Denials)</span>
+                     <span className="text-[11px] font-bold text-[#595959]">{t('high_risk_denials')}</span>
                   </div>
                   <div className="flex items-center space-x-3">
                      <div className="w-4 h-4 bg-blue-600 rounded-sm" />
-                     <span className="text-[11px] font-bold text-[#595959]">High Volume Access</span>
+                     <span className="text-[11px] font-bold text-[#595959]">{t('high_volume_access')}</span>
                   </div>
                   <div className="flex items-center space-x-3">
                      <div className="w-4 h-4 bg-blue-200 rounded-sm" />
-                     <span className="text-[11px] font-bold text-[#595959]">Low Activity</span>
+                     <span className="text-[11px] font-bold text-[#595959]">{t('low_activity')}</span>
                   </div>
                   <div className="flex items-center space-x-3">
                      <div className="w-4 h-4 bg-gray-50 border border-gray-100 rounded-sm" />
-                     <span className="text-[11px] font-bold text-[#595959]">No Activity</span>
+                     <span className="text-[11px] font-bold text-[#595959]">{t('no_activity')}</span>
                   </div>
                </div>
             </Card>
@@ -107,12 +112,12 @@ export default function AnomalyHeatmapPage() {
             <div className="flex items-center justify-between mb-8">
                <div className="flex items-center space-x-2">
                   <Activity size={18} className="text-[#4680FF]" />
-                  <h3 className="text-sm font-black uppercase tracking-widest text-[#262626]">Density Map</h3>
+                  <h3 className="text-sm font-black uppercase tracking-widest text-[#262626]">{t('density_map')}</h3>
                </div>
                <div className="flex items-center space-x-4">
                   <div className="flex items-center space-x-1">
                      <Clock size={14} className="text-[#BFBFBF]" />
-                     <span className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">GMT+7</span>
+                     <span className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('timezone')}</span>
                   </div>
                </div>
             </div>
@@ -143,19 +148,18 @@ export default function AnomalyHeatmapPage() {
                               <div 
                                  key={idx}
                                  className={`w-6 h-6 rounded-sm transition-all cursor-pointer relative group/cell ${getHeatColor(cell.count, cell.risk)}`}
-                                 title={`${row.zone.name} @ ${cell.hour}h: ${cell.count} access, ${cell.denied} denied`}
+                                 title={`${row.zone.name} @ ${cell.hour}h: ${cell.count} ${t('logs').toLowerCase()}, ${cell.denied} ${t('denied').toLowerCase()}`}
                               >
                                  {(cell.risk > 10) && (
                                     <div className="absolute inset-0 flex items-center justify-center">
                                        <AlertTriangle size={10} className="text-white animate-pulse" />
                                     </div>
                                  )}
-                                 {/* Tooltip on hover */}
                                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover/cell:block z-20">
                                     <div className="bg-[#262626] text-white text-[9px] font-bold px-3 py-2 rounded-lg whitespace-nowrap shadow-xl">
                                        <div className="border-b border-white/10 pb-1 mb-1">{cell.hour}:00 - {cell.hour}:59</div>
-                                       <div>Logs: {cell.count}</div>
-                                       <div className="text-red-400">Denied: {cell.denied}</div>
+                                       <div>{t('logs')}: {cell.count}</div>
+                                       <div className="text-red-400">{t('denied')}: {cell.denied}</div>
                                     </div>
                                     <div className="w-2 h-2 bg-[#262626] rotate-45 mx-auto -mt-1" />
                                  </div>
@@ -167,10 +171,11 @@ export default function AnomalyHeatmapPage() {
                </div>
             )}
 
+            {/* Legend/Footer Info */}
             <div className="mt-8 pt-6 border-t border-[#F8F9FA] flex items-start space-x-3">
                <Info size={16} className="text-[#BFBFBF] shrink-0 mt-0.5" />
                <p className="text-[10px] text-[#8C8C8C] leading-relaxed uppercase tracking-tight font-bold">
-                  Dữ liệu được làm mới tự động mỗi 5 phút. Các điểm đỏ biểu thị tần suất bị từ chối truy cập cao tại các khu vực nhạy cảm, có thể là dấu hiệu bám đuôi (tailgating) hoặc thử thẻ lạ.
+                  {t('heatmap_footer_msg')}
                </p>
             </div>
          </Card>

@@ -3,7 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ShiftsService } from './shifts.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { Roles } from '../common/rbac';
 
 @ApiTags('Shifts')
 @ApiBearerAuth()
@@ -26,14 +26,14 @@ export class ShiftsController {
     @Req() req: any,
     @Body() dto: { equipment_status: string; handover_notes?: string },
   ) {
-    return this.shiftsService.createHandover(req.user.sub, dto.equipment_status, dto.handover_notes);
+    return this.shiftsService.createHandover(req.user.userId, dto.equipment_status, dto.handover_notes);
   }
 
   @Patch(':id/takeover')
   @Roles('SECURITY', 'SUPER_ADMIN')
   @ApiOperation({ summary: 'Nhận bàn giao ca trực từ ca trước' })
   takeover(@Param('id') id: string, @Req() req: any) {
-    return this.shiftsService.takeover(id, req.user.sub);
+    return this.shiftsService.takeover(id, req.user.userId);
   }
 
   @Get()

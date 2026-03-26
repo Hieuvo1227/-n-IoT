@@ -3,7 +3,7 @@ import { AccessControlService } from './access-control.service';
 import { UsersService } from '../users/users.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { Roles } from '../common/rbac';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 
 @ApiTags('Access Logs')
@@ -19,13 +19,13 @@ export class AccessLogsController {
   @Get('my')
   @ApiOperation({ summary: 'Lấy lịch sử truy cập của chính bản thân' })
   async getMyLogs(@Req() req: any) {
-    const userId = req.user.sub;
+    const userId = req.user.userId;
     return this.accessControlService.findUserLogs(userId);
   }
 
   @Get('user/:id')
   @UseGuards(RolesGuard)
-  @Roles('ADMIN', 'HR')
+  @Roles('ADMIN', 'HR', 'HR MANAGER', 'HR_MANAGER')
   @ApiOperation({ summary: 'Lấy lịch sử truy cập của một nhân viên (Admin/HR)' })
   async getUserLogs(@Param('id') id: string) {
     return this.accessControlService.findUserLogs(id);
@@ -33,13 +33,13 @@ export class AccessLogsController {
 
   @Get('attendance')
   @UseGuards(RolesGuard)
-  @Roles('SUPER_ADMIN', 'HR', 'MANAGER')
+  @Roles('SUPER_ADMIN', 'HR', 'MANAGER', 'HR MANAGER', 'HR_MANAGER')
   @ApiOperation({ summary: 'Báo cáo chấm công tổng hợp' })
   async getAttendanceReport(@Req() req: any) {
-    const user = await this.usersService.findOne(req.user.sub);
+    const user = await this.usersService.findOne(req.user.userId);
     const roleName = user?.role?.role_name;
 
-    if (roleName === 'SUPER_ADMIN' || roleName === 'HR') {
+    if (roleName === 'SUPER_ADMIN' || roleName === 'HR' || roleName === 'HR Manager' || roleName === 'HR MANAGER') {
       return this.accessControlService.getAttendanceReport();
     }
 
@@ -54,7 +54,7 @@ export class AccessLogsController {
 
   @Get('heatmap')
   @UseGuards(RolesGuard)
-  @Roles('SUPER_ADMIN', 'HR', 'SECURITY')
+  @Roles('SUPER_ADMIN', 'HR', 'SECURITY', 'HR MANAGER', 'HR_MANAGER')
   @ApiOperation({ summary: 'Dữ liệu biểu đồ nhiệt mật độ truy cập' })
   async getHeatmap() {
     return this.accessControlService.getHeatmapData();

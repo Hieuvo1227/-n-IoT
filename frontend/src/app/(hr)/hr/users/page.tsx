@@ -12,7 +12,7 @@ import { useTranslation } from '@/modules/i18n/LanguageContext';
 import apiClient from '@/lib/api-client';
 import { useToast } from '@/components/shared/Toast';
 import { Skeleton } from '@/components/shared/Skeleton';
-import { useDebounce } from '@/hooks/useDebounce';
+import { useDebounce } from '@/hooks';
 
 const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
 

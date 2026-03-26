@@ -10,7 +10,7 @@ import {
 import { useAuth } from '@/modules/auth/AuthContext';
 import { useToast } from '@/components/shared/Toast';
 import apiClient from '@/lib/api-client';
-import { useDebounce } from '@/hooks/useDebounce';
+import { useDebounce } from '@/hooks';
 
 // ─── Types ────────────────────────────────────────────
 

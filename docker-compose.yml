@@ -39,7 +39,7 @@ services:
     environment:
       EMQX_DASHBOARD__DEFAULT_USERNAME: admin
       EMQX_DASHBOARD__DEFAULT_PASSWORD: SamsAdm1n@2026
-      EMQX_ALLOW_ANONYMOUS: "true"
+      EMQX_ALLOW_ANONYMOUS: "false"
       EMQX_LISTENERS__TCP__DEFAULT__BIND: "0.0.0.0:1883"
     ports:
       - "1883:1883"

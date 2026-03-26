@@ -3,7 +3,7 @@ import { AccessRequestsService } from './access-requests.service';
 import { CreateAccessRequestDto, UpdateAccessRequestDto } from './dto/access-request.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { Roles } from '../common/rbac';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 
 @ApiTags('Access Requests')

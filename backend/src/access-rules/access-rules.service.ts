@@ -2,8 +2,7 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Not, In } from 'typeorm';
 import { AccessRule } from '../domain/entities/access-rule.entity';
-import { CreateAccessRuleDto } from './dto/create-access-rule.dto';
-import { UpdateAccessRuleDto } from './dto/update-access-rule.dto';
+import { CreateAccessRuleDto, UpdateAccessRuleDto } from './dto/access-rule.dto';
 import { Zone } from '../domain/entities/zone.entity';
 import { Role } from '../domain/entities/role.entity';
 

@@ -2,7 +2,7 @@ import { Logger, Injectable, OnModuleInit } from '@nestjs/common';
 import * as mqtt from 'mqtt';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource, ILike } from 'typeorm';
+import { Repository, DataSource, ILike, In } from 'typeorm';
 import { Device } from '../domain/entities/device.entity';
 import { Credential } from '../domain/entities/credential.entity';
 import { User } from '../domain/entities/user.entity';
@@ -64,6 +64,8 @@ export class MqttService implements OnModuleInit {
           this.logger.log('[MQTT] Subscribed to sams/door/request/#');
         }
       });
+      // Tự động đồng bộ VIP UIDs khi vừa kết nối thành công (giữ retain)
+      setTimeout(() => this.broadcastVips(), 2000);
     });
 
     this.client.on('message', (topic, payload) => {
@@ -250,5 +252,30 @@ export class MqttService implements OnModuleInit {
       detail: detail,
       ip_address: 'MQTT-BROKER'
     });
+  }
+
+  /**
+   * Truy xuất toàn bộ thẻ đang Active của ADMIN, SECURITY
+   * Đẩy xuống ESP32 Offline Cache qua topic sams/system/vips
+   */
+  public async broadcastVips() {
+    try {
+      const vips = await this.credentialRepository.find({
+        where: [
+          { is_active: true, user: { role: { role_name: 'SUPER_ADMIN' } } },
+          { is_active: true, user: { role: { role_name: 'SECURITY' } } }
+        ],
+        relations: ['user', 'user.role']
+      });
+
+      const vipKeys = vips.map(v => v.cred_value).join(',');
+      const payload = JSON.stringify({ vips: vipKeys });
+      
+      // Sử dụng retain=true để ESP32 vừa boot lên sẽ nhận được ngay
+      this.client.publish('sams/system/vips', payload, { retain: true });
+      this.logger.log(`[MQTT] Broadcasted ${vips.length} VIP credentials to Offline Cache`);
+    } catch (e) {
+      this.logger.error('[MQTT] Failed to broadcast VIPs', e);
+    }
   }
 }

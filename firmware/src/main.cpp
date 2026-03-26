@@ -23,6 +23,7 @@
 #include <SPIFFS.h>
 #include <SPI.h>
 #include <MFRC522.h>
+#include <Preferences.h>
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
@@ -169,6 +170,19 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
       digitalWrite(RELAY_PIN, LOW);
       showStatus("SAMS v2.1", "SAN SANG");
     }
+  } else if (String(topic) == "sams/system/vips") {
+    // Nhận mảng chuỗi VIP UIDs từ Backend
+    const char* vips = doc["vips"];
+    if (vips) {
+      Preferences prefs;
+      prefs.begin("sams_vips", false); // RW mode
+      prefs.putString("vip_keys", vips);
+      prefs.end();
+      Serial.println("[MQTT] Updated VIP Offline Cache.");
+      showStatus("CACHE SAVED", "VIP Updated");
+      delay(1500);
+      showStatus("SAMS v2.1", "SAN SANG");
+    }
   } else if (String(topic) == topic_response) {
     const char* status = doc["status"];
     const char* msg    = doc["message"];
@@ -195,6 +209,7 @@ void reconnectMqtt() {
     if (mqttClient.connect(clientId.c_str(), mqtt_user, mqtt_pass)) {
       mqttClient.subscribe(topic_response.c_str());
       mqttClient.subscribe(topic_broadcast.c_str());
+      mqttClient.subscribe("sams/system/vips");
       showStatus("SAMS v2.1", "OK - ONLINE");
       sendHeartbeat();
     } else {
@@ -281,39 +296,44 @@ void loop() {
         uid += String(rfid.uid.uidByte[i], HEX);
       }
       uid.toUpperCase();
-      
-      JsonDocument doc;
-      doc["uid"] = uid;
-      doc["mac"] = mac_address;
-      char buffer[128];
-      serializeJson(doc, buffer);
-      mqttClient.publish(topic_request.c_str(), buffer);
-      showStatus("PENDING", "Waiting API...");
+
+      // Nếu có WiFi -> Gửi API như bình thường
+      if (WiFi.status() == WL_CONNECTED && mqttClient.connected()) {
+        JsonDocument doc;
+        doc["uid"] = uid;
+        doc["mac"] = mac_address;
+        char buffer[128];
+        serializeJson(doc, buffer);
+        mqttClient.publish(topic_request.c_str(), buffer);
+        showStatus("PENDING", "Waiting API...");
+      } else {
+        // [PHASE 7]: Mất mạng -> Chuyển sang chế độ Offline Priority Cache
+        Serial.println("[OFFLINE] Mat ket noi. Kiem tra cache VIP...");
+        showStatus("OFFLINE", "Kiem tra VIP...");
+        
+        Preferences prefs;
+        prefs.begin("sams_vips", true); // RO mode
+        // Lấy danh sách VIP UIDs, cách nhau bằng dấu phẩy
+        String vipList = prefs.getString("vip_keys", "A1B2C3D4,E5F6A7B8,12345678"); 
+        prefs.end();
+
+        if (vipList.indexOf(uid) != -1) {
+           Serial.println("[OFFLINE] VIP MATCH! Mo cua.");
+           showStatus("XAC NHAN", "VIP OFFLINE");
+           digitalWrite(RELAY_PIN, HIGH);
+           digitalWrite(BUZZER_PIN, HIGH); delay(100); digitalWrite(BUZZER_PIN, LOW);
+           delay(3000);
+           digitalWrite(RELAY_PIN, LOW);
+           showStatus("SAMS v2.1", "SAN SANG");
+        } else {
+           Serial.println("[OFFLINE] TU CHOI.");
+           showStatus("TU CHOI", "Khong phai VIP");
+           for(int i=0; i<3; i++) { digitalWrite(BUZZER_PIN, HIGH); delay(80); digitalWrite(BUZZER_PIN, LOW); delay(80); }
+           delay(2000);
+           showStatus("SAMS v2.1", "SAN SANG");
+        }
+      }
     }
     rfid.PICC_HaltA(); rfid.PCD_StopCrypto1();
   }
-}
-dString += String(rfid.uid.uidByte[i], HEX);
-  }
-  uidString.toUpperCase();
-
-  // Chống spam: chỉ xử lý nếu đã qua CHECKIN_DELAY (3 giây)
-  if (millis() - lastCheckinTime > CHECKIN_DELAY) {
-    lastCheckinTime = millis();
-    showStatus("DANG GUI...", uidString);
-
-    // Gói tin JSON gửi lên Server
-    JsonDocument reqDoc;
-    reqDoc["uid"]       = uidString;
-    reqDoc["timestamp"] = millis();
-
-    char buffer[128];
-    serializeJson(reqDoc, buffer);
-
-    Serial.println("[MQTT] Publish: " + String(buffer) + " -> " + topic_request);
-    mqttClient.publish(topic_request.c_str(), buffer);
-  }
-
-  rfid.PICC_HaltA();
-  rfid.PCD_StopCrypto1();
 }

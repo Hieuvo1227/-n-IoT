@@ -49,13 +49,13 @@ export default function HRAttendancePage() {
   return (
     <div className="space-y-6">
       <PageHeader 
-        title="Time & Attendance"
-        description="Theo dõi giờ giấc check-in/out tự động của nhân viên dựa trên nhật ký quẹt thẻ."
-        portalName="HR"
+        title={t('time_attendance_title')}
+        description={t('attendance_desc')}
+        portalName={t('hr_portal_name' as any)}
       >
         <button className="h-12 bg-white border border-[#E1E8ED] hover:bg-gray-50 text-[#262626] font-bold font-sans uppercase text-[10px] tracking-widest px-8 transition-all flex items-center space-x-2">
           <Download size={16} />
-          <span>Export CSV</span>
+          <span>{t('export_csv')}</span>
         </button>
       </PageHeader>
 
@@ -67,8 +67,8 @@ export default function HRAttendancePage() {
                   <User size={24} />
                </div>
                <div>
-                  <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">Active Today</p>
-                  <p className="text-2xl font-black text-[#262626]">42</p>
+                  <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('active_today')}</p>
+                  <p className="text-2xl font-black text-[#262626]">{attendance?.length || 0}</p>
                </div>
             </div>
          </Card>
@@ -78,7 +78,7 @@ export default function HRAttendancePage() {
                   <Timer size={24} />
                </div>
                <div>
-                  <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">Avg. Hours</p>
+                  <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('avg_hours')}</p>
                   <p className="text-2xl font-black text-[#262626]">8.4h</p>
                </div>
             </div>
@@ -91,8 +91,8 @@ export default function HRAttendancePage() {
                   ))}
                </div>
                <div className="text-right px-4">
-                  <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">Late Arrivals</p>
-                  <p className="text-lg font-bold text-red-500">3 Notifications sent</p>
+                  <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('late_arrivals')}</p>
+                  <p className="text-lg font-bold text-red-500">3 {t('notifications_sent')}</p>
                </div>
             </div>
          </Card>
@@ -105,7 +105,7 @@ export default function HRAttendancePage() {
             <Input 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search by name or date (YYYY-MM-DD)..."
+              placeholder={t('attendance_search_placeholder')}
               className="pl-12 h-12 border-[#F0F0F0] text-sm font-medium"
             />
           </div>
@@ -123,12 +123,12 @@ export default function HRAttendancePage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#F8F9FA] border-b border-[#F0F0F0]">
-                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">Personnel</th>
-                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">Date</th>
-                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">Check-in</th>
-                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">Check-out</th>
-                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">Total Hours</th>
-                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">Status</th>
+                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">{t('personnel_header')}</th>
+                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">{t('date_header')}</th>
+                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">{t('checkin_header')}</th>
+                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">{t('checkout_header')}</th>
+                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">{t('total_hours_header')}</th>
+                <th className="px-6 py-4 text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.2em]">{t('status_header')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F8F9FA]">
@@ -143,7 +143,7 @@ export default function HRAttendancePage() {
                    <td colSpan={6} className="px-6 py-20 text-center">
                       <div className="space-y-3 opacity-30">
                          <TableIcon size={48} className="mx-auto" />
-                         <p className="text-sm font-bold uppercase tracking-widest">No matching records found</p>
+                         <p className="text-sm font-bold uppercase tracking-widest">{t('no_attendance_records')}</p>
                       </div>
                    </td>
                 </tr>
@@ -185,12 +185,12 @@ export default function HRAttendancePage() {
                       {parseFloat(row.totalHours) >= 8 ? (
                         <div className="inline-flex items-center space-x-1.5 bg-green-50 text-green-600 px-3 py-1 rounded-full border border-green-100">
                           <CheckCircle2 size={12} />
-                          <span className="text-[10px] font-bold uppercase">Fulfilled</span>
+                          <span className="text-[10px] font-bold uppercase">{t('fulfilled')}</span>
                         </div>
                       ) : (
                         <div className="inline-flex items-center space-x-1.5 bg-amber-50 text-amber-600 px-3 py-1 rounded-full border border-amber-100">
                           <Timer size={12} />
-                          <span className="text-[10px] font-bold uppercase">Partial</span>
+                          <span className="text-[10px] font-bold uppercase">{t('partial')}</span>
                         </div>
                       )}
                     </td>

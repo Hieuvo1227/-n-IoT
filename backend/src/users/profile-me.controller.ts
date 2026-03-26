@@ -9,16 +9,16 @@ export class ProfileMeController {
 
   @Get('hr/me')
   findHrMe(@Req() req: any) {
-    return this.usersService.findOne(req.user.sub);
+    return this.usersService.findOne(req.user.userId);
   }
 
   @Get('security/me')
   findSecurityMe(@Req() req: any) {
-    return this.usersService.findOne(req.user.sub);
+    return this.usersService.findOne(req.user.userId);
   }
 
   @Get('sysadmin/me')
   findSysAdminMe(@Req() req: any) {
-    return this.usersService.findOne(req.user.sub);
+    return this.usersService.findOne(req.user.userId);
   }
 }

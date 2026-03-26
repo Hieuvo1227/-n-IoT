@@ -7,6 +7,7 @@ import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
@@ -41,6 +42,8 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
     credentials: true,
   });
+
+  app.use(cookieParser());
 
   const compression = require('compression');
   app.use(compression());

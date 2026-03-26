@@ -51,17 +51,25 @@ export default function DepartmentManagementPage() {
     try {
       if (editingDept) {
         await apiClient.patch(`/departments/${editingDept.id}`, formData);
-        toast({ title: 'Thành công', message: 'Đã cập nhật thông tin phòng ban.', variant: 'success' });
+        toast({ 
+          title: t('success' as any), 
+          message: t('success' as any), 
+          variant: 'success' 
+        });
       } else {
         await apiClient.post('/departments', formData);
-        toast({ title: 'Thành công', message: 'Đã tạo phòng ban mới.', variant: 'success' });
+        toast({ 
+          title: t('success' as any), 
+          message: t('success' as any), 
+          variant: 'success' 
+        });
       }
       mutate('/departments');
       setIsModalOpen(false);
     } catch (err: any) {
       toast({ 
-        title: 'Lỗi', 
-        message: err.response?.data?.message || 'Có lỗi xảy ra khi xử lý yêu cầu.', 
+        title: t('error' as any), 
+        message: err.response?.data?.message || t('error' as any), 
         variant: 'error' 
       });
     } finally {
@@ -71,21 +79,25 @@ export default function DepartmentManagementPage() {
 
   const handleDelete = async (dept: Department) => {
     const isConfirmed = await confirm({
-      title: 'Xác nhận xóa',
-      message: `Bạn có chắc chắn muốn xóa phòng ban "${dept.name}"? Hành động này không thể hoàn tác.`,
+      title: t('deletion_confirmed' as any),
+      message: t('deletion_msg' as any).replace('{{name}}', dept.name),
       type: 'danger',
-      confirmText: 'Xóa ngay'
+      confirmText: t('delete_now' as any)
     });
 
     if (isConfirmed) {
       try {
         await apiClient.delete(`/departments/${dept.id}`);
-        toast({ title: 'Thành công', message: 'Đã xóa phòng ban.', variant: 'success' });
+        toast({ 
+          title: t('dept_removed' as any), 
+          message: t('dept_removed_msg' as any).replace('{{name}}', dept.name), 
+          variant: 'success' 
+        });
         mutate('/departments');
       } catch (err: any) {
         toast({ 
-          title: 'Lỗi', 
-          message: err.response?.data?.message || 'Không thể xóa phòng ban này.', 
+          title: t('error' as any), 
+          message: err.response?.data?.message || t('error' as any), 
           variant: 'error' 
         });
       }
@@ -95,15 +107,15 @@ export default function DepartmentManagementPage() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <PageHeader 
-        title={t('departments' as any) || "Quản lý phòng ban"}
-        description="Tổng quan cấu trúc tổ chức và phân bổ nhân sự theo phòng ban trong toàn hệ thống."
+        title={t('dept_management' as any)}
+        description={t('dept_description' as any)}
       >
         <button 
           onClick={() => handleOpenModal()}
           className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all flex items-center space-x-2"
         >
           <Plus size={16} />
-          <span>Thêm phòng ban</span>
+          <span>{t('add_department' as any)}</span>
         </button>
       </PageHeader>
 
@@ -124,17 +136,19 @@ export default function DepartmentManagementPage() {
           <div className="w-20 h-20 bg-[#F8F9FA] rounded-full flex items-center justify-center text-[#BFBFBF]">
             <FolderOpen size={40} />
           </div>
-          <div className="text-center space-y-2">
-             <h3 className="text-lg font-bold text-[#262626]">Chưa có dữ liệu phòng ban</h3>
-             <p className="text-sm font-bold text-[#8C8C8C] max-w-md mx-auto">
-                Hệ thống chưa ghi nhận cấu trúc phòng ban nào. Hãy bắt đầu bằng cách thêm phòng ban đầu tiên.
+          <div className="center space-y-2">
+             <h3 className="text-lg font-bold text-[#262626] text-center">{t('no_dept_data' as any)}</h3>
+             <p className="text-sm font-bold text-[#8C8C8C] max-w-md mx-auto text-center">
+                {t('no_dept_msg' as any)}
              </p>
-             <button 
-               onClick={() => handleOpenModal()}
-               className="mt-4 px-6 py-2 text-[10px] font-bold uppercase tracking-widest text-[#4680FF] hover:underline"
-             >
-                + Thêm ngay
-             </button>
+             <div className="flex justify-center">
+               <button 
+                 onClick={() => handleOpenModal()}
+                 className="mt-4 px-6 py-2 text-[10px] font-bold uppercase tracking-widest text-[#4680FF] hover:underline"
+               >
+                  {t('add_now' as any)}
+               </button>
+             </div>
           </div>
         </div>
       ) : (
@@ -170,14 +184,14 @@ export default function DepartmentManagementPage() {
                     {dept.name}
                   </h3>
                   <p className="text-[11px] font-medium text-[#8C8C8C] line-clamp-2 min-h-[32px]">
-                    {dept.description || "Không có mô tả chi tiết cho cấu trúc này."}
+                    {dept.description || t('no_desc_provided_dept' as any)}
                   </p>
                 </div>
 
                 <div className="pt-4 border-t border-[#F8F9FA] flex items-center justify-between">
                    <div className="flex items-center space-x-2">
                       <div className="px-2 py-0.5 bg-blue-50 text-[#4680FF] text-[9px] font-bold uppercase rounded-none">
-                         {dept.users?.length || 0} Nhân sự
+                         {dept.users?.length || 0} {t('personnel_unit' as any)}
                       </div>
                    </div>
                    <span className="text-[8px] font-bold text-[#BFBFBF] uppercase tracking-widest">
@@ -194,24 +208,24 @@ export default function DepartmentManagementPage() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editingDept ? 'Cập nhật phòng ban' : 'Tạo phòng ban mới'}
+        title={editingDept ? t('update_dept' as any) : t('create_dept' as any)}
       >
         <form onSubmit={handleSubmit} className="space-y-6 p-4">
           <div className="space-y-4">
-            <FormField label="Tên phòng ban">
+            <FormField label={t('department_name' as any)}>
               <Input 
                 value={formData.name} 
                 onChange={(e) => setFormData({...formData, name: e.target.value})}
-                placeholder="Vd: Phòng Kỹ thuật"
+                placeholder={t('department_name_placeholder' as any)}
                 required
                 className="h-12 font-bold bg-[#F8F9FA] border-none rounded-none px-4"
               />
             </FormField>
-            <FormField label="Mô tả cấu trúc">
+            <FormField label={t('structure_description' as any)}>
               <Textarea 
                 value={formData.description} 
                 onChange={(e) => setFormData({...formData, description: e.target.value})}
-                placeholder="Nhập mô tả chi tiết về chức năng, nhiệm vụ..."
+                placeholder={t('structure_desc_placeholder' as any)}
                 rows={4}
                 className="bg-[#F8F9FA] border-none rounded-none px-4 py-3 font-medium text-sm"
               />
@@ -224,14 +238,14 @@ export default function DepartmentManagementPage() {
               onClick={() => setIsModalOpen(false)}
               className="flex-1 h-12 bg-gray-50 border border-gray-100 text-gray-400 font-bold font-sans uppercase text-[10px] tracking-widest rounded-none hover:bg-gray-100 transition-all"
             >
-              Hủy bỏ
+              {t('cancel' as any)}
             </button>
             <button 
               type="submit" 
               disabled={isSubmitting}
               className="flex-2 px-8 h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest rounded-none shadow-lg shadow-[#4680FF]/10 transition-all disabled:opacity-50"
             >
-              {isSubmitting ? 'Đang lưu...' : (editingDept ? 'Lưu thay đổi' : 'Xác nhận tạo')}
+              {isSubmitting ? t('processing' as any) : (editingDept ? t('save_changes_btn' as any) : t('confirm_create' as any))}
             </button>
           </div>
         </form>

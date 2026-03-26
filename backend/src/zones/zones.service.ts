@@ -3,8 +3,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CreateZoneDto } from './dto/create-zone.dto';
-import { UpdateZoneDto } from './dto/update-zone.dto';
+import { CreateZoneDto, UpdateZoneDto } from './dto/zone.dto';
 import { Zone } from '../domain/entities/zone.entity';
 
 @Injectable()

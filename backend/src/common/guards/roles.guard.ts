@@ -1,6 +1,6 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ROLES_KEY } from '../decorators/roles.decorator';
+import { ROLES_KEY } from '../rbac';
 import { SettingsService } from '../../settings/settings.service';
 
 @Injectable()
@@ -21,11 +21,12 @@ export class RolesGuard implements CanActivate {
       if (settings?.system_maintenance_mode && userRoleName !== 'SUPER_ADMIN') {
         throw new ForbiddenException('SYSTEM_UNDER_MAINTENANCE');
       }
-    } catch (e) {
+    } catch (e: any) {
       if (e instanceof ForbiddenException) throw e;
-      // If service fails, continue (fail-safe)
-      console.error('[RolesGuard] Settings check failed', e);
+      // If settings table not ready yet, fail-open (allow access)
+      console.warn('[RolesGuard] Settings check failed, fail-open:', e?.message);
     }
+
 
     // 2. Standard Role Check
     const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [

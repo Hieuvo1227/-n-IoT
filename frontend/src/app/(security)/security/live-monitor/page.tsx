@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import apiClient from '@/lib/api-client';
 import { useToast } from '@/components/shared/Toast';
-import { useSound } from '@/hooks/useSound';
+import { useSound } from '@/hooks';
 import { FloorPlanMap } from '@/components/shared/FloorPlanMap';
 
 interface AccessEvent {
@@ -77,14 +77,14 @@ export default function LiveMonitorPage() {
 
 
   const executeUnlock = async () => {
-    if (!confirm('Bạn có chắc chắn muốn gỡ bỏ trạng thái Khóa khẩn cấp?')) return;
+    if (!confirm(t('confirm_unlock_lockdown' as any))) return;
     try {
       setLockdownLoading(true);
       await apiClient.post('/access-control/unlock');
       setLockdownStatus(false);
-      toast({ title: 'AN NINH ĐÃ PHỤC HỒI', message: 'Lệnh khóa đã được gỡ bỏ.', variant: 'success' });
+      toast({ title: t('security_restored' as any), message: t('lockdown_lifted_msg' as any), variant: 'success' });
     } catch (e) {
-      toast({ title: 'THẤT BẠI', message: 'Không thể mở khóa.', variant: 'error' });
+      toast({ title: t('error' as any), message: t('unlock_failed' as any), variant: 'error' });
     } finally {
       setLockdownLoading(false);
     }
@@ -97,16 +97,16 @@ export default function LiveMonitorPage() {
           <div className="px-8 py-3 flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <ShieldX size={20} className="animate-pulse" />
-              <p className="text-xs font-bold uppercase tracking-widest">NGHIÊM TRỌNG: LỆNH KHÓA KHẨN CẤP ĐANG HOẠT ĐỘNG</p>
+              <p className="text-xs font-bold uppercase tracking-widest">{t('lockdown_active_warning' as any)}</p>
             </div>
-            <button onClick={executeUnlock} className="bg-white text-red-600 px-4 py-1 text-[10px] font-bold uppercase hover:bg-red-50 transition-all">HỦY KÍCH HOẠT</button>
+            <button onClick={executeUnlock} className="bg-white text-red-600 px-4 py-1 text-[10px] font-bold uppercase hover:bg-red-50 transition-all">{t('deactivate_lockdown' as any)}</button>
           </div>
         </div>
       )}
 
       <PageHeader 
-        title="Luồng Trực tiếp Trung tâm Điều khiển"
-        description="Giám sát nhân sự thời gian thực và giám sát an ninh toàn khu vực."
+        title={t('live_monitor_center_title' as any)}
+        description={t('live_monitor_center_desc' as any)}
         portalName="SECURITY"
       />
 
@@ -114,7 +114,7 @@ export default function LiveMonitorPage() {
         <Card className="hover:border-[#4680FF]/30 transition-all group">
            <div className="flex items-center justify-between">
               <div className="space-y-2">
-                 <p className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">Lượt vào hôm nay</p>
+                 <p className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('today_entries_kpi' as any)}</p>
                  <p className="text-3xl font-bold text-[#262626] tracking-tight">{statsData?.todayEntries || 0}</p>
               </div>
               <BadgeCheck size={24} className="text-[#4680FF] opacity-20" />
@@ -123,7 +123,7 @@ export default function LiveMonitorPage() {
         <Card className="hover:border-red-500/30 transition-all group">
            <div className="flex items-center justify-between">
               <div className="space-y-2">
-                 <p className="text-[10px] font-bold text-red-400 uppercase tracking-widest">Cảnh báo đang hoạt động</p>
+                 <p className="text-[10px] font-bold text-red-400 uppercase tracking-widest">{t('active_alerts_kpi' as any)}</p>
                  <p className="text-3xl font-bold text-red-600 tracking-tight">{statsData?.recentAlerts?.length || 0}</p>
               </div>
               <ShieldAlert size={24} className="text-red-500 opacity-20" />
@@ -132,7 +132,7 @@ export default function LiveMonitorPage() {
         <Card className="hover:border-amber-500/30 transition-all group">
            <div className="flex items-center justify-between">
               <div className="space-y-2">
-                 <p className="text-[10px] font-bold text-amber-500 uppercase tracking-widest">Kết nối các Nút</p>
+                 <p className="text-[10px] font-bold text-amber-500 uppercase tracking-widest">{t('node_connectivity_kpi' as any)}</p>
                  <p className="text-3xl font-bold text-[#262626] tracking-tight">{statsData?.onlineDevices || 0}/{statsData?.totalDevices || 0}</p>
               </div>
               <Zap size={24} className="text-amber-500 opacity-20" />
@@ -146,7 +146,7 @@ export default function LiveMonitorPage() {
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center space-x-3">
               <MapPin size={12} className="text-[#4680FF]" />
-              <h3 className="text-[11px] font-bold text-[#262626] uppercase tracking-[0.2em]">Sơ đồ Mặt bằng Thời gian thực</h3>
+              <h3 className="text-[11px] font-bold text-[#262626] uppercase tracking-[0.2em]">{t('realtime_floor_plan' as any)}</h3>
             </div>
           </div>
           <FloorPlanMap alarmedZones={activeAlarms} />
@@ -157,16 +157,16 @@ export default function LiveMonitorPage() {
           <div className="flex items-center justify-between px-2">
              <div className="flex items-center space-x-3">
                 <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <h3 className="text-[11px] font-bold text-[#262626] uppercase tracking-[0.2em] italic">Luồng Nhân sự (50 Sự kiện Gần nhất)</h3>
+                <h3 className="text-[11px] font-bold text-[#262626] uppercase tracking-[0.2em] italic">{t('personnel_feed_title' as any)}</h3>
              </div>
              <div className="flex items-center text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">
-               <Activity size={12} className="mr-2" /> ĐANG TRONG QUÁ TRÌNH GIÁM SÁT
+               <Activity size={12} className="mr-2" /> {t('monitoring_in_progress' as any)}
              </div>
           </div>
 
           <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-[#E1E8ED] scrollbar-track-transparent">
             {logs.length === 0 ? (
-              <div className="p-20 text-center border border-dashed border-[#F0F0F0] text-[#BFBFBF] font-bold uppercase tracking-widest">Đang chờ Kết nối Luồng Trực tiếp...</div>
+              <div className="p-20 text-center border border-dashed border-[#F0F0F0] text-[#BFBFBF] font-bold uppercase tracking-widest">{t('waiting_for_feed' as any)}</div>
             ) : (
             logs.map((log, idx) => (
               <div 
@@ -189,11 +189,11 @@ export default function LiveMonitorPage() {
                       }`} />
                    </div>
                    <div>
-                      <h4 className="text-sm font-bold text-[#262626] uppercase tracking-tight">{log.user_name || 'ID KHÔNG XÁC ĐỊNH'}</h4>
+                      <h4 className="text-sm font-bold text-[#262626] uppercase tracking-tight">{log.user_name || t('unidentified_id' as any)}</h4>
                       <div className="flex items-center space-x-3 mt-1">
                          <div className="flex items-center space-x-1 text-[10px] font-bold text-[#8C8C8C] uppercase tracking-tighter">
                             <MapPin size={10} className="text-[#4680FF]" />
-                            <span>{log.zone_name || 'NÚT BÊN NGOÀI'}</span>
+                            <span>{log.zone_name || t('external_node' as any)}</span>
                          </div>
                          <span className="text-[10px] font-bold text-[#BFBFBF] italic">{new Date(log.timestamp).toLocaleTimeString()}</span>
                       </div>
@@ -204,10 +204,10 @@ export default function LiveMonitorPage() {
                    <span className={`px-4 py-1 text-[9px] font-bold uppercase tracking-[0.2em] ${
                      log.status === 'GRANTED' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
                    }`}>
-                      {log.status === 'GRANTED' ? 'Đã xác thực' : 'Từ chối'}
+                      {log.status === 'GRANTED' ? t('authenticated' as any) : t('denied' as any)}
                    </span>
                    {log.risk_score > 0 && (
-                     <span className="text-[8px] font-bold text-red-400 uppercase tracking-widest">Điểm Rủi ro: {log.risk_score}%</span>
+                     <span className="text-[8px] font-bold text-red-400 uppercase tracking-widest">{t('risk_points' as any)}: {log.risk_score}%</span>
                    )}
                 </div>
               </div>

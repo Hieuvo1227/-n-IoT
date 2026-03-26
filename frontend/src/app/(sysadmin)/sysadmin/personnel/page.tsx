@@ -13,7 +13,7 @@ import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
 import apiClient from '@/lib/api-client';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
-import { useDebounce } from '@/hooks/useDebounce';
+import { useDebounce } from '@/hooks';
 
 interface Role {
   id: number;
@@ -117,9 +117,6 @@ export default function PersonnelManagementPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, currentPage, roleFilter, statusFilter]);
 
-  // Server-side filtered now, just return data
-  const filteredPersonnel = personnel;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -138,16 +135,16 @@ export default function PersonnelManagementPage() {
         deptId: '',
       });
       toast({
-        title: 'Đã Cấp quyền Nhân sự',
-        message: `Quản lý "${formData.full_name}" đã được cấp quyền truy cập hệ thống thành công.`,
+        title: t('success' as any),
+        message: t('success' as any),
         variant: 'success'
       });
       fetchPersonnel();
     } catch (error) {
       console.error('Provisioning failed', error);
       toast({
-        title: 'Lỗi Cấp quyền',
-        message: 'Không thể cấp quyền cho quản lý mới. Email có thể đã được sử dụng.',
+        title: t('error' as any),
+        message: t('error' as any),
         variant: 'error'
       });
     } finally {
@@ -157,26 +154,26 @@ export default function PersonnelManagementPage() {
 
   const handleDelete = async (id: string) => {
     const isConfirmed = await confirm({
-      title: 'Ngừng hoạt động Quản trị viên',
-      message: 'Bạn có chắc chắn muốn xóa tài khoản quản trị này không? Hành động này sẽ được ghi lại vĩnh viễn trong nhật ký kiểm tra.',
+      title: t('deletion_confirmed' as any),
+      message: t('deletion_msg' as any).replace('{{name}}', personnel.find(p => p.id === id)?.full_name || ''),
       type: 'danger',
-      confirmText: 'Xác nhận Xóa'
+      confirmText: t('delete_now' as any)
     });
 
     if (isConfirmed) {
       try {
         await apiClient.delete(`/users/${id}`);
         toast({
-          title: 'Tài khoản đã được Xóa',
-          message: 'Tài khoản quản trị đã được xóa thành công khỏi danh sách.',
+          title: t('success' as any),
+          message: t('success' as any),
           variant: 'success'
         });
         fetchPersonnel();
       } catch (error) {
         console.error('Deletion failed', error);
         toast({
-          title: 'Lỗi Danh sách',
-          message: 'Không thể xóa tài khoản. Nhật ký kiểm tra có thể đã bị khóa.',
+          title: t('error' as any),
+          message: t('error' as any),
           variant: 'error'
         });
       }
@@ -186,16 +183,16 @@ export default function PersonnelManagementPage() {
   return (
     <div className="space-y-6">
       <PageHeader 
-        title={t('personnel' as any) || "Nhân sự Hệ thống"}
-        description="Quản lý Vai trò Cấp cao - Quản trị các tài khoản Nhân sự và An ninh."
-        portalName="QUẢN TRỊ"
+        title={t('personnel_management' as any)}
+        description={t('high_priv_desc' as any)}
+        portalName={t('portal_env' as any)}
       >
         <button 
           onClick={() => setIsModalOpen(true)}
           className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all flex items-center space-x-3 border-b-4 border-[#004AEB]"
         >
           <UserPlus size={16} />
-          <span>Cấp quyền Quản lý</span>
+          <span>{t('provision_manager' as any)}</span>
         </button>
       </PageHeader>
 
@@ -205,7 +202,7 @@ export default function PersonnelManagementPage() {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={16} />
           <input 
             type="text" 
-            placeholder="Tìm kiếm theo tên, email, hoặc mã nhân viên..." 
+            placeholder={t('search_personnel_placeholder' as any)} 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-[#F8F9FA] border-none rounded-2xl pl-12 pr-6 py-3 text-[11px] font-bold tracking-widest uppercase outline-none focus:ring-1 focus:ring-[#4680FF]/30 transition-all placeholder:text-[#BFBFBF]" 
@@ -213,28 +210,28 @@ export default function PersonnelManagementPage() {
         </div>
         <div className="flex items-center gap-2 overflow-x-auto pb-2 lg:pb-0 scrollbar-hide">
           <div className="flex items-center space-x-2 bg-[#F8F9FA] px-4 py-1.5 rounded-xl border border-[#F0F0F0]">
-            <span className="text-[9px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest">Role:</span>
+            <span className="text-[9px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest">{t('role' as any)}:</span>
             <select 
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
               className="bg-transparent border-none text-[10px] font-bold font-sans uppercase tracking-widest outline-none cursor-pointer text-[#262626]"
             >
-              <option value="ALL">TẤT CẢ VAI TRÒ</option>
-              <option value="SUPER_ADMIN">QUẢN TRỊ VIÊN CẤP CAO</option>
-              <option value="HR">NHÂN SỰ (HR)</option>
-              <option value="SECURITY">AN NINH (SECURITY)</option>
+              <option value="ALL">{t('all_roles' as any)}</option>
+              <option value="SUPER_ADMIN">{t('super_admin_role' as any)}</option>
+              <option value="HR">{t('hr_role' as any)}</option>
+              <option value="SECURITY">{t('security_role' as any)}</option>
             </select>
           </div>
           <div className="flex items-center space-x-2 bg-[#F8F9FA] px-4 py-1.5 rounded-xl border border-[#F0F0F0]">
-            <span className="text-[9px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest">Status:</span>
+            <span className="text-[9px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest">{t('status_header' as any)}:</span>
             <select 
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="bg-transparent border-none text-[10px] font-bold font-sans uppercase tracking-widest outline-none cursor-pointer text-[#262626]"
             >
-              <option value="ALL">TẤT CẢ TRẠNG THÁI</option>
-              <option value="ACTIVE">HOẠT ĐỘNG</option>
-              <option value="SUSPENDED">TẠM DỪNG</option>
+              <option value="ALL">{t('all_statuses' as any)}</option>
+              <option value="ACTIVE">{t('active' as any)}</option>
+              <option value="SUSPENDED">{t('denied' as any)}</option>
             </select>
           </div>
           <button 
@@ -242,7 +239,7 @@ export default function PersonnelManagementPage() {
             className="px-4 py-2 hover:bg-[#F8F9FA] text-[9px] font-bold font-sans text-[#BFBFBF] hover:text-[#262626] uppercase tracking-widest transition-colors rounded-xl flex items-center space-x-1"
           >
             <X size={12} />
-            <span>Đặt lại</span>
+            <span>{t('reset' as any)}</span>
           </button>
         </div>
       </div>
@@ -253,10 +250,10 @@ export default function PersonnelManagementPage() {
                <table className="w-full text-left border-collapse">
                   <thead>
                      <tr className="bg-[#F8F9FA] border-b border-[#F0F0F0]">
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Quản trị viên</th>
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Vai trò Truy cập</th>
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">Trạng thái</th>
-                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em] text-center">Hành động</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">{t('administrator_header' as any)}</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">{t('access_role_header' as any)}</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em]">{t('status_header' as any)}</th>
+                        <th className="px-6 py-4 text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.1em] text-center">{t('actions' as any)}</th>
                      </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F8F9FA]">
@@ -266,18 +263,18 @@ export default function PersonnelManagementPage() {
                            <td colSpan={4} className="px-6 py-8"><div className="h-4 bg-gray-50 rounded w-full" /></td>
                          </tr>
                        ))
-                     ) : filteredPersonnel.length === 0 ? (
+                     ) : personnel.length === 0 ? (
                        <tr>
                          <td colSpan={4} className="px-6 py-20 text-center">
                             <div className="flex flex-col items-center space-y-3">
                                <div className="w-12 h-12 bg-[#F8F9FA] rounded-xl flex items-center justify-center text-[#BFBFBF]">
                                   <Users size={24} />
-                               </div>
-                               <p className="text-sm font-bold text-[#8C8C8C]">Không tìm thấy nhân sự phù hợp.</p>
+                                </div>
+                               <p className="text-sm font-bold text-[#8C8C8C]">{t('no_personnel_found' as any)}</p>
                             </div>
                          </td>
                        </tr>
-                     ) : filteredPersonnel.map((user) => (
+                     ) : personnel.map((user) => (
                         <tr key={user.id} className="hover:bg-[#F8F9FA]/50 transition-colors group">
                            <td className="px-6 py-5">
                               <div className="flex items-center space-x-3">
@@ -301,18 +298,18 @@ export default function PersonnelManagementPage() {
                            <td className="px-6 py-5">
                               <div className="flex items-center space-x-2">
                                  <div className={`w-1.5 h-1.5 rounded-full ${user.status === 'ACTIVE' ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500'}`} />
-                                 <span className="text-[10px] font-bold font-sans text-[#262626] uppercase tracking-tight">{user.status === 'ACTIVE' ? 'Hoạt động' : 'Tạm dừng'}</span>
+                                 <span className="text-[10px] font-bold font-sans text-[#262626] uppercase tracking-tight">{user.status === 'ACTIVE' ? t('active' as any) : t('denied' as any)}</span>
                               </div>
                            </td>
                            <td className="px-6 py-5 text-center">
-                              {(user.role?.role_name !== 'SUPER_ADMIN' || (currentUser?.email === 'admin@example.com' && user.email !== 'admin@example.com')) && (
-                                <button 
-                                  onClick={() => handleDelete(user.id)}
-                                  className="p-2 text-[#BFBFBF] hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                                >
-                                   <Trash2 size={16} />
-                                </button>
-                              )}
+                               {(user.role?.role_name !== 'SUPER_ADMIN' || (currentUser?.email === 'admin@example.com' && user.email !== 'admin@example.com')) && (
+                                 <button 
+                                   onClick={() => handleDelete(user.id)}
+                                   className="p-2 text-[#BFBFBF] hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                 >
+                                    <Trash2 size={16} />
+                                 </button>
+                               )}
                            </td>
                         </tr>
                      ))}
@@ -323,44 +320,44 @@ export default function PersonnelManagementPage() {
             {/* Pagination Controls */}
             {!loading && totalPages > 1 && (
                <div className="px-6 py-4 bg-[#F8F9FA] border-t border-[#F0F0F0] flex items-center justify-between">
-                 <div className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">
-                   Hiển thị {personnel.length} / {totalItems} quản trị viên
-                 </div>
-                 <div className="flex items-center space-x-2">
-                   <Button
-                     onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                     disabled={currentPage === 1}
-                     variant="secondary"
-                     className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0]"
-                   >
-                     Trước
-                   </Button>
-                   
-                   <div className="flex items-center space-x-1">
-                     {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                       <button
-                         key={p}
-                         onClick={() => setCurrentPage(p)}
-                         className={`w-8 h-8 rounded-lg text-[10px] font-bold transition-all ${
-                           currentPage === p 
-                             ? 'bg-[#4680FF] text-white shadow-md shadow-[#4680FF]/20' 
-                             : 'text-[#8C8C8C] hover:bg-white hover:text-[#4680FF]'
-                         }`}
-                       >
-                         {p}
-                       </button>
-                     ))}
-                   </div>
+                  <div className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">
+                    {t('show_admins_stat' as any).replace('{{count}}', personnel.length.toString()).replace('{{total}}', totalItems.toString())}
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Button
+                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                      disabled={currentPage === 1}
+                      variant="secondary"
+                      className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0]"
+                    >
+                      {t('prev' as any)}
+                    </Button>
+                    
+                    <div className="flex items-center space-x-1">
+                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
+                        <button
+                          key={p}
+                          onClick={() => setCurrentPage(p)}
+                          className={`w-8 h-8 rounded-lg text-[10px] font-bold transition-all ${
+                            currentPage === p 
+                              ? 'bg-[#4680FF] text-white shadow-md shadow-[#4680FF]/20' 
+                              : 'text-[#8C8C8C] hover:bg-white hover:text-[#4680FF]'
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
 
-                   <Button
-                     onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                     disabled={currentPage === totalPages}
-                     variant="secondary"
-                     className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0]"
-                   >
-                     Tiếp
-                   </Button>
-                 </div>
+                    <Button
+                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                      disabled={currentPage === totalPages}
+                      variant="secondary"
+                      className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0]"
+                    >
+                      {t('next' as any)}
+                    </Button>
+                  </div>
                </div>
             )}
          </Card>
@@ -369,22 +366,22 @@ export default function PersonnelManagementPage() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title="Cấp quyền Nhân sự Quản trị"
+        title={t('provision_admin_modal' as any)}
       >
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
-            <FormField label="Họ và Tên" required>
+            <FormField label={t('full_name_label' as any)} required>
               <Input 
                 value={formData.full_name}
                 onChange={(e) => setFormData({...formData, full_name: e.target.value})}
-                placeholder="Tên người quản lý"
+                placeholder={t('full_name_placeholder' as any)}
                 required
                 className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
               />
             </FormField>
             
             <div className="grid grid-cols-2 gap-4">
-               <FormField label="Địa chỉ Email" required>
+               <FormField label={t('email' as any)} required>
                   <Input 
                     type="email"
                     value={formData.email}
@@ -394,7 +391,7 @@ export default function PersonnelManagementPage() {
                     className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
                   />
                </FormField>
-               <FormField label="Mã Nhân sự (Tùy chọn)">
+               <FormField label={t('employee_code_label' as any)}>
                   <Input 
                     value={formData.employee_code}
                     onChange={(e) => setFormData({...formData, employee_code: e.target.value})}
@@ -404,7 +401,7 @@ export default function PersonnelManagementPage() {
                </FormField>
             </div>
 
-            <FormField label="Mật khẩu Hệ thống" required>
+            <FormField label={t('system_password_label' as any)} required>
               <Input 
                 type="password"
                 value={formData.password}
@@ -415,26 +412,26 @@ export default function PersonnelManagementPage() {
               />
             </FormField>
 
-            <FormField label="Vai trò Có đặc quyền" required>
+            <FormField label={t('privileged_role_label' as any)} required>
               <Select 
                 value={formData.roleId}
                 onChange={(e) => setFormData({...formData, roleId: e.target.value})}
                 required
                 className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
               >
-                <option value="">Chọn Vai trò</option>
+                <option value="">{t('select_role_placeholder' as any)}</option>
                 {roles.map(r => <option key={r.id} value={r.id}>{r.role_name}</option>)}
               </Select>
             </FormField>
 
-            <FormField label="Phòng ban cấu trúc" required>
+            <FormField label={t('structural_dept_label' as any)} required>
               <Select 
                 value={formData.deptId}
                 onChange={(e) => setFormData({...formData, deptId: e.target.value})}
                 required
                 className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold uppercase text-[10px] tracking-widest"
               >
-                <option value="">Phân bổ Phòng ban</option>
+                <option value="">{t('assign_dept_placeholder' as any)}</option>
                 {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </Select>
             </FormField>
@@ -446,7 +443,7 @@ export default function PersonnelManagementPage() {
                 className="w-full h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest rounded-xl shadow-lg shadow-[#4680FF]/15 transition-all"
                 isLoading={submitLoading}
              >
-                Cấp quyền Tài khoản
+                {t('provision_manager' as any)}
              </Button>
           </div>
         </form>
@@ -457,8 +454,8 @@ export default function PersonnelManagementPage() {
             <ShieldAlert size={18} className="text-amber-500" />
          </div>
          <div>
-            <p className="text-xs font-bold font-sans text-[#262626]">Nhắc nhở Chính sách Kiểm tra</p>
-            <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-tight">Tất cả các hành động quản lý trong mô-đun này đều được ghi nhật ký với danh tính của người thực hiện.</p>
+            <p className="text-xs font-bold font-sans text-[#262626]">{t('audit_policy_reminder' as any)}</p>
+            <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-tight">{t('audit_policy_msg' as any)}</p>
          </div>
       </div>
     </div>

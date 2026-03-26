@@ -28,7 +28,7 @@ import { Modal } from '@/components/shared/Modal';
 import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
-import { useDebounce } from '@/hooks/useDebounce';
+import { useDebounce } from '@/hooks';
 import { io, Socket } from 'socket.io-client';
 
 interface LiveEvent {

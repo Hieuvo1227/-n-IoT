@@ -72,15 +72,15 @@ export default function RfidManagementPage() {
       setAssignModal({ open: false, user: null });
       setRfidInput('');
       toast({
-        title: 'Thẻ đã gán',
-        message: `Thẻ RFID đã được gán thành công cho ${assignModal.user.full_name}.`,
+        title: t('success_init'),
+        message: `${t('confirm_assign')} ${t('success')} ${assignModal.user.full_name}.`,
         variant: 'success'
       });
       fetchUsers();
     } catch (e: any) {
       toast({
-        title: 'Lỗi gán thẻ',
-        message: e?.response?.data?.message || 'Không thể gán thẻ. Vui lòng kiểm tra UID.',
+        title: t('exec_error'),
+        message: e?.response?.data?.message || t('error'),
         variant: 'error'
       });
     } finally {
@@ -109,12 +109,12 @@ export default function RfidManagementPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Quản lý thẻ RFID"
-        description="Gán, theo dõi và thu hồi thẻ RFID / credential cho toàn bộ nhân sự."
-        portalName="HR"
+        title={t('rfid_management_title')}
+        description={t('rfid_management_desc')}
+        portalName={t('hr_portal_name' as any)}
       >
         <button onClick={fetchUsers} className="h-12 px-6 border border-[#F0F0F0] font-bold font-display uppercase text-[10px] tracking-widest text-[#8C8C8C] hover:text-[#262626] transition-all flex items-center">
-          <RefreshCw size={14} className="mr-2" /> Làm mới
+          <RefreshCw size={14} className="mr-2" /> {t('refresh')}
         </button>
       </PageHeader>
 
@@ -124,7 +124,7 @@ export default function RfidManagementPage() {
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="Tìm kiếm theo tên, mã nhân viên, email..."
+          placeholder={t('rfid_search_placeholder')}
           className="w-full pl-12 pr-4 py-4 bg-white border border-[#F0F0F0] text-sm font-bold text-[#262626] focus:ring-2 focus:ring-[#4680FF]/20 outline-none transition-all"
         />
       </div>
@@ -135,17 +135,17 @@ export default function RfidManagementPage() {
           <table className="w-full text-left">
             <thead className="bg-[#F8F9FA] border-b border-[#F0F0F0]">
               <tr>
-                <th className="px-8 py-5 text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">Nhân sự</th>
-                <th className="px-8 py-5 text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">Mã NV</th>
-                <th className="px-8 py-5 text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">Trạng thái thẻ</th>
-                <th className="px-8 py-5 text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest text-right">Thao tác</th>
+                <th className="px-8 py-5 text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('personnel_header')}</th>
+                <th className="px-8 py-5 text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('employee_code_short')}</th>
+                <th className="px-8 py-5 text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('card_status')}</th>
+                <th className="px-8 py-5 text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest text-right">{t('actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F8F9FA]">
               {loading ? (
                 <tr><td colSpan={4} className="px-8 py-16 text-center text-[#BFBFBF]"><Loader2 size={24} className="animate-spin mx-auto" /></td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={4} className="px-8 py-16 text-center text-[#BFBFBF] text-sm">Không tìm thấy nhân sự phù hợp.</td></tr>
+                <tr><td colSpan={4} className="px-8 py-16 text-center text-[#BFBFBF] text-sm">{t('no_attendance_records')}</td></tr>
               ) : filtered.map(user => (
                 <tr key={user.id} className="hover:bg-[#F8F9FA] transition-colors group">
                   <td className="px-8 py-5">
@@ -160,11 +160,11 @@ export default function RfidManagementPage() {
                   <td className="px-8 py-5">
                     {user.rfid_uid ? (
                       <span className="px-3 py-1 bg-emerald-50 text-emerald-600 text-[10px] font-bold uppercase tracking-widest border border-emerald-100">
-                        <CheckCircle2 size={10} className="inline mr-1" />Đã gán
+                        <CheckCircle2 size={10} className="inline mr-1" />{t('assigned')}
                       </span>
                     ) : (
                       <span className="px-3 py-1 bg-red-50 text-red-500 text-[10px] font-bold uppercase tracking-widest border border-red-100">
-                        <AlertTriangle size={10} className="inline mr-1" />Chưa có thẻ
+                        <AlertTriangle size={10} className="inline mr-1" />{t('no_card')}
                       </span>
                     )}
                   </td>
@@ -174,13 +174,13 @@ export default function RfidManagementPage() {
                         onClick={() => openCredsModal(user)}
                         className="px-4 py-2 text-[10px] font-bold uppercase tracking-widest border border-[#F0F0F0] hover:border-[#4680FF] hover:text-[#4680FF] text-[#8C8C8C] transition-all"
                       >
-                        <CreditCard size={12} className="inline mr-1" />Xem thẻ
+                        <CreditCard size={12} className="inline mr-1" />{t('view_card')}
                       </button>
                       <button
                         onClick={() => setAssignModal({ open: true, user })}
                         className="px-4 py-2 text-[10px] font-bold font-display uppercase tracking-widest bg-[#4680FF] text-white hover:bg-[#004AEB] transition-all shadow-sm"
                       >
-                        <Plus size={12} className="inline mr-1" />Gán thẻ
+                        <Plus size={12} className="inline mr-1" />{t('assign_card')}
                       </button>
                     </div>
                   </td>
@@ -192,39 +192,39 @@ export default function RfidManagementPage() {
       </Card>
 
       {/* Assign RFID Modal */}
-      <Modal isOpen={assignModal.open} onClose={() => setAssignModal({ open: false, user: null })} title="Gán thẻ RFID mới">
+      <Modal isOpen={assignModal.open} onClose={() => setAssignModal({ open: false, user: null })} title={t('assign_new_rfid')}>
         <div className="p-6 space-y-6">
           <div className="p-4 bg-amber-50 border border-amber-100 text-[11px] font-bold text-amber-700 uppercase tracking-widest">
-            ⚠ Thẻ RFID cũ (nếu có) sẽ bị vô hiệu hóa tự động.
+            ⚠ {t('old_rfid_warning')}
           </div>
           <div className="space-y-2">
-            <p className="text-sm font-bold text-[#262626]">Nhân sự: <span className="text-[#4680FF]">{assignModal.user?.full_name}</span></p>
-            <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">UID Thẻ RFID mới</label>
+            <p className="text-sm font-bold text-[#262626]">{t('personnel_header')}: <span className="text-[#4680FF]">{assignModal.user?.full_name}</span></p>
+            <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('new_rfid_uid')}</label>
             <input
               value={rfidInput}
               onChange={e => setRfidInput(e.target.value)}
-              placeholder="VD: A1B2C3D4"
+              placeholder={t('rfid_uid_placeholder' as any)}
               className="w-full p-4 bg-[#F8F9FA] border-none text-sm font-bold text-[#262626] focus:ring-2 focus:ring-[#4680FF]/20 outline-none"
             />
-            <p className="text-[10px] text-[#BFBFBF]">Quét thẻ bằng đầu đọc RFID hoặc nhập thủ công UID trên thẻ.</p>
+            <p className="text-[10px] text-[#BFBFBF]">{t('rfid_scan_msg')}</p>
           </div>
           <div className="flex space-x-3">
-            <button onClick={() => setAssignModal({ open: false, user: null })} className="flex-1 h-12 border border-[#F0F0F0] text-[10px] font-bold uppercase tracking-widest text-[#8C8C8C] hover:text-[#262626]">Hủy</button>
+            <button onClick={() => setAssignModal({ open: false, user: null })} className="flex-1 h-12 border border-[#F0F0F0] text-[10px] font-bold uppercase tracking-widest text-[#8C8C8C] hover:text-[#262626]">{t('cancel')}</button>
             <button onClick={handleAssignRfid} disabled={assigning || !rfidInput.trim()} className="flex-1 h-12 bg-[#4680FF] text-white text-[10px] font-bold uppercase tracking-widest hover:bg-[#004AEB] disabled:opacity-60 flex items-center justify-center">
               {assigning ? <Loader2 size={14} className="animate-spin mr-2" /> : null}
-              {assigning ? 'Đang xử lý...' : 'Xác nhận gán thẻ'}
+              {assigning ? t('processing') : t('confirm_assign')}
             </button>
           </div>
         </div>
       </Modal>
 
       {/* View Credentials Modal */}
-      <Modal isOpen={credsModal.open} onClose={() => setCredsModal({ open: false, user: null, creds: [] })} title={`Thẻ của ${credsModal.user?.full_name}`}>
+      <Modal isOpen={credsModal.open} onClose={() => setCredsModal({ open: false, user: null, creds: [] })} title={`${t('cards_of')} ${credsModal.user?.full_name}`}>
         <div className="p-6 space-y-4">
           {loadingCreds ? (
             <div className="py-12 text-center"><Loader2 size={24} className="animate-spin mx-auto text-[#4680FF]" /></div>
           ) : credsModal.creds.length === 0 ? (
-            <p className="text-center text-[#8C8C8C] text-sm py-8">Nhân sự này chưa có credential nào.</p>
+            <p className="text-center text-[#8C8C8C] text-sm py-8">{t('no_credentials_found')}</p>
           ) : (
             <div className="divide-y divide-[#F8F9FA]">
               {credsModal.creds.map(cred => (
@@ -235,7 +235,7 @@ export default function RfidManagementPage() {
                   </div>
                   <div className="flex items-center space-x-3">
                     <span className={`px-2 py-1 text-[9px] font-bold uppercase ${cred.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-500'}`}>
-                      {cred.is_active ? 'Active' : 'Revoked'}
+                      {cred.is_active ? t('active' as any) : t('revoked' as any)}
                     </span>
                     {cred.is_active && (
                       <button
@@ -244,7 +244,7 @@ export default function RfidManagementPage() {
                         className="px-3 py-1.5 bg-red-50 text-red-500 text-[9px] font-bold uppercase tracking-widest hover:bg-red-100 transition-all disabled:opacity-50"
                       >
                         {revoking === cred.id ? <Loader2 size={10} className="animate-spin inline" /> : <ShieldOff size={10} className="inline mr-1" />}
-                        Thu hồi
+                        {t('revoke')}
                       </button>
                     )}
                   </div>

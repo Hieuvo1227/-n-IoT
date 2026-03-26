@@ -72,3 +72,23 @@ Các địa chỉ truy cập:
 Frontend: http://localhost:3000
 Backend API: http://localhost:3001/api
 MQTT Dashboard: http://localhost:18083
+
+---
+
+## 💾 6. Cấu hình Sao lưu tự động (Disaster Recovery)
+Hệ thống SAMS cung cấp sẵn kịch bản (`scripts/db-backup.sh`) tự động nén (dump) dữ liệu từ PostgreSQL và MongoDB, đồng thời xóa các file backup cũ hơn 7 ngày để tránh tràn ổ đĩa. 
+
+Để tự động chạy chương trình vào lúc **3:00 sáng mỗi ngày**, hãy thiết lập Cronjob trên máy chủ (Linux/Ubuntu):
+
+1. Cấp quyền thực thi cho script:
+   ```bash
+   chmod +x ./scripts/db-backup.sh
+   ```
+2. Mở trình soạn thảo Cronjob:
+   ```bash
+   crontab -e
+   ```
+3. Thêm dòng sau vào cuối tệp (Hãy thay đổi `/đường/dẫn/tuyệt/đối` thành thư mục chứa thư mục SAMS của bạn):
+   ```text
+   0 3 * * * /đường/dẫn/tuyệt/đối/scripts/db-backup.sh >> /var/log/sams_backup.log 2>&1
+   ```

@@ -1,5 +1,7 @@
+// backend/src/access-rules/dto/access-rule.dto.ts
 import { IsString, IsArray, IsNotEmpty, IsNumber, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { PartialType } from '@nestjs/swagger';
 
 export class CreateAccessRuleDto {
   @ApiProperty({ example: 1 })
@@ -30,3 +32,5 @@ export class CreateAccessRuleDto {
   @IsNotEmpty()
   end_time: string;
 }
+
+export class UpdateAccessRuleDto extends PartialType(CreateAccessRuleDto) {}

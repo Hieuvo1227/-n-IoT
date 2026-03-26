@@ -2,9 +2,9 @@ import { Controller, Get, Post, Patch, Param, UseGuards, Request, Body } from '@
 import { NotificationsService } from './notifications.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
+import { Roles } from '../common/rbac';
 import { Request as ExpressRequest } from 'express';
-import { Role } from '../common/enums/role.enum';
+import { Role } from '../common/rbac';
 
 @Controller('notifications')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -29,7 +29,7 @@ export class NotificationsController {
   }
 
   @Post('send')
-  @Roles(Role.SYSADMIN, Role.HR, Role.SECURITY)
+  @Roles(Role.SUPER_ADMIN, Role.HR, Role.SECURITY)
   async sendNotification(
     @Body() body: { 
       targetType: 'ALL' | 'SPECIFIC' | 'DEPARTMENT', 

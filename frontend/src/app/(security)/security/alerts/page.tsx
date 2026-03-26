@@ -101,8 +101,8 @@ export default function AlertsPage() {
       });
       
       toast({
-        title: 'ĐÃ XỬ LÝ THÀNH CÔNG',
-        message: `Sự cố ${selectedAlert.alert_type} đã được cập nhật trạng thái ${resolutionStatus}.`,
+        title: t('success' as any),
+        message: t('alert_resolved_msg' as any).replace('{type}', selectedAlert.alert_type),
         variant: 'success'
       });
       
@@ -112,8 +112,8 @@ export default function AlertsPage() {
       mutate(previousData, { revalidate: false });
       setIsResolveModalOpen(true); // Re-open modal so user can retry
       toast({
-        title: 'LỖI — ĐÃ HOÀN TÁC',
-        message: 'Không thể cập nhật trạng thái sự cố. Giao diện đã được khôi phục.',
+        title: t('error' as any),
+        message: t('update_failed_msg' as any),
         variant: 'error'
       });
     } finally {
@@ -142,8 +142,8 @@ export default function AlertsPage() {
         resolution_note: 'Bảo vệ đã nhận thông tin và đang tiến hành kiểm tra.'
       });
       toast({
-        title: 'ĐÃ TIẾP NHẬN SỰ CỐ',
-        message: `Đang xem xét vi phạm an ninh: ${alert.alert_type}.`,
+        title: t('acknowledged' as any),
+        message: t('acknowledgment_msg' as any).replace('{type}', alert.alert_type),
         variant: 'success'
       });
       mutate();
@@ -160,11 +160,11 @@ export default function AlertsPage() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'NEW': return <Badge variant="danger" className="animate-pulse">MỚI</Badge>;
-      case 'ACKNOWLEDGED': return <Badge variant="warning">ĐANG XEM</Badge>;
-      case 'RESOLVED': return <Badge variant="success">ĐÃ XỬ LÝ</Badge>;
-      case 'FALSE_ALARM': return <Badge variant="neutral" className="text-gray-400">BÁO GIẢ</Badge>;
-      case 'ESCALATED': return <Badge variant="warning" className="bg-orange-500 text-white border-none">CHUYỂN CẤP</Badge>;
+      case 'NEW': return <Badge variant="danger" className="animate-pulse">{t('new' as any)}</Badge>;
+      case 'ACKNOWLEDGED': return <Badge variant="warning">{t('watching' as any)}</Badge>;
+      case 'RESOLVED': return <Badge variant="success">{t('resolved' as any)}</Badge>;
+      case 'FALSE_ALARM': return <Badge variant="neutral" className="text-gray-400">{t('false_alarm' as any)}</Badge>;
+      case 'ESCALATED': return <Badge variant="warning" className="bg-orange-500 text-white border-none">{t('escalated' as any)}</Badge>;
       default: return <Badge variant="neutral">{status}</Badge>;
     }
   };
@@ -194,10 +194,9 @@ export default function AlertsPage() {
       )
     },
     {
-      header: 'Mức độ',
       accessor: (alert: SecurityAlert) => (
         <Badge variant={alert.severity === 'CRITICAL' ? 'danger' : alert.severity === 'WARNING' ? 'warning' : 'neutral'}>
-          {alert.severity === 'CRITICAL' ? 'NGHIÊM TRỌNG' : alert.severity === 'WARNING' ? 'CẢNH BÁO' : 'THÔNG TIN'}
+          {alert.severity === 'CRITICAL' ? t('critical' as any) : alert.severity === 'WARNING' ? t('warning' as any) : t('info' as any)}
         </Badge>
       )
     },
@@ -225,7 +224,7 @@ export default function AlertsPage() {
                 className="h-8 text-[10px] font-black uppercase tracking-widest bg-amber-500 hover:bg-amber-600 text-white rounded-none border-none"
                 onClick={(e) => { e.stopPropagation(); handleAcknowledgeClick(alert); }}
             >
-              Tiếp nhận
+              {t('acknowledge' as any)}
             </Button>
           )}
 
@@ -236,7 +235,7 @@ export default function AlertsPage() {
                 className="h-8 text-[10px] font-black uppercase tracking-widest border-red-600 text-red-600 hover:bg-red-50 rounded-none"
                 onClick={(e) => { e.stopPropagation(); handleResolveClick(alert); }}
             >
-              Xử lý
+              {t('resolve' as any)}
             </Button>
           )}
 
@@ -251,7 +250,7 @@ export default function AlertsPage() {
                    setIsResolveModalOpen(true);
                 }}
             >
-              Chi tiết
+              {t('details' as any)}
             </Button>
           )}
         </div>
@@ -261,29 +260,29 @@ export default function AlertsPage() {
 
   return (
     <div className="space-y-6 pb-20">
-      <PageHeader               title="SỰ CỐ AN NINH"
-               description="Danh sách cảnh báo từ hệ thống giám sát và cảm biến IoT thời gian thực."
-               portalName="AN NINH"
+      <PageHeader               title={t('security_alerts' as any)}
+               description={t('security_alerts_desc' as any)}
+               portalName={t('security_portal' as any)}
       />
 
       {/* Summary Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="hover:border-red-500/20 transition-all border-l-4 border-l-red-600 rounded-none h-24 flex flex-col justify-center">
-          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">SỰ CỐ MỚI (24H)</p>
+          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('new_alerts_24h' as any) || 'NEW ALERTS (24H)'}</p>
           <div className="flex items-end justify-between mt-1">
             <h3 className="text-2xl font-black font-display text-red-600">{alerts.filter((a: SecurityAlert) => a.status === 'NEW').length}</h3>
             <ShieldAlert size={20} className="text-red-500 opacity-20" />
           </div>
         </Card>
         <Card className="hover:border-amber-500/20 transition-all border-l-4 border-l-amber-500 rounded-none h-24 flex flex-col justify-center">
-          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">ĐANG XEM XÉT</p>
+          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('watching' as any)}</p>
           <div className="flex items-end justify-between mt-1">
             <h3 className="text-2xl font-black font-display text-amber-500">{alerts.filter((a: SecurityAlert) => a.status === 'ACKNOWLEDGED').length}</h3>
             <Clock size={20} className="text-amber-500 opacity-20" />
           </div>
         </Card>
         <Card className="hover:border-emerald-500/20 transition-all border-l-4 border-l-emerald-500 rounded-none h-24 flex flex-col justify-center">
-          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">ĐÃ XỬ LÝ HÔM NAY</p>
+          <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('resolved_today' as any) || 'RESOLVED TODAY'}</p>
           <div className="flex items-end justify-between mt-1">
             <h3 className="text-2xl font-black font-display text-emerald-600">{alerts.filter((a: SecurityAlert) => a.status === 'RESOLVED').length}</h3>
             <CheckCircle2 size={20} className="text-emerald-500 opacity-20" />
@@ -300,10 +299,9 @@ export default function AlertsPage() {
 
       {/* Main Alerts Table */}
       <div className="bg-white rounded-none border border-[#F0F0F0] shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#F0F0F0] flex items-center justify-between bg-gray-50/30">
           <div className="flex items-center space-x-2">
              <div className="w-1.5 h-6 bg-red-600" />
-             <h3 className="text-[11px] font-black uppercase tracking-[0.2em] italic text-[#262626]">Danh sách Sự cố Hoạt động</h3>
+             <h3 className="text-[11px] font-black uppercase tracking-[0.2em] italic text-[#262626]">{t('operation_alert_list' as any) || 'Incident Activity Log'}</h3>
           </div>
           <div className="flex items-center space-x-3">
              <div className="relative">

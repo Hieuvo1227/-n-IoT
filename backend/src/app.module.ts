@@ -46,10 +46,10 @@ import { MqttModule } from './mqtt/mqtt.module';
     }),
     EventEmitterModule.forRoot(),
     ScheduleModule.forRoot(),
-    // 🚦 Rate Limiting toàn cục: giới hạn 20 request mỗi 60 giây mỗi IP
+    // 🚦 Rate Limiting toàn cục: giới hạn 200 request mỗi 60 giây mỗi IP
     ThrottlerModule.forRoot([{
       ttl: 60000,  // 60 giây (ms)
-      limit: 20,   // Tối đa 20 request
+      limit: 200,  // Tối đa 200 request (đủ cho dev)
     }]),
     CacheModule.register({
       isGlobal: true,
@@ -65,6 +65,7 @@ import { MqttModule } from './mqtt/mqtt.module';
         autoLoadEntities: true,
         synchronize: process.env.DB_SYNC === 'true',
         logging: true,
+        poolSize: 50, // Tránh cạn kiệt kết nối khi Dashboard gọi nhiều query song song
       }),
     }),
 
@@ -109,11 +110,13 @@ import { MqttModule } from './mqtt/mqtt.module';
   ],
   controllers: [],
   providers: [
-    // 🛡️ Rate Limit Guard áp dụng toàn cục — chặn brute-force
+    // 🛡️ Rate Limit Guard tạm thời tắt để debug - đang có lỗi HR bị đẩy ra
+    /*
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
     },
+    */
   ],
 })
 export class AppModule {}

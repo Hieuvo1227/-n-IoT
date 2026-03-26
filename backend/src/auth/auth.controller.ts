@@ -1,4 +1,5 @@
-import { Controller, Post, Get, Body, UnauthorizedException, UseGuards, Request, Query, ParseIntPipe } from '@nestjs/common';
+import { Controller, Post, Get, Body, UnauthorizedException, UseGuards, Request, Query, ParseIntPipe, Req, Res } from '@nestjs/common';
+import { Response, Request as ExpressRequest } from 'express';
 import { AuthService } from './auth.service';
 import { UsersService } from '../users/users.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -21,12 +22,60 @@ export class AuthController {
   }
 
   @Post('login')
-  async login(@Body() body: any) {
+  @ApiOperation({ summary: 'Đăng nhập: Trả về access_token & set cookie cho refresh_token' })
+  async login(@Body() body: any, @Res({ passthrough: true }) res: Response) {
     const user = await this.authService.validateUser(body.email, body.password);
     if (!user) {
       throw new UnauthorizedException('Invalid email or password');
     }
-    return this.authService.login(user);
+    
+    const tokens = await this.authService.login(user);
+    
+    // Cookie HTTP-Only bảo mật chống XSS
+    res.cookie('refresh_token', tokens.refresh_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    });
+
+    return { access_token: tokens.access_token };
+  }
+
+  @Post('refresh')
+  @ApiOperation({ summary: 'Lấy access token mới từ refresh token cookie' })
+  async refresh(@Req() req: ExpressRequest, @Res({ passthrough: true }) res: Response) {
+    const refreshToken = req.cookies?.refresh_token; // Dấu ? phòng khi cookie-parser gặp lỗi
+    if (!refreshToken) {
+      throw new UnauthorizedException('Refresh token không tồn tại trong cookie');
+    }
+    
+    try {
+      const tokens = await this.authService.refreshToken(refreshToken);
+      
+      // Khởi tạo lại cookie gia hạn thêm 7 ngày
+      res.cookie('refresh_token', tokens.refresh_token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+
+      return { access_token: tokens.access_token };
+    } catch (e) {
+      res.clearCookie('refresh_token');
+      throw new UnauthorizedException('Refresh token không hợp lệ hoặc đã hết hạn');
+    }
+  }
+
+  @Post('logout')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Đăng xuất, vô hiệu hóa refresh token trong DB và xóa cookie' })
+  async logout(@Request() req: any, @Res({ passthrough: true }) res: Response) {
+    await this.authService.logout(req.user.userId);
+    res.clearCookie('refresh_token');
+    return { message: 'Đăng xuất thành công' };
   }
 
   /**
@@ -39,7 +88,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Sinh QR token ngắn hạn 30s để mở cửa' })
   async getQrToken(@Request() req: any) {
-    return this.authService.generateQrToken(req.user.sub);
+    return this.authService.generateQrToken(req.user.userId);
   }
 
   /**
@@ -54,7 +103,7 @@ export class AuthController {
     @Request() req: any,
     @Query('hours', new ParseIntPipe()) hours: number,
   ) {
-    return this.authService.generateExtendedQrToken(req.user.sub, hours);
+    return this.authService.generateExtendedQrToken(req.user.userId, hours);
   }
 
   /**

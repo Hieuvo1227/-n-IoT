@@ -45,7 +45,7 @@ export default function AccessRulesMatrixPage() {
   });
 
   const formatDays = (days: any) => {
-    if (!days) return 'No days set';
+    if (!days) return t('no_days_set' as any);
     
     // Convert to string safely if it's an array or other type
     const daysStr = Array.isArray(days) ? days.join(',') : String(days);
@@ -60,9 +60,9 @@ export default function AccessRulesMatrixPage() {
       }
     });
 
-    if (foundDays.length === 7) return 'Every day';
-    if (foundDays.length === 5 && foundDays.includes('Mon') && foundDays.includes('Fri')) return 'Weekdays';
-    if (foundDays.length === 2 && foundDays.includes('Sat') && foundDays.includes('Sun')) return 'Weekends';
+    if (foundDays.length === 7) return t('every_day' as any);
+    if (foundDays.length === 5 && foundDays.includes('Mon') && foundDays.includes('Fri')) return t('weekdays' as any);
+    if (foundDays.length === 2 && foundDays.includes('Sat') && foundDays.includes('Sun')) return t('weekends' as any);
     
     return foundDays.join(', ');
   };
@@ -74,8 +74,8 @@ export default function AccessRulesMatrixPage() {
         apiClient.get('/zones'),
         apiClient.get('/roles'),
       ]);
-      setRules(rulesRes.data);
-      setZones(zonesRes.data);
+      setRules(rulesRes.data.data || []);
+      setZones(zonesRes.data.data || []);
       setRoles(rolesRes.data);
     } catch (error) {
       console.error('Data error', error);
@@ -119,15 +119,15 @@ export default function AccessRulesMatrixPage() {
       if (editingRule) {
         await apiClient.patch(`/access-rules/${editingRule.id}`, formData);
         toast({
-          title: 'Policy Updated',
-          message: `The security parameters for "${formData.rule_name}" have been synchronized.`,
+          title: t('policy_updated' as any),
+          message: t('policy_updated_msg' as any).replace('{name}', formData.rule_name),
           variant: 'success'
         });
       } else {
         await apiClient.post('/access-rules', formData);
         toast({
-          title: 'Policy Committed',
-          message: `New security rule "${formData.rule_name}" is now active in the registry.`,
+          title: t('policy_committed' as any),
+          message: t('policy_committed_msg' as any).replace('{name}', formData.rule_name),
           variant: 'success'
         });
       }
@@ -135,8 +135,8 @@ export default function AccessRulesMatrixPage() {
       fetchData();
     } catch (error) {
       toast({
-        title: 'Policy Exception',
-        message: 'Failed to commit security policy to the administrative registry.',
+        title: t('policy_exception' as any),
+        message: t('policy_exception_msg' as any),
         variant: 'error'
       });
     }
@@ -145,29 +145,33 @@ export default function AccessRulesMatrixPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <PageHeader 
-        title={t('access_rules' as any) || "Access Policy Matrix"}
-        description="Configure dynamic entry permissions. Define time-based authorization for specific zones."
+        title={t('access_policy_matrix' as any)}
+        description={t('access_policy_description' as any)}
         portalName="HR"
       >
         <button 
           onClick={() => handleOpenModal()} 
-          className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all flex items-center border-b-4 border-[#004AEB]"
+          className="h-10 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-6 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all flex items-center border-b-4 border-[#004AEB]"
         >
-          <Plus size={16} className="mr-2" />
-          Define New Policy
+          <Plus size={14} className="mr-2" />
+          {t('define_new_policy' as any)}
         </button>
       </PageHeader>
 
-      <div className="grid grid-cols-1 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {loading ? (
-          Array(3).fill(0).map((_, i) => (
-            <Card key={i} className="p-10 border-none shadow-xl shadow-gray-100 flex flex-col md:flex-row md:items-center justify-between rounded-[3rem]">
-               <div className="flex items-center space-x-10">
-                  <Skeleton className="w-20 h-20 rounded-[2.5rem]" />
-                  <div className="space-y-4">
-                     <Skeleton className="h-8 w-64" />
-                     <Skeleton className="h-4 w-96" />
+          Array(6).fill(0).map((_, i) => (
+            <Card key={i} className="p-6 border-none shadow-sm rounded-2xl animate-pulse bg-white">
+               <div className="flex items-center space-x-4 mb-4">
+                  <Skeleton className="w-12 h-12 rounded-xl" />
+                  <div className="space-y-2">
+                     <Skeleton className="h-4 w-32" />
+                     <Skeleton className="h-3 w-24" />
                   </div>
+               </div>
+               <div className="space-y-2">
+                  <Skeleton className="h-3 w-full" />
+                  <Skeleton className="h-3 w-full" />
                </div>
             </Card>
           ))
@@ -180,72 +184,80 @@ export default function AccessRulesMatrixPage() {
               return true;
             })
             .map((rule) => (
-            <Card key={rule.id} className="p-10 border-none shadow-xl shadow-gray-100 flex flex-col md:flex-row md:items-center justify-between group hover:shadow-2xl hover:shadow-blue-500/10 transition-all duration-300 rounded-[3.5rem] bg-white relative overflow-hidden">
-              <div className="absolute left-0 top-0 bottom-0 w-2 bg-gradient-to-b from-blue-500 to-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity" />
+            <Card key={rule.id} className="p-6 border-none shadow-sm flex flex-col justify-between group hover:shadow-md transition-all duration-300 rounded-2xl bg-white relative overflow-hidden">
+              <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#4680FF] opacity-0 group-hover:opacity-100 transition-opacity" />
               
-              <div className="flex items-center space-x-10">
-                <div className="p-6 bg-blue-50 text-blue-600 rounded-[2.5rem] group-hover:bg-blue-600 group-hover:text-white transition-all duration-500 shadow-sm">
-                  <Shield size={32} />
+              <div>
+                <div className="flex items-start justify-between mb-4">
+                  <div className="p-3 bg-blue-50 text-[#4680FF] rounded-xl group-hover:bg-[#4680FF] group-hover:text-white transition-all duration-300">
+                    <Shield size={20} />
+                  </div>
+                  <div className="flex flex-col items-end">
+                    <span className="text-[9px] font-black text-[#8C8C8C] uppercase tracking-widest mb-1">{t('role' as any)}</span>
+                    <span className="text-[10px] font-bold text-[#262626] bg-[#F5F5F5] px-2 py-0.5 rounded-md">{rule.role?.role_name}</span>
+                  </div>
                 </div>
+
+                <h3 className="text-sm font-black text-[#262626] mb-4 truncate" title={rule.rule_name}>{rule.rule_name}</h3>
+                
                 <div className="space-y-3">
-                  <h3 className="text-2xl font-black font-display text-gray-900 tracking-tight leading-none">{rule.rule_name}</h3>
-                  <div className="flex flex-wrap gap-6 items-center">
-                    <div className="flex items-center text-[10px] font-bold text-indigo-500 uppercase tracking-[0.2em] bg-indigo-50 px-3 py-1 rounded-lg">
-                      <Users size={12} className="mr-2" />
-                      Role: <span className="text-gray-900 ml-1.5">{rule.role?.role_name}</span>
-                    </div>
-                    <div className="flex items-center text-[10px] font-bold text-rose-500 uppercase tracking-[0.2em] bg-rose-50 px-3 py-1 rounded-lg">
-                      <MapPin size={12} className="mr-2" />
-                      Zone: <span className="text-gray-900 ml-1.5">{rule.zone?.zone_name}</span>
-                    </div>
+                  <div className="flex items-center justify-between text-[10px]">
+                    <span className="text-[#8C8C8C] font-bold uppercase tracking-wider flex items-center">
+                      <MapPin size={12} className="mr-1.5 text-[#4680FF]" /> {t('zone' as any)}
+                    </span>
+                    <span className="text-[#262626] font-bold truncate max-w-[120px]">{rule.zone?.zone_name}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[10px]">
+                    <span className="text-[#8C8C8C] font-bold uppercase tracking-wider flex items-center">
+                      <Calendar size={12} className="mr-1.5 text-emerald-500" /> {t('allowed_days' as any)}
+                    </span>
+                    <span className="text-[#262626] font-bold">{formatDays(rule.allowed_days)}</span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[10px]">
+                    <span className="text-[#8C8C8C] font-bold uppercase tracking-wider flex items-center">
+                      <Clock size={12} className="mr-1.5 text-amber-500" /> {t('time_attendance' as any)}
+                    </span>
+                    <span className="text-[#262626] font-bold">
+                      {rule.start_time.substring(0, 5)} - {rule.end_time.substring(0, 5)}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-8 md:mt-0 flex flex-col md:items-end space-y-6">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center px-4 py-2 bg-gray-50 rounded-2xl border border-gray-100 text-gray-700 text-xs font-bold font-sans uppercase tracking-wider">
-                    <Calendar size={14} className="mr-3 text-emerald-500" />
-                    {formatDays(rule.allowed_days)}
-                  </div>
-                  <div className="flex items-center px-4 py-2 bg-gray-50 rounded-2xl border border-gray-100 text-gray-700 text-xs font-bold font-sans uppercase tracking-wider">
-                    <Clock size={14} className="mr-3 text-amber-500" />
-                    {rule.start_time.substring(0, 5)} — {rule.end_time.substring(0, 5)}
-                  </div>
-                </div>
-                <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-2 group-hover:translate-y-0">
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={() => handleOpenModal(rule)} 
-                    className="text-blue-600 hover:bg-blue-50 font-black font-display uppercase text-[9px] tracking-[0.2em] px-6 h-10 rounded-xl"
-                  >
-                    Edit Policy
-                  </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={async () => {
-                      const isConfirmed = await confirm({
-                        title: 'Irrevocable Deletion',
-                        message: `Are you sure you want to purge the policy "${rule.rule_name}"? This action is immutable and will be logged in the security audit.`,
-                        type: 'danger',
-                        confirmText: 'Execute Purge'
-                      });
-                      if (isConfirmed) {
-                        try {
-                          await apiClient.delete(`/access-rules/${rule.id}`);
-                          fetchData();
-                        } catch (e) {
-                          console.error(e);
-                        }
+              <div className="mt-6 pt-4 border-t border-[#F5F5F5] flex items-center justify-end space-x-2">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => handleOpenModal(rule)} 
+                  className="text-[#4680FF] hover:bg-blue-50 font-black uppercase text-[8px] tracking-widest px-3 h-8 rounded-lg"
+                >
+                  {t('edit_policy' as any)}
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={async () => {
+                    const isConfirmed = await confirm({
+                      title: t('purge' as any),
+                      message: t('purge_policy_confirm' as any).replace('{name}', rule.rule_name),
+                      type: 'danger',
+                      confirmText: t('purge' as any)
+                    });
+                    if (isConfirmed) {
+                      try {
+                        await apiClient.delete(`/access-rules/${rule.id}`);
+                        fetchData();
+                      } catch (e) {
+                        console.error(e);
                       }
-                    }}
-                    className="text-red-400 hover:bg-red-50 hover:text-red-600 font-black font-display uppercase text-[9px] tracking-[0.2em] px-6 h-10 rounded-xl"
-                  >
-                    Purge
-                  </Button>
-                </div>
+                    }
+                  }}
+                  className="text-red-400 hover:bg-red-50 hover:text-red-500 font-black uppercase text-[8px] tracking-widest px-3 h-8 rounded-lg"
+                >
+                  {t('purge' as any)}
+                </Button>
               </div>
             </Card>
           ))
@@ -255,21 +267,21 @@ export default function AccessRulesMatrixPage() {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editingRule ? 'Modify Security Policy' : 'Create Access Rule'}
+        title={editingRule ? t('modify_security_policy' as any) : t('create_access_rule' as any)}
       >
         <form onSubmit={handleSubmit} className="space-y-6">
-          <FormField label="Rule Identifier">
+          <FormField label={t('rule_identifier' as any)}>
             <Input 
               value={formData.rule_name} 
               onChange={(e) => setFormData({...formData, rule_name: e.target.value})}
-              placeholder="e.g. IT Dept Night Shift"
+              placeholder={t('rule_identifier_placeholder' as any)}
               required
             />
           </FormField>
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Target Role">
+            <FormField label={t('target_role' as any)}>
                 <Select value={formData.roleId} onChange={(e) => setFormData({...formData, roleId: e.target.value})} required>
-                <option value="">Select Role</option>
+                <option value="">{t('select_role' as any)}</option>
                 {roles
                   .filter(r => {
                     if (user?.role === 'HR') {
@@ -281,26 +293,28 @@ export default function AccessRulesMatrixPage() {
                 }
               </Select>
             </FormField>
-            <FormField label="Target Zone">
+            <FormField label={t('target_zone' as any)}>
               <Select value={formData.zoneId} onChange={(e) => setFormData({...formData, zoneId: e.target.value})} required>
-                <option value="">Select Zone</option>
+                <option value="">{t('select_zone' as any)}</option>
                 {zones.map(z => <option key={z.id} value={z.id}>{z.zone_name}</option>)}
               </Select>
             </FormField>
           </div>
-          <FormField label="Allowed Days (Comma separated)">
-            <Input value={formData.allowed_days} onChange={(e) => setFormData({...formData, allowed_days: e.target.value})} placeholder="Mon,Tue,Wed..." required />
+          <FormField label={t('allowed_days' as any)}>
+            <Input value={formData.allowed_days} onChange={(e) => setFormData({...formData, allowed_days: e.target.value})} placeholder={t('allowed_days_placeholder' as any)} required />
           </FormField>
           <div className="grid grid-cols-2 gap-4">
-            <FormField label="Start Time">
+            <FormField label={t('start_time' as any)}>
               <Input type="time" value={formData.start_time} onChange={(e) => setFormData({...formData, start_time: e.target.value})} required />
             </FormField>
-            <FormField label="End Time">
+            <FormField label={t('end_time' as any)}>
               <Input type="time" value={formData.end_time} onChange={(e) => setFormData({...formData, end_time: e.target.value})} required />
             </FormField>
           </div>
           <div className="pt-4">
-            <Button type="submit" className="w-full bg-blue-600 font-bold font-sans uppercase tracking-widest text-[10px] h-12">Commit Policy Changes</Button>
+            <Button type="submit" className="w-full bg-[#4680FF] font-bold font-sans uppercase tracking-widest text-[10px] h-12">
+              {t('commit_policy_changes' as any)}
+            </Button>
           </div>
         </form>
       </Modal>

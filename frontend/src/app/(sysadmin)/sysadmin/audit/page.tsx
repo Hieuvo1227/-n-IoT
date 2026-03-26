@@ -8,7 +8,7 @@ import { Button } from '@/components/shared/Button';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { SkeletonTableRow } from '@/components/shared/Skeleton';
-import { useDebounce } from '@/hooks/useDebounce';
+import { useDebounce } from '@/hooks';
 
 export default function AuditLogsPage() {
   const { t } = useTranslation();
@@ -75,80 +75,82 @@ export default function AuditLogsPage() {
   };
 
   const getEventDescription = (log: any) => {
+    // Phase 5 priority: Action description from backend if exists
+    if (log.action_description) {
+      return log.action_description;
+    }
+
     const { method, endpoint, payload } = log;
-    
-    // Helper to get name from payload
-    const getTargetName = () => payload?.full_name || payload?.name || payload?.label || payload?.zone_name || '';
-    const name = getTargetName();
+    const name = payload?.full_name || payload?.name || payload?.label || payload?.zone_name || '';
 
     if (endpoint.includes('/api/users')) {
-      if (method === 'POST') return `Đăng ký nhân sự mới: ${name || 'Đã tạo'}`;
-      if (method === 'DELETE') return `Thu hồi tài khoản nhân dân: ${name || 'Nghiệp vụ'}`;
-      if (method === 'PATCH') return `Điều chỉnh thông tin nhân khẩu: ${name}`;
+      if (method === 'POST') return `${t('create' as any)}: ${name || t('personnel_unit' as any)}`;
+      if (method === 'DELETE') return `${t('revoke' as any)}: ${name || t('account_settings' as any)}`;
+      if (method === 'PATCH') return `${t('update_identity' as any)}: ${name}`;
     }
     
     if (endpoint.includes('/api/settings')) {
-      if (endpoint.includes('/purge-logs')) return 'Xóa trắng toàn bộ dữ liệu nhật ký hệ thống';
-      if (method === 'PATCH') return 'Thay đổi cấu hình kiến trúc cốt lõi';
+      if (endpoint.includes('/purge-logs')) return t('purge' as any);
+      if (method === 'PATCH') return t('system_settings' as any);
     }
 
     if (endpoint.includes('/api/roles')) {
-      if (method === 'POST') return `Phân quyền ma trận nhân sự: ${name}`;
-      if (method === 'DELETE') return 'Hủy bỏ cấu hình vai trò';
-      if (method === 'PATCH') return `Cập nhật quyền hạn: ${name}`;
+      if (method === 'POST') return `${t('create' as any)} ${t('role' as any)}: ${name}`;
+      if (method === 'DELETE') return t('purge' as any);
+      if (method === 'PATCH') return `${t('save_changes' as any)}: ${name}`;
     }
 
     if (endpoint.includes('/api/zones')) {
-      if (method === 'POST') return `Kích hoạt khu vực giám sát: ${name}`;
-      if (method === 'DELETE') return `Gỡ bỏ khu vực: ${name || 'Khỏi hệ thống'}`;
-      if (method === 'PATCH') return `Cập nhật thông số khu vực: ${name}`;
+      if (method === 'POST') return `${t('create_zone_title' as any)}: ${name}`;
+      if (method === 'DELETE') return `${t('delete_btn' as any)}: ${name}`;
+      if (method === 'PATCH') return `${t('edit_zone_title' as any)}: ${name}`;
     }
 
     if (endpoint.includes('/api/nodes')) {
-       if (method === 'POST') return `Lắp đặt điểm kiểm soát IoT: ${name}`;
-       if (method === 'DELETE') return `Tháo dỡ thiết bị IoT: ${name || 'Nút mạng'}`;
-       if (method === 'PATCH') return `Hiệu chỉnh tham số thiết bị: ${name}`;
+       if (method === 'POST') return `${t('create' as any)} Node: ${name}`;
+       if (method === 'DELETE') return `${t('revoke' as any)} Node: ${name}`;
+       if (method === 'PATCH') return `Update Node: ${name}`;
     }
 
     if (endpoint.includes('/api/access-requests')) {
-       if (endpoint.includes('/status')) return `Phê duyệt/Từ chối yêu cầu ra vào`;
-       if (method === 'POST') return `Gửi yêu cầu truy cập mới`;
+       if (endpoint.includes('/status')) return t('access_requests' as any);
+       if (method === 'POST') return t('access_requests' as any);
     }
 
-    if (endpoint.includes('/api/auth/login')) return 'Truy cập vào trung tâm điều hành';
+    if (endpoint.includes('/api/auth/login')) return t('sign_in' as any);
 
-    return `${method} trên ${endpoint.split('/')[2] || 'Hệ thống'}`;
+    return `${method} ${endpoint.split('/')[2] || t('portal_env' as any)}`;
   };
 
   const getStatusLabel = (code: number) => {
-    if (code >= 200 && code < 300) return 'THÀNH CÔNG';
-    if (code === 401) return 'LỖI XÁC THỰC';
-    if (code === 403) return 'BỊ TỪ CHỐI';
-    if (code === 404) return 'KHÔNG TÌM THẤY';
-    if (code >= 400 && code < 500) return 'YÊU CẦU SAI';
-    return 'LỖI HỆ THỐNG';
+    if (code >= 200 && code < 300) return t('success_label' as any);
+    if (code === 401) return t('auth_error_label' as any);
+    if (code === 403) return t('denied_label' as any);
+    if (code === 404) return t('not_found_label' as any);
+    if (code >= 400 && code < 500) return t('bad_request_label' as any);
+    return t('system_error_label' as any);
   };
 
   const formatPayload = (payload: any) => {
-    if (!payload || JSON.stringify(payload) === '{}') return 'Không có dữ liệu chi tiết';
+    if (!payload || JSON.stringify(payload) === '{}') return t('no_detailed_data' as any);
     
     const keyMap: Record<string, string> = {
-      status: 'Trạng thái',
-      admin_comment: 'Nội dung phản hồi',
-      full_name: 'Họ tên',
-      email: 'Email',
-      role_name: 'Vai trò',
-      zone_name: 'Khu vực',
-      risk_level: 'Mức rủi ro',
-      reason: 'Lý do'
+      status: t('payload_status' as any),
+      admin_comment: t('payload_comment' as any),
+      full_name: t('payload_name' as any),
+      email: t('payload_email' as any),
+      role_name: t('payload_role' as any),
+      zone_name: t('payload_zone' as any),
+      risk_level: t('payload_risk' as any),
+      reason: t('payload_reason' as any)
     };
 
     const valueMap: Record<string, string> = {
-      'APPROVED': 'Đã chấp thuận',
-      'REJECTED': 'Đã từ chối',
-      'PENDING': 'Đang chờ',
-      'ACTIVE': 'Đang hoạt động',
-      'INACTIVE': 'Đã khóa'
+      'APPROVED': t('val_approved' as any),
+      'REJECTED': t('val_rejected' as any),
+      'PENDING': t('val_pending' as any),
+      'ACTIVE': t('val_active' as any),
+      'INACTIVE': t('val_inactive' as any)
     };
 
     const formatEntry = (k: string, v: any) => {
@@ -208,14 +210,14 @@ export default function AuditLogsPage() {
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 {/* Section: Basic Info */}
                 <div className="space-y-6">
-                   <h3 className="text-[10px] font-black text-[#4680FF] uppercase tracking-[0.2em] border-b pb-2">Thông tin định danh</h3>
+                   <h3 className="text-[10px] font-black text-[#4680FF] uppercase tracking-[0.2em] border-b pb-2">{t('identifying_info' as any)}</h3>
                    <div className="space-y-4">
                       <div className="flex items-start space-x-4">
                          <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center shrink-0">
                             <UserIcon size={16} className="text-indigo-500" />
                          </div>
                          <div>
-                            <p className="text-[9px] font-bold text-slate-400 uppercase">Đối tượng thực hiện</p>
+                            <p className="text-[9px] font-bold text-slate-400 uppercase">{t('performed_by' as any)}</p>
                             <p className="text-sm font-black text-[#262626] uppercase tracking-tight">{log.actor_name}</p>
                             <p className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest">{renderRoleLabel(log.actor_role)}</p>
                          </div>
@@ -225,7 +227,7 @@ export default function AuditLogsPage() {
                             <Globe size={16} className="text-slate-500" />
                          </div>
                          <div className="flex-1">
-                            <p className="text-[9px] font-bold text-slate-400 uppercase">Địa chỉ IP / Endpoint</p>
+                            <p className="text-[9px] font-bold text-slate-400 uppercase">{t('ip_endpoint' as any)}</p>
                             <p className="text-[11px] font-mono font-bold text-[#262626]">{log.ip_address || '127.0.0.1'}</p>
                             <div className="flex items-center space-x-2 mt-1">
                                {getMethodBadge(log.method)}
@@ -238,16 +240,16 @@ export default function AuditLogsPage() {
 
                 {/* Section: Status & Time */}
                 <div className="space-y-6">
-                   <h3 className="text-[10px] font-black text-[#4680FF] uppercase tracking-[0.2em] border-b pb-2">Trạng thái & Thời gian</h3>
+                   <h3 className="text-[10px] font-black text-[#4680FF] uppercase tracking-[0.2em] border-b pb-2">{t('status_time' as any)}</h3>
                    <div className="space-y-4">
                       <div className="flex items-start space-x-4">
                          <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
                             <Clock size={16} className="text-slate-500" />
                          </div>
                          <div>
-                            <p className="text-[9px] font-bold text-slate-400 uppercase">Thời điểm ghi nhận</p>
+                            <p className="text-[9px] font-bold text-slate-400 uppercase">{t('log_time' as any)}</p>
                             <p className="text-sm font-black text-[#262626] uppercase tracking-tight">{new Date(log.timestamp).toLocaleString('vi-VN')}</p>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight italic">Độ trễ xử lý: {log.response_time || '40ms'}</p>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tight italic">{t('processing_latency' as any)}: {log.response_time || '40ms'}</p>
                          </div>
                       </div>
                       <div className="flex items-start space-x-4">
@@ -255,7 +257,7 @@ export default function AuditLogsPage() {
                             <Terminal size={16} className="text-green-500" />
                          </div>
                          <div>
-                            <p className="text-[9px] font-bold text-slate-400 uppercase">Kết quả xử lý (HTTP)</p>
+                            <p className="text-[9px] font-bold text-slate-400 uppercase">{t('http_result' as any)}</p>
                             <div className="mt-1 flex items-center space-x-2">
                                <span className="text-lg font-black text-[#262626]">{log.status_code}</span>
                                <span className={`px-2 py-0.5 text-[9px] font-black uppercase tracking-widest ${log.status_code >= 400 ? 'text-red-500' : 'text-green-500'}`}>
@@ -271,7 +273,7 @@ export default function AuditLogsPage() {
              {/* Section: Payload / Detailed Data */}
              <div className="space-y-4">
                 <div className="flex items-center justify-between border-b pb-2">
-                   <h3 className="text-[10px] font-black text-[#4680FF] uppercase tracking-[0.2em]">Dữ liệu truyền tải (Payload)</h3>
+                   <h3 className="text-[10px] font-black text-[#4680FF] uppercase tracking-[0.2em]">{t('payload_data' as any)}</h3>
                    <div className="flex items-center space-x-2 bg-slate-50 px-3 py-1 rounded-full border border-slate-100 shadow-sm">
                       <Cpu size={12} className="text-slate-400" />
                       <span className="text-[9px] font-bold text-slate-500 uppercase italic">Raw Input Object</span>
@@ -291,7 +293,7 @@ export default function AuditLogsPage() {
           {/* Footer */}
           <div className="p-6 bg-slate-50/80 border-t border-[#F0F0F0] flex justify-end">
              <Button onClick={onClose} variant="primary" className="h-12 px-8 bg-[#262626] hover:bg-black text-white font-black uppercase text-[10px] tracking-widest rounded-none">
-                Đóng chi tiết
+                {t('close_details' as any)}
              </Button>
           </div>
         </Card>
@@ -308,7 +310,7 @@ export default function AuditLogsPage() {
       >
         <Button onClick={() => fetchLogs()} variant="ghost" className="h-12 border-[#F0F0F0] font-bold font-sans uppercase text-[10px] tracking-[0.3em] px-8 rounded-none shadow-sm group">
            <History size={18} className="mr-2 text-[#8C8C8C] group-hover:text-[#4680FF] transition-colors" />
-           Làm mới dữ liệu
+           {t('refresh_data' as any)}
         </Button>
       </PageHeader>
 
@@ -322,7 +324,7 @@ export default function AuditLogsPage() {
                 onChange={(e) => setFilters({...filters, actor: e.target.value})}
                 onKeyDown={(e) => e.key === 'Enter' && fetchLogs()}
                 type="text" 
-                placeholder="Tìm kiếm danh tính người thực hiện..." 
+                placeholder={t('search_actor_placeholder' as any)} 
                 className="w-full h-12 pl-12 pr-6 bg-[#F8F9FA] border-none rounded-none text-[11px] font-bold text-[#262626] uppercase tracking-widest outline-none focus:ring-1 focus:ring-[#4680FF]/30 transition-all placeholder:text-[#BFBFBF]"
               />
            </div>
@@ -331,10 +333,10 @@ export default function AuditLogsPage() {
              onChange={(e) => setFilters({...filters, role: e.target.value})}
              className="h-12 px-6 bg-[#F8F9FA] border-none rounded-none text-[10px] font-bold font-sans uppercase tracking-widest text-[#262626] outline-none"
            >
-              <option value="">Tất cả vai trò an ninh</option>
-              <option value="SUPER_ADMIN">Chỉ Quản trị viên cấp cao</option>
-              <option value="HR">Hoạt động Nhân sự</option>
-              <option value="SECURITY">An ninh hiện trường</option>
+              <option value="">{t('all_security_roles' as any)}</option>
+              <option value="SUPER_ADMIN">{t('super_admin_only' as any)}</option>
+              <option value="HR">{t('hr_activity' as any)}</option>
+              <option value="SECURITY">{t('security_activity' as any)}</option>
            </select>
            <div className="flex space-x-2">
               <input 
@@ -354,7 +356,7 @@ export default function AuditLogsPage() {
 
         <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-[#F8F9FA]">
            <div className="flex items-center space-x-2">
-              <span className="text-[9px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Phương thức HTTP:</span>
+              <span className="text-[9px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">{t('http_method' as any)}:</span>
               <div className="flex gap-1">
                  {['POST', 'PATCH', 'DELETE'].map(m => (
                     <button 
@@ -369,15 +371,15 @@ export default function AuditLogsPage() {
            </div>
 
            <div className="flex items-center space-x-2 ml-auto">
-              <span className="text-[9px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Mức độ kết quả:</span>
+              <span className="text-[9px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">{t('result_level' as any)}:</span>
               <select 
                 value={filters.status}
                 onChange={(e) => setFilters({...filters, status: e.target.value})}
                 className="bg-transparent border-none text-[10px] font-bold font-sans uppercase tracking-widest outline-none cursor-pointer text-[#262626]"
               >
-                 <option value="">Tất cả kết quả</option>
-                 <option value="SUCCESS">Thành công (2xx)</option>
-                 <option value="ERROR">Lỗi (4xx+)</option>
+                 <option value="">{t('all_results' as any)}</option>
+                 <option value="SUCCESS">{t('success_2xx' as any)}</option>
+                 <option value="ERROR">{t('error_4xx' as any)}</option>
               </select>
            </div>
 
@@ -397,11 +399,11 @@ export default function AuditLogsPage() {
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-[#F8F9FA] border-b border-[#F0F0F0]">
-                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C]">Sự kiện Hoạt động</th>
-                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C] w-fit whitespace-nowrap">Người thực hiện</th>
-                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C]">Tài nguyên Mục tiêu</th>
-                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C] w-fit whitespace-nowrap">Thời gian</th>
-                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C] text-right w-fit whitespace-nowrap">Kết quả</th>
+                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C]">{t('activity_event' as any)}</th>
+                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C] w-fit whitespace-nowrap">{t('actor' as any)}</th>
+                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C]">{t('target_resource' as any)}</th>
+                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C] w-fit whitespace-nowrap">{t('time' as any)}</th>
+                  <th className="px-4 py-3 text-[10px] font-bold font-sans uppercase tracking-widest text-[#8C8C8C] text-right w-fit whitespace-nowrap">{t('result' as any)}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0F0F0] bg-white">
@@ -414,7 +416,7 @@ export default function AuditLogsPage() {
                     <td colSpan={5} className="px-8 py-20 text-center">
                        <div className="flex flex-col items-center space-y-4 opacity-30">
                           <FileSearch size={48} />
-                          <p className="text-[10px] font-bold font-sans uppercase tracking-[0.4em]">Không có sự kiện nào được ghi lại</p>
+                          <p className="text-[10px] font-bold font-sans uppercase tracking-[0.4em]">{t('no_events_recorded' as any)}</p>
                        </div>
                     </td>
                   </tr>
@@ -487,7 +489,7 @@ export default function AuditLogsPage() {
         <div className="flex items-center justify-between px-2 pt-4">
            <div className="flex items-center space-x-2">
               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                 Hiển thị {logs.length} / {totalLogs} bản ghi
+                 {t('viewing_records' as any).replace('{{count}}', logs.length.toString()).replace('{{total}}', totalLogs.toString())}
               </span>
            </div>
 

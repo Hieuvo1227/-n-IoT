@@ -2,8 +2,7 @@ import { Injectable, NotFoundException, Inject, ConflictException, BadRequestExc
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ClientProxy } from '@nestjs/microservices';
-import { CreateDeviceDto } from './dto/create-device.dto';
-import { UpdateDeviceDto } from './dto/update-device.dto';
+import { CreateDeviceDto, UpdateDeviceDto } from './dto/device.dto';
 import { Device } from '../domain/entities/device.entity';
 import { Zone } from '../domain/entities/zone.entity';
 

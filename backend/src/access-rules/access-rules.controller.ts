@@ -15,9 +15,8 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AccessRulesService } from './access-rules.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { CreateAccessRuleDto } from './dto/create-access-rule.dto';
-import { UpdateAccessRuleDto } from './dto/update-access-rule.dto';
+import { Roles } from '../common/rbac';
+import { CreateAccessRuleDto, UpdateAccessRuleDto } from './dto/access-rule.dto';
 
 @ApiTags('Access Rules')
 @ApiBearerAuth()

@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/modules/auth/AuthContext';
 import apiClient from '@/lib/api-client';
-import { useDebounce } from '@/hooks/useDebounce';
+import { useDebounce } from '@/hooks';
 
 // ───────────────────────────────────────────────────────────────
 //  Natural Language Intent Map — Vietnamese & English

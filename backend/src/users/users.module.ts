@@ -14,8 +14,13 @@ import { UsersImportController } from './users-import.controller';
 import { ProfileMeController } from './profile-me.controller';
 import { AccountController } from './account.controller';
 
+import { MqttModule } from '../mqtt/mqtt.module';
+
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Role, Credential, Department, AccessProfile])],
+  imports: [
+    TypeOrmModule.forFeature([User, Role, Credential, Department, AccessProfile]),
+    MqttModule
+  ],
   controllers: [
     UsersController, 
     UsersImportController, 

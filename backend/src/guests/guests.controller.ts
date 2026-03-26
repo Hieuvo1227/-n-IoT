@@ -25,7 +25,7 @@ export class GuestsController {
   @Post('invite')
   @ApiOperation({ summary: 'Tạo lời mời khách truy cập mới' })
   invite(@Body() dto: InviteGuestDto, @Req() req: any) {
-    return this.guestsService.invite(dto, req.user.sub);
+    return this.guestsService.invite(dto, req.user.userId);
   }
 
   @Get('my-invites')
@@ -35,12 +35,12 @@ export class GuestsController {
     @Query('page') page?: number,
     @Query('limit') limit?: number,
   ) {
-    return this.guestsService.findAllBySponsor(req.user.sub, { page, limit });
+    return this.guestsService.findAllBySponsor(req.user.userId, { page, limit });
   }
 
   @Patch(':id/revoke')
   @ApiOperation({ summary: 'Thu hồi quyền truy cập của khách' })
   revoke(@Param('id') id: string, @Req() req: any) {
-    return this.guestsService.revoke(id, req.user.sub);
+    return this.guestsService.revoke(id, req.user.userId);
   }
 }

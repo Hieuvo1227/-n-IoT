@@ -116,6 +116,9 @@ export class User {
   @Column({ type: 'timestamp', nullable: true, select: false })
   reset_password_expires: Date | null;
 
+  @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+  hashed_refresh_token: string | null;
+
   @Index()
   @Column({ type: 'varchar', length: 20, default: 'ACTIVE' })
   status: string;

@@ -34,38 +34,38 @@ export default function HRProfilesPage() {
     try {
       if (editingProfile) {
         await apiClient.patch(`/access-profiles/${editingProfile.id}`, form);
-        toast({ title: 'CẬP NHẬT THÀNH CÔNG', message: `Đã lưu thay đổi cho ${form.name}.`, variant: 'success' });
+        toast({ title: t('success_update'), message: `${t('save_changes')} ${form.name}.`, variant: 'success' });
       } else {
         await apiClient.post('/access-profiles', form);
-        toast({ title: 'ĐÃ KHỞI TẠO', message: `Bản mẫu ${form.name} đã sẵn sàng sử dụng.`, variant: 'success' });
+        toast({ title: t('success_init'), message: `${t('new_template')} ${form.name} ${t('ready_to_use') || 'ready'}.`, variant: 'success' });
       }
       mutate();
       setIsModalOpen(false);
       setForm({ name: '', description: '' });
       setEditingProfile(null);
     } catch (e: any) {
-      toast({ title: 'LỖI THỰC THI', message: e?.response?.data?.message || 'Không thể lưu bản mẫu.', variant: 'error' });
+      toast({ title: t('exec_error'), message: e?.response?.data?.message || t('error'), variant: 'error' });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Xác nhận xóa bản mẫu quyền này? Các nhân sự đang sử dụng sẽ mất quyền kế thừa.')) return;
+    if (!window.confirm(t('delete_profile_confirm'))) return;
     try {
       await apiClient.delete(`/access-profiles/${id}`);
-      toast({ title: 'ĐÃ XÓA', message: 'Bản mẫu đã được gỡ bỏ khỏi hệ thống.', variant: 'success' });
+      toast({ title: t('deleted'), message: t('success'), variant: 'success' });
       mutate();
     } catch (e: any) {
-      toast({ title: 'LỖI HỆ THỐNG', message: 'Không thể xóa bản mẫu đang có ràng buộc.', variant: 'error' });
+      toast({ title: t('system_error'), message: t('error'), variant: 'error' });
     }
   };
 
   return (
     <div className="space-y-6">
       <PageHeader 
-        title="Access Profile Templates"
-        description="Đóng gói quy tắc truy cập thành các bản mẫu để gán nhanh cho hàng loạt nhân sự."
+        title={t('access_profiles_title')}
+        description={t('access_profiles_desc')}
         portalName="HR"
       >
         <button 
@@ -73,7 +73,7 @@ export default function HRProfilesPage() {
           className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all flex items-center space-x-2 border-b-4 border-[#004AEB]"
         >
           <Plus size={16} />
-          <span>New Template</span>
+          <span>{t('new_template')}</span>
         </button>
       </PageHeader>
 
@@ -106,17 +106,17 @@ export default function HRProfilesPage() {
                 
                 <div>
                   <h3 className="text-lg font-bold text-[#262626] font-sans truncate">{profile.name}</h3>
-                  <p className="text-xs text-[#8C8C8C] line-clamp-2 mt-1 min-h-[32px]">{profile.description || 'No description provided.'}</p>
+                  <p className="text-xs text-[#8C8C8C] line-clamp-2 mt-1 min-h-[32px]">{profile.description || t('no_description_provided')}</p>
                 </div>
 
                 <div className="pt-4 border-t border-[#F8F9FA] flex items-center justify-between">
                    <div className="flex items-center space-x-2">
                       <Layers size={14} className="text-[#BFBFBF]" />
-                      <span className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{profile.accessRules?.length || 0} Rules Active</span>
+                      <span className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{profile.accessRules?.length || 0} {t('rules_active')}</span>
                    </div>
                    <div className="flex items-center space-x-2">
                        <Clock size={14} className="text-[#BFBFBF]" />
-                       <span className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">24/7 Enabled</span>
+                       <span className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('full_time_enabled')}</span>
                    </div>
                 </div>
               </div>
@@ -128,23 +128,23 @@ export default function HRProfilesPage() {
       <Modal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
-        title={editingProfile ? "Edit Access Profile" : "Create Access Profile"}
+        title={editingProfile ? t('edit_access_profile') : t('create_access_profile')}
       >
         <form onSubmit={handleSubmit} className="p-8 space-y-6">
-           <FormField label="Template Name" required>
+           <FormField label={t('template_name')} required>
               <Input 
                 value={form.name}
                 onChange={(e) => setForm({...form, name: e.target.value})}
-                placeholder="VD: Nhân viên Kỹ thuật, Bảo vệ Ca đêm..."
+                placeholder={t('template_name_placeholder')}
                 required
                 className="h-12 border-[#F0F0F0] font-bold text-sm"
               />
            </FormField>
-           <FormField label="Description">
+           <FormField label={t('description_label')}>
               <textarea 
                 value={form.description}
                 onChange={(e) => setForm({...form, description: e.target.value})}
-                placeholder="Mô tả phạm vi quyền hạn của bản mẫu này..."
+                placeholder={t('description_placeholder')}
                 className="w-full p-4 bg-[#F8F9FA] border border-[#F0F0F0] rounded-xl text-sm min-h-[100px] outline-none focus:border-[#4680FF] transition-all"
               />
            </FormField>
@@ -154,7 +154,7 @@ export default function HRProfilesPage() {
                 onClick={() => setIsModalOpen(false)} 
                 className="flex-1 h-12 border border-[#F0F0F0] text-[10px] font-bold uppercase tracking-widest text-[#8C8C8C] hover:text-[#262626] transition-all"
               >
-                Cancel
+                {t('cancel')}
               </button>
               <button 
                 type="submit"
@@ -162,7 +162,7 @@ export default function HRProfilesPage() {
                 className="flex-1 h-12 bg-[#4680FF] text-white font-bold uppercase tracking-widest text-[10px] shadow-lg shadow-blue-500/20 hover:bg-[#004AEB] transition-all flex items-center justify-center space-x-2"
               >
                 {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
-                <span>{isSubmitting ? 'Processing...' : (editingProfile ? 'Save Changes' : 'Create Template')}</span>
+                <span>{isSubmitting ? t('processing') : (editingProfile ? t('save_changes_btn') : t('create_template_btn'))}</span>
               </button>
            </div>
         </form>

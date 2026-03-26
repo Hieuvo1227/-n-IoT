@@ -40,9 +40,67 @@ export class AuthService {
       full_name: user.full_name,
       avatar_url: user.avatar_url,
     };
+    
+    // Refresh Token payload (chỉ cần ID để truy vấn lại DB khi cần thiết)
+    const refreshPayload = { sub: user.id };
+
+    const refreshToken = this.jwtService.sign(refreshPayload, { expiresIn: '7d' });
+    
+    // Lưu hashed_refresh_token vào DB
+    const userModel = await this.userRepo.findOne({ where: { id: user.id } });
+    if (userModel) {
+      userModel.hashed_refresh_token = await bcrypt.hash(refreshToken, 10);
+      await this.userRepo.save(userModel);
+    }
+
     return {
-      access_token: this.jwtService.sign(payload),
+      access_token: this.jwtService.sign(payload, { expiresIn: '1h' }), // 1 giờ
+      refresh_token: refreshToken, // 7 ngày
     };
+  }
+
+  /**
+   * Tạo Access Token mới từ Refresh Token
+   */
+  async refreshToken(refreshToken: string) {
+    try {
+      // Xác thực refresh token (sẽ quăng lỗi nếu hết hạn hoặc invalid)
+      const decoded = this.jwtService.verify(refreshToken);
+      
+      // Tìm lại user từ DB để đảm bảo user chưa bị block hoặc xóa
+      // Truy vấn rõ ràng hashed_refresh_token (vốn bị select: false)
+      const user = await this.userRepo.createQueryBuilder('user')
+        .addSelect('user.hashed_refresh_token')
+        .leftJoinAndSelect('user.role', 'role')
+        .where('user.id = :id', { id: decoded.sub })
+        .getOne();
+
+      if (!user || !user.hashed_refresh_token) {
+         throw new UnauthorizedException('Người dùng không tồn tại hoặc đã đăng xuất.');
+      }
+
+      // So khớp Hash
+      const isMatch = await bcrypt.compare(refreshToken, user.hashed_refresh_token);
+      if (!isMatch) {
+         throw new UnauthorizedException('Kỳ hạn token không hợp lệ / Bị vô hiệu hóa.');
+      }
+
+      // Ký lại bộ token mới
+      return this.login(user);
+    } catch (e) {
+      throw new UnauthorizedException('Refresh token không hợp lệ hoặc đã hết hạn.');
+    }
+  }
+
+  /**
+   * Đăng xuất: Vô hiệu hóa refresh token bằng cách gán null trong DB
+   */
+  async logout(userId: string) {
+    const user = await this.userRepo.findOne({ where: { id: userId } });
+    if (user) {
+      user.hashed_refresh_token = null;
+      await this.userRepo.save(user);
+    }
   }
 
   /**

@@ -2,8 +2,8 @@ import { Controller, Get, UseGuards, Query } from '@nestjs/common';
 import { AuditService } from './audit.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/decorators/roles.decorator';
-import { Role } from '../common/enums/role.enum';
+import { Roles } from '../common/rbac';
+import { Role } from '../common/rbac';
 
 @Controller('audit')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -11,7 +11,7 @@ export class AuditController {
   constructor(private readonly auditService: AuditService) {}
 
   @Get('logs')
-  @Roles(Role.SYSADMIN)
+  @Roles(Role.SUPER_ADMIN)
   getLogs(
     @Query('role') role?: string,
     @Query('actor') actor?: string,
