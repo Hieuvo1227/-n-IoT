@@ -8,16 +8,17 @@ import { Roles } from '../common/rbac';
 
 @Controller('stats')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('SUPER_ADMIN', 'HR')
 export class StatsController {
   constructor(private readonly statsService: StatsService) {}
 
   @Get('overview')
+  @Roles('SUPER_ADMIN', 'HR', 'SECURITY')
   async getOverview() {
     return this.statsService.getOverview();
   }
 
   @Get('export-logs')
+  @Roles('SUPER_ADMIN', 'HR')
   async exportLogs(
     @Query('startDate') startDate: string,
     @Query('endDate') endDate: string,

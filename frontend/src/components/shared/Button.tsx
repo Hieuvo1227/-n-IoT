@@ -1,10 +1,11 @@
 import React from 'react';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline';
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
   loading?: boolean;
+  fullWidth?: boolean;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -14,17 +15,20 @@ export const Button: React.FC<ButtonProps> = ({
   className = '',
   disabled,
   isLoading: isLoadingProp,
-  loading, // Destructure to prevent passing to DOM
+  loading, 
+  fullWidth,
   ...props
 }) => {
   const isLoading = isLoadingProp || !!loading;
   const baseStyles = 'inline-flex items-center justify-center rounded-none font-medium transition-all focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-95';
+  const fullWidthStyle = fullWidth ? 'w-full' : '';
   
   const variants = {
     primary: 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm hover:shadow-md',
     secondary: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 shadow-sm',
     danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
     ghost: 'bg-transparent text-gray-600 hover:bg-gray-100',
+    outline: 'bg-transparent border border-gray-200 text-gray-600 hover:bg-gray-50',
   };
 
   const sizes = {
@@ -35,7 +39,7 @@ export const Button: React.FC<ButtonProps> = ({
 
   return (
     <button
-      className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`${baseStyles} ${fullWidthStyle} ${variants[variant]} ${sizes[size]} ${className}`}
       disabled={disabled || isLoading}
       {...props}
     >
