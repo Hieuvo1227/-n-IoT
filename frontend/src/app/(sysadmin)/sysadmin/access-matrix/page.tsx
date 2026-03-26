@@ -319,8 +319,105 @@ export default function AccessMatrixPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {
-         </Card>
+        {loading ? (
+          Array.from({ length: 9 }).map((_, i) => (
+            <Card key={i} className="animate-pulse bg-white/50 border border-gray-100 rounded-[2.5rem] p-8 h-[280px] flex flex-col justify-between">
+              <div className="flex justify-between items-start">
+                <div className="w-12 h-12 bg-gray-200 rounded-2xl" />
+                <div className="w-20 h-6 bg-gray-200 rounded-lg" />
+              </div>
+              <div className="space-y-4">
+                <div className="w-full h-8 bg-gray-200 rounded-xl" />
+                <div className="w-3/4 h-6 bg-gray-200 rounded-lg" />
+              </div>
+              <div className="w-full h-10 bg-gray-200 rounded-xl" />
+            </Card>
+          ))
+        ) : rules.length === 0 ? (
+          <div className="col-span-full py-24 text-center bg-white/40 backdrop-blur-md rounded-[3rem] border-2 border-dashed border-gray-200/50">
+            <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
+              <ShieldAlert className="h-10 w-10 text-gray-300" />
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">No Access Rules Found</h3>
+            <p className="text-gray-500 max-w-xs mx-auto mb-8 font-medium">Try adjusting your filters or search query to find specific authorization policies.</p>
+            <Button 
+               variant="outline" 
+               onClick={() => {setSearchQuery(''); setRoleFilter(''); setZoneFilter('');}}
+               className="rounded-2xl px-8 border-gray-200 text-gray-600 font-bold hover:bg-gray-50"
+            >
+              Clear All Filters
+            </Button>
+          </div>
+        ) : (
+          rules.map((rule) => (
+            <Card 
+              key={rule.id} 
+              className="group bg-white border border-[#F0F0F0] rounded-[2.5rem] p-8 hover:shadow-2xl hover:shadow-[#4680FF]/10 transition-all duration-500 flex flex-col justify-between min-h-[300px] relative overflow-hidden"
+            >
+              {/* Decorative Background Blob */}
+              <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#4680FF]/5 rounded-full blur-3xl group-hover:bg-[#4680FF]/10 transition-colors duration-500" />
+              
+              <div className="relative">
+                <div className="flex justify-between items-start mb-6">
+                  <div className="w-14 h-14 bg-[#4680FF]/10 rounded-2xl flex items-center justify-center text-[#4680FF] group-hover:scale-110 transition-transform duration-500">
+                    <ShieldCheck size={28} />
+                  </div>
+                  <div className="flex flex-col items-end space-y-2">
+                    <BadgeCheck className="text-[#4680FF] h-6 w-6" />
+                    <span className="text-[10px] font-black tracking-widest text-[#BFBFBF] uppercase">ID: #{rule.id}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1 mb-6">
+                  <h3 className="text-2xl font-black text-[#262626] tracking-tight group-hover:text-[#4680FF] transition-colors duration-300">
+                    {(() => {
+                      const roleKey = `${rule.role.role_name.toLowerCase()}_role` as any;
+                      const roleLabel = t(roleKey);
+                      return roleLabel === roleKey ? rule.role.role_name : roleLabel;
+                    })()}
+                  </h3>
+                  <div className="flex items-center text-[#8C8C8C] font-bold text-sm tracking-tight italic">
+                    <MapPin size={14} className="mr-1.5 text-[#4680FF]" />
+                    {rule.zone.zone_name}
+                  </div>
+                </div>
+
+                <div className="space-y-4 pt-6 border-t border-[#F5F5F5]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('allowed_days')}</span>
+                    <WeekDaysBadge allowedDays={rule.allowed_days} />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('time')}</span>
+                    <div className="flex items-center bg-[#F8F9FA] px-4 py-2 rounded-xl text-xs font-black text-[#262626] border border-[#F0F0F0]">
+                      <Clock size={12} className="mr-2 text-[#4680FF]" />
+                      {rule.start_time.substring(0, 5)} — {rule.end_time.substring(0, 5)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-3 mt-8 pt-6 border-t border-[#F5F5F5] relative">
+                <Button 
+                  variant="outline" 
+                  fullWidth 
+                  onClick={() => handleEdit(rule)}
+                  className="rounded-2xl h-12 border-[#F0F0F0] text-[#262626] font-bold text-xs hover:bg-[#4680FF] hover:text-white hover:border-[#4680FF] transition-all duration-300 group/btn"
+                >
+                  <Edit2 size={14} className="mr-2 group-hover/btn:scale-110" />
+                  {t('edit_policy')}
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => handleDelete(rule.id)}
+                  className="rounded-2xl h-12 w-12 border-[#FFF1F0] text-[#FF4D4F] hover:bg-[#FF4D4F] hover:text-white hover:border-[#FF4D4F] transition-all duration-300 flex-shrink-0"
+                >
+                  <Trash2 size={16} />
+                </Button>
+              </div>
+            </Card>
+          ))
+        )}
       </div>
 
        <Modal
