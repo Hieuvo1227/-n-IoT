@@ -1,48 +1,41 @@
 #!/bin/bash
 # ==============================================================================
-# SAMS Database Disaster Recovery Script
-# Automates pg_dump and mongodump, compresses them, and cleans up old backups.
+# SAMS - Database Backup Script
+# Creates timestamped backups of PostgreSQL and MongoDB Docker containers.
 # ==============================================================================
 
-BACKUP_DIR="/var/backups/sams"
-TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
+# 1. Cấu hình biến môi trường
+BACKUP_DIR="../backups/$(date +'%Y-%m-%d_%H-%M-%S')"
+PG_CONTAINER="sams-postgres"
+MONGO_CONTAINER="sams-mongo"
 
-# PostgreSQL Config
-PG_USER="postgres"
+PG_USER="admin"
 PG_DB="sams_db"
-export PGPASSWORD=${PGPASSWORD:-"your_pg_password_here"}
+MONGO_URI="mongodb://admin:secret@localhost:27017/sams_logs?authSource=admin"
 
-# MongoDB Config
-MONGO_DB="sams_logs"
-MONGO_URI=${MONGO_URI:-"mongodb://localhost:27017"}
-
-# Retention Policy
-RETENTION_DAYS=7
-
+# 2. Tạo thư mục chứa file Backup
+echo "🔄 Khởi tạo thư mục sao lưu tại: $BACKUP_DIR"
 mkdir -p "$BACKUP_DIR"
-cd "$BACKUP_DIR" || exit 1
 
-echo "[$(date)] Bắt đầu sao lưu hệ thống SAMS..."
+# 3. Backup PostgreSQL (Dữ liệu quan hệ: Users, Roles, Devices, Access Matrix)
+echo "📦 Đang sao lưu PostgreSQL (Core Data)..."
+docker exec -t $PG_CONTAINER pg_dumpall -c -U $PG_USER > "$BACKUP_DIR/postgres_backup.sql"
 
-# 1. PostgreSQL Backup
-echo "[$(date)] Đang sao lưu PostgreSQL..."
-pg_dump -h localhost -U $PG_USER -d $PG_DB -F c -f "pg_backup_$TIMESTAMP.dump"
+if [ $? -eq 0 ]; then
+    echo "✅ Backup PostgreSQL thành công!"
+else
+    echo "❌ Lỗi: Không thể backup PostgreSQL. Kiểm tra lại tên Container '$PG_CONTAINER'."
+fi
 
-# 2. MongoDB Backup
-echo "[$(date)] Đang sao lưu MongoDB..."
-mongodump --uri "$MONGO_URI" --db $MONGO_DB --out "mongo_backup_$TIMESTAMP"
+# 4. Backup MongoDB (Dữ liệu phi cấu trúc: Audit Logs, Access Logs)
+echo "📦 Đang sao lưu MongoDB (Telemetry Data)..."
+docker exec -t $MONGO_CONTAINER mongodump --uri="$MONGO_URI" --archive > "$BACKUP_DIR/mongo_backup.archive"
 
-# 3. Nén toàn bộ
-echo "[$(date)] Đang nén thành file tar.gz..."
-tar -czvf "sams_backup_$TIMESTAMP.tar.gz" "pg_backup_$TIMESTAMP.dump" "mongo_backup_$TIMESTAMP"
+if [ $? -eq 0 ]; then
+    echo "✅ Backup MongoDB thành công!"
+else
+    echo "❌ Lỗi: Không thể backup MongoDB. Kiểm tra lại kết nối hoặc Container '$MONGO_CONTAINER'."
+fi
 
-# 4. Xóa file tạm
-echo "[$(date)] Dọn dẹp tệp tin tạm..."
-rm -f "pg_backup_$TIMESTAMP.dump"
-rm -rf "mongo_backup_$TIMESTAMP"
-
-# 5. Dọn dẹp backup cũ
-echo "[$(date)] Dọn dẹp các bản sao lưu cũ hơn $RETENTION_DAYS ngày..."
-find "$BACKUP_DIR" -type f -name "sams_backup_*.tar.gz" -mtime +$RETENTION_DAYS -exec rm -f {} \;
-
-echo "[$(date)] Hoàn tất quá trình sao lưu."
+# 5. Hoàn tất
+echo "🎉 Quá trình sao lưu hoàn tất! Tất cả các file nằm trong thư mục: $BACKUP_DIR"

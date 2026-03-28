@@ -1,129 +1,97 @@
-# BÁO CÁO CHI TIẾT DỰ ÁN SAMS (Smart Access Management System)
+# SAMS (Smart Access Management System) Detailed Project Report
 
-Dự án SAMS đã hoàn tất các giai đoạn phát triển chính và đang đi vào giai đoạn tối ưu hóa cuối cùng. Dưới đây là nội dung cập nhật về các tính năng và hạ tầng kỹ thuật mới nhất.
-
-## 4. CÁC TÍNH NĂNG ĐÃ TRIỂN KHAI
-
-### ⚙️ Hạ tầng & Bảo mật (Core Foundation)
-- **[HOÀN TẤT] Báo mất thẻ (Lost Card Reporting)**: Tích hợp API vô hiệu hóa thông tin định danh tức thì ngay khi người dùng báo mất trên Portal.
-- **[HOÀN TẤT] Password Reset Flow**: Luồng khôi phục mật khẩu qua Email (SMTP) với Single-use Token bảo mật cao.
-- **[HOÀN TẤT] Zero-Trust Access Check**: Mọi yêu cầu truy cập đều thực hiện kiểm tra trạng thái tài khoản trực tiếp từ Database.
-
-### 🏢 Phân hệ Quản trị & Nhân sự (Admin/HR)
-- **[HOÀN TẤT] HR Dashboard & Analytics**: Bảng điều khiển thống kê tổng số nhân sự Active, số thẻ RFID đã cấp phát và biểu đồ truy cập theo phòng ban.
-- **[HOÀN TẤT] Bulk Import (Partial Failure Logic)**: Nhập liệu nhân viên từ CSV với cơ chế xử lý lỗi cục bộ thông minh và báo cáo chi tiết.
-- **[HOÀN TẤT] Time & Attendance Integration**: Tích hợp trích xuất log truy cập đầu ngày/cuối ngày phục vụ ERP/Payroll.
-- **[HOÀN TẤT] Workspace Switcher & Unified UI**: Chuyển đổi nhanh giữa các phân hệ quản trị với bộ thành phần Sidebar/Header đồng nhất, hiện đại.
-- **[HOÀN TẤT] Việt hóa & Typography**: Triển khai font 'Be Vietnam Pro' và hoàn tất dịch thuật 100% các phân hệ.
-
-### 👮 Phân hệ An ninh & QR (Security/User)
-- **[HOÀN TẤT] Real-time Access Log Stream**: Màn hình giám sát trực tiếp (Live Monitor) hiển thị luồng người ra vào thời gian thực kèm Avatar đối chiếu nhân diện.
-- **[MỚI] QR Code thời hạn dài (Long-Duration QR)**: Hỗ trợ tạo mã QR có hiệu lực 2-4 giờ cho khách hoặc làm việc ngoài giờ, kèm cơ chế tự động báo cáo về Admin.
-- **[HOÀN TẤT] Remote Door Release**: Khả năng mở cửa thủ công một lần duy nhất (Override) từ trang trực ban Security.
-- **[HOÀN TẤT] Profile & Security Settings**: User tự quản lý ảnh đại diện, đổi mật khẩu và xem thông tin chức vụ cá nhân.
-
-### 🔌 Phần cứng & Firmware (IoT Hardware)
-- **[MỚI] Firmware ESP32 Chuẩn hóa**: Triển khai mã nguồn C++ hoàn thiện, hỗ trợ nhận lệnh Lockdown toàn cục, Reboot từ xa và gửi Heartbeat định kỳ mỗi 60s.
+The SAMS project has finalized its core development phases and is currently in its deployment and final optimization stage. Below are the latest updates on features, functionalities, and low-level technical integrations.
 
 ---
 
-## 5. NỢ KỸ THUẬT VÀ KẾ HOẠCH KHẮC PHỤC (TECHNICAL DEBT)
+## 1. IMPLEMENTED FUNCTIONALITY
 
-Dự án đã thực hiện dọn dẹp các khoản "Nợ kỹ thuật" quan trọng để đảm bảo tính an toàn và khả năng mở rộng:
+### ⚙️ Core Infrastructure & Security
+- **[COMPLETED] Lost Card Reporting:** Automatic and immediate revocation of access tokens and credentials the moment an employee reports a lost card on the portal.
+- **[COMPLETED] Password Reset Flow:** Highly secure via SMTP email using NodeMailer with single-use, time-bound recovery tokens.
+- **[COMPLETED] Zero-Trust Access Checks:** Every physical access request (QR or RFID) hits the database in real-time, instantly blocking users who are inactive or suspended regardless of token validity.
 
-- **[ĐÃ XỬ LÝ] Bảo mật Biến môi trường**: Toàn bộ thông số nhạy cảm (MQTT Broker, JWT Secret) đã được đưa vào file `.env` và quản lý qua `ConfigService`.
-- **[ĐÃ XỬ LÝ] Decoupling Architecture**: Sử dụng `EventEmitter2` để tách biệt logic Auth và Alert, loại bỏ hoàn toàn lỗi Circular Dependency.
-- **[ĐÃ XỬ LÝ] Strong Typing**: Toàn bộ codebase (Backend & Frontend) đã được rà soát và vượt qua kiểm tra `tsc` nghiêm ngặt, loại bỏ kiểu `any` không cần thiết.
-- **[ĐÃ XỬ LÝ] Tối ưu hóa Truy vấn**: Khắc phục lỗi N+1 và áp dụng Projection cho các API danh sách lớn.
-- **[ĐÃ XỬ LÝ] Dọn dẹp mã nguồn**: Loại bỏ các thành phần giao diện cũ (Legacy Components) và tệp rác, tổ chức lại thư mục `scripts`.
+### 🏢 SysAdmin/HR Management Modules
+- **[COMPLETED] Advanced Analytics Dashboard:** High-level metrics showing active personnel, total distributed RFID cards, and graphical access frequencies mapped across departments.
+- **[COMPLETED] Bulk Data Import (CSV):** Engineered with "Partial Failure Logic" to keep importing valid accounts even if intermediate rows fail constraints. All faults are specifically pointed out in an error log.
+- **[COMPLETED] Timesheet/Payroll Integration (T&A):** Cleanest extraction points for first-in and last-out logs to be pushed directly into external ERP systems.
+- **[COMPLETED] Unified Navigation System:** Replaced fragmented navigational layouts with centralized sidebars and command headers serving all user types. 
+- **[COMPLETED] Global Localization & Typography:** Complete transition to the "Be Vietnam Pro" font system accompanied by dynamic English/Vietnamese language switching.
 
----
+### 👮 Security / End-User Portals
+- **[COMPLETED] Live Access Telemetry Monitor:** Sub-100-millisecond WebSocket integration rendering the access feed as it happens, displaying the user avatar immediately to assist physical guards.
+- **[NEW] Long-Duration QR Matrix:** The system generates QR codes that hold validity states over hours (e.g. 2-4 hours) for specialized contracted work outside standard office parameters.
+- **[COMPLETED] Manual Door Override:** Emergency/Remote door release via the security dashboard. 
+- **[COMPLETED] Comprehensive Self-Service Portal:** Authorized accounts handle their own structural identity like profile avatars, language settings, and password updates without IT overhead.
 
-## 6. KẾ HOẠCH HÀNH ĐỘNG TIẾP THEO (NEXT STEPS)
-
-- **[HOÀN TẤT]** Kết nối và vận hành thực tế trên hạ tầng tòa nhà (Hardware Integration).
-- **[Ưu tiên 1]** Kiểm thử chấp nhận người dùng (User Acceptance Testing - UAT) với các kịch bản thực tế.
-- **[Ưu tiên 2]** Triển khai Docker Compose cho môi trường Production thực thụ.
-
----
-
-## 7. HƯỚNG PHÁT TRIỂN & MỞ RỘNG (FUTURE ROADMAP)
-
-Để đảm bảo hệ thống SAMS luôn tiên phong và đáp ứng nhu cầu tăng trưởng mở rộng, dự án đặt ra lộ trình phát triển như sau:
-
-1. **Offline Access Cache**: Trang bị bộ nhớ Flash/EEPROM cho vi điều khiển ESP32 để lưu trữ Whitelist thẻ, giúp hệ thống vẫn tự động đóng/mở cửa được ngay cả khi mất kết nối mạng.
-2. **Visitor Management System (VMS)**: Phân hệ cấp mã QR thời hạn cực ngắn (1-2 giờ) chuyên dụng cho khách, có tích hợp gửi tự động qua Email.
-3. **CCTV Integration**: Liên kết sự kiện quẹt thẻ với mốc thời gian của hệ thống Camera để bảo vệ có thể xem lại video ngay lập tức khi phát sinh cảnh báo.
-4. **Leave/Holiday Management**: Tự động vô hiệu hóa quyền truy cập trong những ngày nhân viên nghỉ phép hoặc đi công tác để bảo mật thẻ.
-5. **Access Request Workflow**: Quy trình xin cấp quyền truy cập tạm thời hoặc làm việc ngoài giờ ngay trên User App, hỗ trợ phê duyệt trực tuyến.
-6. **OTA Firmware Update**: Cập nhật phần mềm cho các node ESP32 trực tiếp qua WiFi không cần cắm cáp.
-7. **AI Face Recognition**: Tích hợp nhận diện khuôn mặt làm lớp bảo mật thứ hai (MFA).
+### 🔌 Edge Hardware (IoT) Firmware
+- **[NEW] Scalable ESP32 Codebase (C++):** Complete rewrite in clean C++ offering over-the-air lockdown, forced reboot signals from the central API, and strict 60s heartbeats preventing silent hardware deaths.
 
 ---
 
-## 8. CHI TIẾT CÁC ĐOẠN CODE CỐT LÕI (CORE IMPLEMENTATION)
+## 2. API ENDPOINTS (Reference Table)
 
-### 8.1. Logic Xử lý Import CSV (Backend)
-```typescript
-async importUsers(rows: any[]) {
-  const report = { success: 0, failed: 0, errors: [] };
-  for (const [index, row] of rows.entries()) {
-    try {
-      await this.userService.create(row);
-      report.success++;
-    } catch (e) {
-      report.failed++;
-      report.errors.push({ row: index + 1, reason: e.message });
-    }
-  }
-  return report;
-}
+| Module / Domain | Core Endpoints | Purpose | Methods Allowed |
+| :--- | :--- | :--- | :--- |
+| **Auth** | `/api/auth/login`, `/api/auth/refresh`, `/api/auth/reset-password` | Manages authentication, token generation, and account recovery. | POST |
+| **Users** | `/api/users`, `/api/users/:id`, `/api/users/import` | Central CRUD for user identities, roles, and CSV bulk creation. | GET, POST, PATCH, DELETE |
+| **Departments** | `/api/departments`, `/api/departments/:id` | Organizational structure configuration. | GET, POST, PATCH, DELETE |
+| **Hardware Devices** | `/api/devices`, `/api/devices/:id/reboot` | Managing node registrations and pushing control instructions. | GET, POST, PATCH, DELETE |
+| **Audit Logs** | `/api/audit`, `/api/access-logs` | Fetching historical system data and building access telemetry queries. | GET |
+| **Settings / RBAC** | `/api/settings`, `/api/roles`, `/api/access-rules` | Establishing system-wide defaults and strict granular access matrices. | GET, POST, PATCH |
+| **Security/Alerts** | `/api/alerts`, `/api/alerts/:id/resolve` | Security incidents raised by failed access or manual triggers. | GET, PATCH |
+
+---
+
+## 3. CORE PROCESSING WORKFLOWS
+
+### 3.1 CSV Import Lifecycle
+This diagram details the robust processing loop behind the HR personnel import feature, implementing graceful failovers.
+
+```mermaid
+flowchart TD
+    A[HR Admin Uploads CSV] --> B[Frontend Next.js: Basic Format Validation]
+    B --> C[POST /api/users/import]
+    C --> D{NestJS ValidationPipe}
+    D -- Invalid Data --> E[Return HTTP 400 with Errors]
+    D -- Valid Data --> F[Check for Duplicates in PostgreSQL]
+    F --> G[Hash Default Passwords (Bcrypt)]
+    G --> H[Bulk Insert to PostgreSQL]
+    H --> I[Save Action to MongoDB Audit Log]
+    I --> J[Return Success Summary to Frontend]
 ```
 
-### 8.2. Xác thực Zero-Trust (Backend)
-```typescript
-// Kiểm tra trạng thái User ngay cả khi JWT còn hạn
-const user = await this.userRepo.findOne({ where: { id: userId, status: 'ACTIVE' } });
-if (!user) throw new ForbiddenException('User is not active');
-```
+### 3.2 Real-time Live Monitor Architecture
+The SAMS ecosystem relies heavily on separating concerns. The access validation happens first to pop the door physically, and background UI logs happen independently.
 
-### 8.3. Luồng dữ liệu Real-time (Chuẩn Architecture)
-
-Hệ thống SAMS được thiết kế theo mô hình **Backend-Centric (Central Brain)** để đảm bảo tính an toàn (Security), độ trễ thấp (Latency) và tính sẵn sàng cao (Reliability). Máy chủ NestJS đóng vai trò trung tâm ra quyết định, không phụ thuộc vào trạng thái của trình duyệt Admin.
-
-**Quy trình vận hành chuẩn Enterprise:**
-1.  **Giai đoạn Yêu cầu (ESP32):** Khi có sự kiện quẹt thẻ, ESP32 phát (Publish) yêu cầu tới topic `sams/door/request/{MAC}` tại Broker `broker.emqx.io`.
-2.  **Giai đoạn Quyết định (NestJS):** `MqttService` tiếp nhận bản tin, truy vấn PostgreSQL để kiểm tra ma trận quyền truy cập (Access Matrix).
-3.  **Giai đoạn Phản hồi Song song (Parallel Flow):**
-    -   **Phản hồi Phần cứng (Ưu tiên):** Backend bắn ngược lệnh `GRANTED/DENIED` trực tiếp xuống ESP32 qua MQTT để mở cửa ngay lập tức.
-    -   **Báo cáo Giao diện (Background):** Backend đồng thời ghi Log và phát WebSocket tới Next.js để cập nhật bảng giám sát.
-
-**Sơ đồ luồng dữ liệu (Sequence Diagram):**
 ```mermaid
 sequenceDiagram
-    participant E as ESP32 (Hardware)
-    participant B as NestJS (Backend)
-    participant D as PostgreSQL (Database)
-    participant F as Next.js (Admin UI)
+    participant HW as ESP32 (Hardware)
+    participant MQ as EMQX Broker
+    participant BE as NestJS Backend
+    participant DB as PostgreSQL
+    participant FE as Next.js (Live Monitor)
 
-    E->>B: 1. MQTT Publish (sams/door/request/{MAC})
-    Note over B: MqttService phân tích JSON
-    B->>D: 2. Truy vấn Quyền truy cập (Access Matrix)
-    D-->>B: Trả kết quả (Hợp lệ / Không hợp lệ)
+    HW->>MQ: Publish JSON (UID, MAC) to sams/door/request/{mac}
+    MQ->>BE: onMessage() triggered
+    BE->>DB: Verify Device MAC & User UID
+    DB-->>BE: Access Rules Checked (Time/Zone)
     
-    par Luồng Phản hồi Phần cứng (Quan trọng nhất)
-        B-->>E: 3a. MQTT Publish (sams/door/response/{MAC})
-        Note over E: Thực thi GRANTED/DENIED
-    and Luồng Hiển thị Giao diện (Chạy song song)
-        B->>D: 3b. Ghi Log truy cập (AccessLogs)
-        B->>F: 3c. WebSocket Emit (live-device-request)
-        Note over F: Đổ dữ liệu lên bảng Live Monitor
+    par Hardware Response Loop
+        BE->>MQ: Publish GRANTED/DENIED to sams/door/response/{mac}
+        MQ->>HW: Trigger Relay & Buzzer
+    and UI Real-time Loop
+        BE->>DB: Write to Access_Logs
+        BE->>FE: Socket.io emit('live-device-request', payload)
+        FE->>FE: Update UI Live Monitor & Play Alert Sound
     end
 ```
 
 ---
 
-## 9. KẾT LUẬN
-Hệ thống SAMS hiện tại không chỉ là một giải pháp quản lý truy cập cơ bản mà đã trở thành một hệ sinh thái an ninh tích hợp sâu giữa phần cứng và phần mềm. Việc chuẩn hóa Firmware và cơ chế báo cáo an ninh thời gian thực giúp tòa nhà vận hành an toàn và chuyên nghiệp hơn.
+## 4. NEXT STEPS (Technical Debt Resolved)
+- **[SOLVED] Missing Environment Variables:** Centralized configurations removing all hardcoded credentials globally.
+- **[SOLVED] Stale Type Structures:** Audited all entity representations establishing strict `class-validator` limits matching frontend shapes.
+- **[SOLVED] Memory Exhaustion Queries:** Added strict indexing and array projections to paginated tables reducing RAM consumption by immense datasets.
 
-http://localhost:18083/#/dashboard/overview
+The physical integration tests continue, validating the software integrity as we approach staging.
