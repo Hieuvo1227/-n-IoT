@@ -189,11 +189,11 @@ function HighlightMatch({ text, query }: { text: string; query: string }) {
 // ───────────────────────────────────────────────────────────────
 
 interface HeaderSearchProps {
-  role: string;
+  roles: string[];
   portalPrefix: string;
 }
 
-export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }) => {
+export const HeaderSearch: React.FC<HeaderSearchProps> = ({ roles, portalPrefix }) => {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
@@ -238,7 +238,7 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
 
     return INTENTS.filter((intent) => {
       // Role check
-      if (intent.roles && !intent.roles.includes(role)) return false;
+      if (intent.roles && !intent.roles.some(r => roles.includes(r))) return false;
       // Keyword match
       return intent.keywords.some((kw) => kw.includes(lower) || lower.includes(kw));
     }).slice(0, 4).map((intent) => ({
@@ -263,13 +263,13 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
         setIsOpen(false);
       },
     }));
-  }, [role, portalPrefix, router]);
+  }, [roles, portalPrefix, router]);
 
   // ── Live API search ──────────────────────────────────
   useEffect(() => {
     if (!debouncedQuery || debouncedQuery.length < 2) {
-      setLiveResults([]);
-      setIsSearching(false);
+      if (liveResults.length > 0) setLiveResults([]);
+      if (isSearching) setIsSearching(false);
       return;
     }
 
@@ -279,7 +279,7 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
 
       try {
         // Users — HR/Admin
-        if (['HR', 'SYSADMIN'].includes(role)) {
+        if (roles.includes('HR') || roles.includes('SUPER_ADMIN')) {
           const res = await apiClient.get(`/users?search=${encodeURIComponent(debouncedQuery)}&limit=5`);
           const items = res.data?.data || [];
           items.forEach((u: any) => {
@@ -297,7 +297,7 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
         }
 
         // Zones — Admin
-        if (role === 'SYSADMIN') {
+        if (roles.includes('SUPER_ADMIN')) {
           const res = await apiClient.get(`/zones?search=${encodeURIComponent(debouncedQuery)}&limit=3`);
           const zones: any[] = res.data?.data || res.data || [];
           zones.slice(0, 3).forEach((z: any) => {
@@ -313,7 +313,7 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
         }
 
         // Departments — HR/Admin
-        if (['HR', 'SYSADMIN'].includes(role)) {
+        if (roles.includes('HR') || roles.includes('SUPER_ADMIN')) {
           const res = await apiClient.get('/departments');
           const depts: any[] = res.data || [];
           depts.filter((d: any) => d.name?.toLowerCase().includes(debouncedQuery.toLowerCase()))
@@ -330,7 +330,7 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
         }
 
         // IoT Devices — Admin
-        if (role === 'SYSADMIN') {
+        if (roles.includes('SUPER_ADMIN')) {
           const res = await apiClient.get(`/devices?search=${encodeURIComponent(debouncedQuery)}&limit=3`);
           const devices: any[] = res.data?.data || res.data || [];
           devices.slice(0, 3).forEach((d: any) => {
@@ -355,12 +355,12 @@ export const HeaderSearch: React.FC<HeaderSearchProps> = ({ role, portalPrefix }
 
     fetchLive();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQuery, role]);
+  }, [debouncedQuery, roles]);
 
   // ── Build final suggestion list ───────────────────────
   const intentSuggestions = matchIntents(query);
   const popularSuggestions: SuggestionItem[] = !query
-    ? POPULAR.filter((p) => !p.roles || p.roles.includes(role)).map((p) => ({
+    ? POPULAR.filter((p) => !p.roles || p.roles.some(r => roles.includes(r))).map((p) => ({
         id: `pop-${p.label}`,
         label: p.label,
         description: p.labelEn,

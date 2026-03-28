@@ -20,6 +20,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { useConfirm } from '@/components/shared/ConfirmContext';
 import { useToast } from '@/components/shared/Toast';
+import { Loader2 } from 'lucide-react';
 
 export const PersonalSettingsManager: React.FC = () => {
   const { alert } = useConfirm();
@@ -46,6 +47,26 @@ export const PersonalSettingsManager: React.FC = () => {
         variant: 'success'
       });
     }, 800);
+  };
+
+  const [toggling, setToggling] = useState<string | null>(null);
+
+  const handleToggle = async (key: string) => {
+    if (toggling) return;
+    setToggling(key);
+    
+    const newValue = !settings[key as keyof typeof settings];
+    
+    // Simulate API call for the toggle
+    setTimeout(() => {
+       setSettings(prev => ({...prev, [key]: newValue}));
+       setToggling(null);
+       toast({
+         title: 'Đã lưu thay đổi',
+         message: `Tùy chọn đã được cập nhật thành công.`,
+         variant: 'success'
+       });
+    }, 600);
   };
 
   return (
@@ -136,7 +157,7 @@ export const PersonalSettingsManager: React.FC = () => {
               </div>
            </Card>
 
-           <Card className="p-8 border-[#F0F0F0] space-y-8 h-full flex flex-col rounded-2xl shadow-xl shadow-gray-100/50">
+            <Card className="p-8 border-[#F0F0F0] space-y-8 h-full flex flex-col rounded-2xl shadow-xl shadow-gray-100/50">
               <div className="flex items-center space-x-3 border-b border-[#F8F9FA] pb-6">
                  <div className="w-10 h-10 bg-[#F8F9FA] rounded-none flex items-center justify-center text-[#4680FF]">
                     <Bell size={20} />
@@ -147,7 +168,7 @@ export const PersonalSettingsManager: React.FC = () => {
                  </div>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-4 flex-1">
                  {[
                    { key: 'notifications_email', label: 'Thư điện tử (SMTP)', icon: <Mail size={16} className="text-blue-400" />, desc: 'Báo cáo hàng tuần & tóm tắt bảo mật' },
                    { key: 'notifications_push', label: 'Thông báo Đẩy', icon: <Smartphone size={16} className="text-purple-400" />, desc: 'Cảnh báo tức thời trên trình duyệt' },
@@ -162,10 +183,15 @@ export const PersonalSettingsManager: React.FC = () => {
                          </div>
                       </div>
                       <button 
-                        onClick={() => setSettings({...settings, [item.key]: !settings[item.key as keyof typeof settings]})}
-                        className={`w-12 h-6 rounded-full transition-all relative ${settings[item.key as keyof typeof settings] ? 'bg-emerald-500' : 'bg-[#E0E0E0]'}`}
+                        onClick={() => handleToggle(item.key)}
+                        disabled={toggling === item.key}
+                        className={`w-12 h-6 rounded-full transition-all relative flex items-center justify-center ${settings[item.key as keyof typeof settings] ? 'bg-emerald-500' : 'bg-[#E0E0E0]'} ${toggling === item.key ? 'opacity-70' : ''}`}
                       >
-                         <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all shadow-sm ${settings[item.key as keyof typeof settings] ? 'left-7' : 'left-1'}`} />
+                         {toggling === item.key ? (
+                            <Loader2 size={12} className="text-white animate-spin" />
+                         ) : (
+                            <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all shadow-sm ${settings[item.key as keyof typeof settings] ? 'left-7' : 'left-1'}`} />
+                         )}
                       </button>
                    </div>
                  ))}

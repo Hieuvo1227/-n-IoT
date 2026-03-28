@@ -21,6 +21,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Input } from '@/components/shared/FormPrimitives';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import apiClient from '@/lib/api-client';
+import { Pagination } from '@/components/shared/Pagination';
 import { format } from 'date-fns';
 
 const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
@@ -28,16 +29,26 @@ const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
 export default function HRAttendancePage() {
   const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 5;
   
   const { data: attendance, error, isLoading } = useSWR('/access-logs/attendance', fetcher);
 
   const filteredData = attendance?.filter((item: any) => 
     item.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item._id.day.includes(searchTerm)
-  );
+  ) || [];
+
+  const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
+  const currentData = filteredData.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
   const formatTime = (dateStr: string) => {
-    return format(new Date(dateStr), 'HH:mm:ss');
+    if (!dateStr) return '--:--:--';
+    try {
+      return format(new Date(dateStr), 'HH:mm:ss');
+    } catch {
+      return '--:--:--';
+    }
   };
 
   const getStatusColor = (hours: number) => {
@@ -104,7 +115,10 @@ export default function HRAttendancePage() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={18} />
             <Input 
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
               placeholder={t('attendance_search_placeholder')}
               className="pl-12 h-12 border-[#F0F0F0] text-sm font-medium"
             />
@@ -138,7 +152,7 @@ export default function HRAttendancePage() {
                     <td colSpan={6} className="px-6 py-8"><div className="h-4 bg-gray-50 rounded-lg w-full" /></td>
                   </tr>
                 ))
-              ) : filteredData?.length === 0 ? (
+              ) : currentData.length === 0 ? (
                 <tr>
                    <td colSpan={6} className="px-6 py-20 text-center">
                       <div className="space-y-3 opacity-30">
@@ -148,7 +162,7 @@ export default function HRAttendancePage() {
                    </td>
                 </tr>
               ) : (
-                filteredData?.map((row: any, i: number) => (
+                currentData.map((row: any, i: number) => (
                   <tr key={i} className="hover:bg-blue-50/10 transition-colors group">
                     <td className="px-6 py-5">
                       <div className="flex items-center space-x-3">
@@ -200,6 +214,18 @@ export default function HRAttendancePage() {
             </tbody>
           </table>
         </div>
+
+        {!isLoading && totalPages > 1 && (
+          <div className="px-6 py-6 bg-[#F8F9FA] border-t border-[#F0F0F0]">
+            <Pagination 
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+              totalItems={filteredData.length}
+              itemsPerPage={ITEMS_PER_PAGE}
+            />
+          </div>
+        )}
       </Card>
     </div>
   );

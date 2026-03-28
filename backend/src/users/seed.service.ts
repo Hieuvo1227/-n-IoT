@@ -25,8 +25,8 @@ export class SeedService implements OnModuleInit {
     await this.seedUsers();
     
     // Debug: List all users
-    const allUsers = await this.userRepo.find({ relations: ['role'] });
-    this.logger.log(`Seeded users: ${allUsers.map(u => `${u.email} (${u.role?.role_name})`).join(', ')}`);
+    const allUsers = await this.userRepo.find({ relations: ['roles'] });
+    this.logger.log(`Seeded users: ${allUsers.map(u => `${u.email} (${u.roles?.map(r => r.role_name).join('/')})`).join(', ')}`);
   }
 
   private async seedRoles() {
@@ -35,7 +35,7 @@ export class SeedService implements OnModuleInit {
       { role_name: 'HR', description: 'HR Manager for user and access rules management' },
       { role_name: 'SECURITY', description: 'Security personnel for live monitoring' },
       { role_name: 'MANAGER', description: 'Department Head with access to internal team records' },
-      { role_name: 'USER', description: 'Regular staff member' },
+      { role_name: 'EMPLOYEE', description: 'Regular staff member' },
     ];
 
     for (const r of roles) {
@@ -97,7 +97,7 @@ export class SeedService implements OnModuleInit {
   ) {
     let user = await this.userRepo.findOne({ 
       where: { email }, 
-      relations: ['role', 'credentials'] 
+      relations: ['roles', 'credentials'] 
     });
     const role = await this.roleRepo.findOne({ where: { role_name: roleName } });
     
@@ -112,13 +112,13 @@ export class SeedService implements OnModuleInit {
         email,
         employee_code: code,
         password: await bcrypt.hash(pass, 10),
-        role,
+        roles: [role],
         status: 'ACTIVE',
       });
       user = await this.userRepo.save(newUser);
       this.logger.log(`[Seed] User created: ${email} (${roleName})`);
-    } else if (user.role?.role_name !== roleName) {
-      user.role = role;
+    } else if (!user.roles?.some(r => r.role_name === roleName)) {
+      user.roles = [...(user.roles || []), role];
       user = await this.userRepo.save(user);
       this.logger.log(`[Seed] User role synchronized: ${email} -> ${roleName}`);
     }

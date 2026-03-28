@@ -35,7 +35,7 @@ export class ReportsService {
 
     // 1. Get all relevant users
     let users = await this.userRepo.find({
-      select: ['id', 'email', 'full_name', 'employee_code', 'department', 'role', 'status'],
+      select: ['id', 'email', 'full_name', 'employee_code', 'department', 'status'],
     });
 
     if (departmentFilter && departmentFilter !== 'ALL') {
@@ -67,7 +67,7 @@ export class ReportsService {
         code: user.employee_code || 'N/A',
         name: user.full_name || user.email,
         department: user.department || 'N/A',
-        role: user.role,
+        role: user.roles?.map((r: any) => r.role_name).join('/') || 'USER',
         status: user.status,
         granted: stats.granted,
         denied: stats.denied,

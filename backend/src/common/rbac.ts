@@ -10,6 +10,8 @@ export enum Role {
   SUPER_ADMIN = 'SUPER_ADMIN',
   HR          = 'HR',
   SECURITY    = 'SECURITY',
+  MANAGER     = 'MANAGER',
+  EMPLOYEE    = 'EMPLOYEE',
   USER        = 'USER',
 }
 

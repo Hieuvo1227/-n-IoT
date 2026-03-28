@@ -92,3 +92,32 @@ Hệ thống SAMS cung cấp sẵn kịch bản (`scripts/db-backup.sh`) tự đ
    ```text
    0 3 * * * /đường/dẫn/tuyệt/đối/scripts/db-backup.sh >> /var/log/sams_backup.log 2>&1
    ```
+
+   Dưới đây là danh sách các tài khoản gốc (default/seeded accounts) được cấu hình sẵn trong hệ thống SAMS để phục vụ việc kiểm thử và quản trị ban đầu:
+
+1. Tài khoản Quản trị hệ thống (Root Admin)
+Tài khoản này được khởi tạo dựa trên biến môi trường trong file 
+
+.env
+:
+
+Vai trò	Email	Mật khẩu	Ghi chú
+SUPER_ADMIN	admin@sams.local	Admin@2026!	Có toàn quyền hệ thống
+2. Các tài khoản Seed mặc định (Dữ liệu mẫu)
+Các tài khoản này được tạo tự động bởi 
+
+SeedService
+ khi hệ thống khởi chạy lần đầu:
+
+Vai trò	Email	Mật khẩu	Mã nhân viên
+SUPER_ADMIN	admin@example.com	admin123	SYS001
+HR Manager	hr@example.com	hr123	HR001
+Security Guard	guard@example.com	guard123	SEC001
+Regular User	user@example.com	user123	EMP001
+3. Tài khoản Mock (Dữ liệu giả lập)
+Hệ thống còn tự động tạo thêm 5 tài khoản nhân viên ngẫu nhiên phục vụ hiển thị báo cáo:
+
+Email: mockuser1@example.com đến mockuser5@example.com
+Mật khẩu: password123
+WARNING
+

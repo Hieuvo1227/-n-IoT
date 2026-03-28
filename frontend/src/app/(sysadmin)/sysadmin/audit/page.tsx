@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { SkeletonTableRow } from '@/components/shared/Skeleton';
 import { useDebounce } from '@/hooks';
+import { Pagination } from '@/components/shared/Pagination';
 
 export default function AuditLogsPage() {
   const { t } = useTranslation();
@@ -41,7 +42,7 @@ export default function AuditLogsPage() {
        if (filters.method) params.append('method', filters.method);
        if (filters.status) params.append('status', filters.status);
        params.append('page', currentPage.toString());
-       params.append('limit', '10');
+       params.append('limit', '5');
 
        const res = await apiClient.get(`/audit/logs?${params.toString()}`);
        setLogs(res.data.data);
@@ -75,51 +76,67 @@ export default function AuditLogsPage() {
   };
 
   const getEventDescription = (log: any) => {
-    // Phase 5 priority: Action description from backend if exists
     if (log.action_description) {
       return log.action_description;
     }
 
     const { method, endpoint, payload } = log;
-    const name = payload?.full_name || payload?.name || payload?.label || payload?.zone_name || '';
+    const name = payload?.full_name || payload?.name || payload?.label || payload?.zone_name || payload?.email || '';
 
+    // Users & Accounts
+    if (endpoint.includes('/api/users/profile')) return `Cập nhật hồ sơ cá nhân`;
+    if (endpoint.includes('/api/users/reset-password')) return `Đặt lại mật khẩu cho: ${name}`;
     if (endpoint.includes('/api/users')) {
-      if (method === 'POST') return `${t('create' as any)}: ${name || t('personnel_unit' as any)}`;
-      if (method === 'DELETE') return `${t('revoke' as any)}: ${name || t('account_settings' as any)}`;
-      if (method === 'PATCH') return `${t('update_identity' as any)}: ${name}`;
+      if (method === 'POST') return `Tạo tài khoản nhân viên mới: ${name || 'N/A'}`;
+      if (method === 'DELETE') return `Vô hiệu hóa/Xóa tài khoản: ${name || 'N/A'}`;
+      if (method === 'PATCH') return `Cập nhật thông tin nhân sự: ${name || 'N/A'}`;
     }
     
+    // System & Tools
+    if (endpoint.includes('/api/settings/purge-logs')) return `Dọn dẹp nhật ký hệ thống`;
     if (endpoint.includes('/api/settings')) {
-      if (endpoint.includes('/purge-logs')) return t('purge' as any);
-      if (method === 'PATCH') return t('system_settings' as any);
+      if (method === 'PATCH') return `Thay đổi cấu hình hệ thống`;
     }
 
+    // Role & Permissions
     if (endpoint.includes('/api/roles')) {
-      if (method === 'POST') return `${t('create' as any)} ${t('role' as any)}: ${name}`;
-      if (method === 'DELETE') return t('purge' as any);
-      if (method === 'PATCH') return `${t('save_changes' as any)}: ${name}`;
+      if (method === 'POST') return `Tạo mẫu quyền mới: ${name}`;
+      if (method === 'DELETE') return `Xóa mẫu quyền: ${name || endpoint.split('/').pop()}`;
+      if (method === 'PATCH') return `Cập nhật quyền hạn: ${name}`;
     }
 
+    // Physical Zones
     if (endpoint.includes('/api/zones')) {
-      if (method === 'POST') return `${t('create_zone_title' as any)}: ${name}`;
-      if (method === 'DELETE') return `${t('delete_btn' as any)}: ${name}`;
-      if (method === 'PATCH') return `${t('edit_zone_title' as any)}: ${name}`;
+      if (method === 'POST') return `Khởi tạo khu vực mới: ${name}`;
+      if (method === 'DELETE') return `Hủy khu vực: ${name || endpoint.split('/').pop()}`;
+      if (method === 'PATCH') return `Cấu hình lại khu vực: ${name}`;
     }
 
+    // Hardware & IoT Nodes
     if (endpoint.includes('/api/nodes')) {
-       if (method === 'POST') return `${t('create' as any)} Node: ${name}`;
-       if (method === 'DELETE') return `${t('revoke' as any)} Node: ${name}`;
-       if (method === 'PATCH') return `Update Node: ${name}`;
+       if (method === 'POST') return `Đăng ký thiết bị IoT mới: ${name}`;
+       if (method === 'DELETE') return `Hủy đăng ký thiết bị: ${name || endpoint.split('/').pop()}`;
+       if (method === 'PATCH') return `Cập nhật thiết bị IoT: ${name}`;
     }
 
+    // Access Requests & RFID
+    if (endpoint.includes('/api/access-requests/status')) return `Phê duyệt/Từ chối cấp quyền truy cập`;
     if (endpoint.includes('/api/access-requests')) {
-       if (endpoint.includes('/status')) return t('access_requests' as any);
-       if (method === 'POST') return t('access_requests' as any);
+       if (method === 'POST') return `Gửi yêu cầu cấp quyền truy cập`;
+    }
+    if (endpoint.includes('/api/cards') || endpoint.includes('rfid')) {
+       if (method === 'POST') return `Cấp phát thẻ RFID mới`;
+       if (method === 'DELETE') return `Thu hồi thẻ RFID`;
     }
 
-    if (endpoint.includes('/api/auth/login')) return t('sign_in' as any);
+    // Auth flows
+    if (endpoint.includes('/api/auth/login')) return `Đăng nhập hệ thống`;
+    if (endpoint.includes('/api/auth/logout')) return `Đăng xuất hệ thống`;
 
-    return `${method} ${endpoint.split('/')[2] || t('portal_env' as any)}`;
+    // Fallback natural language
+    const action = method === 'POST' ? 'Tạo mới' : method === 'PATCH' ? 'Cập nhật' : method === 'DELETE' ? 'Xóa' : 'Truy cập';
+    const resource = endpoint.split('/')[2] || endpoint;
+    return `${action} dữ liệu [${resource}]`;
   };
 
   const getStatusLabel = (code: number) => {
@@ -183,8 +200,10 @@ export default function AuditLogsPage() {
   };
 
   const AuditDetailModal = ({ log, onClose }: { log: any; onClose: () => void }) => {
+    const [payloadViewMode, setPayloadViewMode] = useState<'friendly' | 'raw'>('friendly');
+    
     if (!log) return null;
-
+    
     return (
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 lg:p-10 animate-in fade-in duration-300">
         <div className="absolute inset-0 bg-[#262626]/60 backdrop-blur-md" onClick={onClose} />
@@ -274,19 +293,56 @@ export default function AuditLogsPage() {
              <div className="space-y-4">
                 <div className="flex items-center justify-between border-b pb-2">
                    <h3 className="text-[10px] font-black text-[#4680FF] uppercase tracking-[0.2em]">{t('payload_data' as any)}</h3>
-                   <div className="flex items-center space-x-2 bg-slate-50 px-3 py-1 rounded-full border border-slate-100 shadow-sm">
-                      <Cpu size={12} className="text-slate-400" />
-                      <span className="text-[9px] font-bold text-slate-500 uppercase italic">Raw Input Object</span>
+                   
+                   <div className="flex bg-slate-100 p-0.5 rounded-md border border-slate-200">
+                     <button 
+                       onClick={() => setPayloadViewMode('friendly')}
+                       className={`px-3 py-1 text-[9px] font-bold uppercase tracking-widest rounded transition-colors ${payloadViewMode === 'friendly' ? 'bg-white text-[#4680FF] shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                     >
+                       Gọn gàng
+                     </button>
+                     <button 
+                       onClick={() => setPayloadViewMode('raw')}
+                       className={`px-3 py-1 text-[9px] font-bold uppercase tracking-widest rounded transition-colors ${payloadViewMode === 'raw' ? 'bg-[#262626] text-white shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                     >
+                       Raw JSON
+                     </button>
                    </div>
                 </div>
-                <div className="bg-[#1E1E1E] rounded-none p-6 overflow-hidden relative shadow-inner">
-                   <div className="absolute top-0 right-0 p-3 opacity-20 pointer-events-none">
-                      <Terminal size={100} className="text-white" />
-                   </div>
-                   <pre className="text-[11px] font-mono text-indigo-100 overflow-x-auto custom-scrollbar leading-relaxed">
-                      {JSON.stringify(log.payload, null, 2)}
-                   </pre>
-                </div>
+
+                {payloadViewMode === 'raw' ? (
+                  <div className="bg-[#1E1E1E] rounded-md p-6 overflow-hidden relative shadow-inner">
+                     <div className="absolute top-0 right-0 p-3 opacity-20 pointer-events-none">
+                        <Terminal size={100} className="text-white" />
+                     </div>
+                     <pre className="text-[11px] font-mono text-indigo-100 overflow-x-auto custom-scrollbar leading-relaxed">
+                        {JSON.stringify(log.payload, null, 2)}
+                     </pre>
+                  </div>
+                ) : (
+                  <div className="bg-white border border-[#E8E8E8] rounded-md overflow-hidden">
+                    {(!log.payload || Object.keys(log.payload).length === 0) ? (
+                      <div className="p-8 text-center text-slate-400 text-xs font-medium">Không có dữ liệu payload đi kèm sự kiện này.</div>
+                    ) : (
+                      <table className="w-full text-left text-sm">
+                        <tbody className="divide-y divide-[#F0F0F0]">
+                          {Object.entries(log.payload)
+                            .filter(([key]) => key !== 'password' && key !== 'auth_token')
+                            .map(([key, value]) => (
+                            <tr key={key} className="hover:bg-slate-50 transition-colors">
+                              <td className="px-4 py-3 bg-slate-50 border-r border-[#F0F0F0] font-mono text-xs font-semibold text-slate-500 w-1/3 break-words">
+                                {key}
+                              </td>
+                              <td className="px-4 py-3 font-medium text-[#262626] whitespace-pre-wrap break-words">
+                                {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
              </div>
           </div>
 
@@ -394,7 +450,7 @@ export default function AuditLogsPage() {
 
       <div className="space-y-6">
 
-        <Card className="p-0 overflow-hidden border-none shadow-2xl shadow-gray-200/40">
+        <Card className="p-0 overflow-hidden border border-[#E8E8E8] rounded-lg shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
@@ -485,44 +541,17 @@ export default function AuditLogsPage() {
           </div>
         </Card>
 
-        {/* Pagination Controls */}
-        <div className="flex items-center justify-between px-2 pt-4">
-           <div className="flex items-center space-x-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                 {t('viewing_records' as any).replace('{{count}}', logs.length.toString()).replace('{{total}}', totalLogs.toString())}
-              </span>
+        {!loading && totalPages > 1 && (
+           <div className="px-6 py-6 bg-white border-t border-[#F0F0F0]">
+             <Pagination 
+               currentPage={currentPage}
+               totalPages={totalPages}
+               onPageChange={setCurrentPage}
+               totalItems={totalLogs}
+               itemsPerPage={5}
+             />
            </div>
-
-           <div className="flex items-center space-x-1">
-              <button
-                disabled={currentPage === 1}
-                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                className="h-10 w-10 flex items-center justify-center bg-white border border-[#F0F0F0] text-gray-400 hover:text-[#4680FF] disabled:opacity-30 disabled:hover:text-gray-400 transition-all"
-              >
-                 <ChevronRight size={18} className="rotate-180" />
-              </button>
-              
-              <div className="flex items-center">
-                 {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                    <button
-                      key={p}
-                      onClick={() => setCurrentPage(p)}
-                      className={`h-10 w-10 text-[10px] font-black transition-all border-y border-r border-[#F0F0F0] ${p === 1 ? 'border-l' : ''} ${currentPage === p ? 'bg-[#262626] text-white border-[#262626]' : 'bg-white text-gray-500 hover:bg-gray-50'}`}
-                    >
-                       {p}
-                    </button>
-                 ))}
-              </div>
-
-              <button
-                disabled={currentPage === totalPages}
-                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                className="h-10 w-10 flex items-center justify-center bg-white border border-[#F0F0F0] text-gray-400 hover:text-[#4680FF] disabled:opacity-30 disabled:hover:text-gray-400 transition-all"
-              >
-                 <ChevronRight size={18} />
-              </button>
-           </div>
-        </div>
+        )}
       </div>
 
       {/* Detail Modal */}

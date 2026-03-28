@@ -1,4 +1,6 @@
 'use client';
+// force-recompile: 2026-03-27 16:00
+// force-recompile: 2026-03-27 16:00
 
 import React, { useEffect, useState } from 'react';
 import { 
@@ -16,7 +18,8 @@ import {
   RotateCcw,
   Search,
   X,
-  AlertTriangle
+  AlertTriangle,
+  Ghost
 } from 'lucide-react';
 import apiClient from '@/lib/api-client';
 import { useConfirm } from '@/components/shared/ConfirmContext';
@@ -29,15 +32,7 @@ import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { useDebounce } from '@/hooks';
-import { io, Socket } from 'socket.io-client';
-
-interface LiveEvent {
-  mac: string;
-  uid: string;
-  timestamp: string;
-  isRegistered: boolean;
-  deviceName?: string;
-}
+import { Pagination } from '@/components/shared/Pagination';
 
 interface Device {
   id: string;
@@ -54,6 +49,124 @@ interface Zone {
   id: string;
   zone_name: string;
 }
+
+const formatMac = (mac: string) => {
+  const clean = mac.replace(/:/g, '').toUpperCase();
+  return clean.match(/.{1,2}/g)?.join(':') || clean;
+};
+
+const DeviceCard = ({ device, serverTime, handleReboot, handleOpenModal, handleDelete }: { 
+  device: Device; 
+  serverTime: string | null;
+  handleReboot: (id: string, name: string) => void;
+  handleOpenModal: (device: Device) => void;
+  handleDelete: (id: string) => void;
+}) => {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const getStatusColor = (status: string, lastHeartbeat?: string) => {
+    if (!lastHeartbeat) return 'bg-gray-300';
+    const last = new Date(lastHeartbeat).getTime();
+    const now = serverTime ? new Date(serverTime).getTime() : new Date().getTime();
+    const diff = (now - last) / 1000;
+    if (diff > 120) return 'bg-red-500';
+    return 'bg-green-500 animate-pulse';
+  };
+
+  const formatUptime = (seconds?: number) => {
+    if (!seconds) return '0s';
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    return `${h}h ${m}m ${s}s`;
+  };
+
+  return (
+    <Card 
+      key={device.id} 
+      className={`group hover:border-[#4680FF]/30 transition-all border border-[#E8E8E8] bg-transparent rounded-xl overflow-hidden relative p-4 flex flex-col justify-between min-h-[160px] ${isExpanded ? 'col-span-1 sm:col-span-2 lg:col-span-2 p-8' : ''}`}
+    >
+        <div className="space-y-4">
+          <div className="flex justify-between items-start">
+              <div className={`${isExpanded ? 'w-16 h-16' : 'w-10 h-10'} rounded-xl flex items-center justify-center transition-all shadow-sm ${device.status === 'ONLINE' ? 'bg-[#F0F4FF] text-[#4680FF]' : 'bg-[#F8F9FA] text-[#BFBFBF]'}`}>
+                <Cpu size={isExpanded ? 32 : 20} />
+              </div>
+              <div className="flex flex-col items-end space-y-1">
+                <div className="flex items-center space-x-2">
+                    <div className={`w-2 h-2 rounded-full ${getStatusColor(device.status, device.last_heartbeat)}`} />
+                    <span className={`px-2 py-0.5 rounded-full text-[8px] font-black font-sans uppercase tracking-widest ${device.status === 'ONLINE' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
+                      {device.status === 'ONLINE' ? 'ONLINE' : 'OFFLINE'}
+                    </span>
+                </div>
+                {isExpanded && <span className="text-[8px] font-bold text-[#BFBFBF] uppercase tracking-tighter italic">ID: {device.id}</span>}
+              </div>
+          </div>
+
+          <div>
+              <h3 className={`${isExpanded ? 'text-xl' : 'text-sm'} font-black font-sans text-[#262626] tracking-tight group-hover:text-[#4680FF] transition-colors truncate`}>{device.device_name}</h3>
+              <button 
+                onClick={() => {navigator.clipboard.writeText(device.mac_address); toast({title: 'Đã sao chép MAC', message: device.mac_address, variant: 'success'})}}
+                className="text-[9px] font-bold text-[#8C8C8C] hover:text-[#4680FF] font-mono uppercase tracking-widest mt-0.5 flex items-center space-x-1 transition-colors"
+              >
+                <span>{formatMac(device.mac_address)}</span>
+              </button>
+          </div>
+
+          {isExpanded && (
+            <div className="grid grid-cols-2 gap-4 mt-4">
+              <div className="p-4 bg-[#F8F9FA] rounded-xl border border-[#F0F0F0]">
+                <div className="flex items-center space-x-1.5 mb-1 text-[#8C8C8C]">
+                  <Activity size={12} />
+                  <span className="text-[9px] font-black uppercase tracking-widest">Uptime</span>
+                </div>
+                <span className="text-[10px] font-bold font-mono text-[#262626]">{formatUptime(device.uptime)}</span>
+              </div>
+              <div className="p-4 bg-[#F8F9FA] rounded-xl border border-[#F0F0F0]">
+                <div className="flex items-center space-x-1.5 mb-1 text-[#8C8C8C]">
+                  <Server size={12} />
+                  <span className="text-[9px] font-black uppercase tracking-widest">Memory</span>
+                </div>
+                <span className="text-[10px] font-bold font-mono text-[#262626]">{device.memory_usage || 0} KB</span>
+              </div>
+              <div className="col-span-2 p-4 bg-[#F8F9FA] rounded-xl border border-[#F0F0F0] flex items-center justify-between">
+                 <div className="flex items-center space-x-2">
+                    <MapPin size={12} className="text-[#4680FF]" />
+                    <span className="text-[9px] font-black text-[#8C8C8C] uppercase tracking-widest">Khu vực</span>
+                 </div>
+                 <span className="text-[10px] font-black text-[#262626] uppercase">{device.zone?.zone_name || 'CHƯA PHÂN VÙNG'}</span>
+              </div>
+              <div className="col-span-2 flex space-x-2">
+                 <button 
+                   onClick={() => handleReboot(device.id, device.device_name)}
+                   className="flex-1 px-4 py-3 bg-[#262626] hover:bg-black text-white text-[9px] font-black uppercase tracking-widest transition-all flex items-center justify-center space-x-2"
+                 >
+                    <RotateCcw size={14} />
+                    <span>Khởi động lại</span>
+                 </button>
+                 <button onClick={() => handleOpenModal(device)} className="p-3 text-[#BFBFBF] hover:text-[#4680FF] hover:bg-blue-50 rounded-xl transition-all border border-[#F0F0F0]"><Edit2 size={18} /></button>
+                 <button onClick={() => handleDelete(device.id)} className="p-3 text-[#BFBFBF] hover:text-red-500 hover:bg-red-50 rounded-xl transition-all border border-[#F0F0F0]"><Trash2 size={18} /></button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className={`mt-auto pt-3 border-t border-[#F8F9FA] flex items-center justify-between ${isExpanded ? 'mt-8' : ''}`}>
+           <div className="flex items-center text-[8px] font-black text-[#BFBFBF] uppercase tracking-widest">
+              <Wifi size={10} className="mr-1 text-[#4680FF]" />
+              Sync Active
+           </div>
+           <button 
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="text-[8px] font-black text-[#4680FF] uppercase tracking-widest hover:underline"
+           >
+              {isExpanded ? 'Thu gọn' : 'Chi tiết'}
+           </button>
+        </div>
+    </Card>
+  );
+};
 
 export default function DeviceManagementPage() {
   const { confirm } = useConfirm();
@@ -76,19 +189,12 @@ export default function DeviceManagementPage() {
   });
 
   // Filters state
-  const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [zoneFilter, setZoneFilter] = useState('ALL');
-  const [liveEvents, setLiveEvents] = useState<LiveEvent[]>([]);
   const [serverTime, setServerTime] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const debouncedSearch = useDebounce(searchQuery, 500);
-
-  // MAC Formatter
-  const formatMac = (mac: string) => {
-    const clean = mac.replace(/:/g, '').toUpperCase();
-    return clean.match(/.{1,2}/g)?.join(':') || clean;
-  };
 
   const fetchStaticData = async () => {
     try {
@@ -104,7 +210,7 @@ export default function DeviceManagementPage() {
       setLoading(true);
       const params = new URLSearchParams();
       params.append('page', currentPage.toString());
-      params.append('limit', '10');
+      params.append('limit', '5');
       if (debouncedSearch) params.append('search', debouncedSearch);
       
       const res = await apiClient.get(`/devices?${params.toString()}`);
@@ -131,42 +237,6 @@ export default function DeviceManagementPage() {
     fetchDevices();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, currentPage]);
-
-  useEffect(() => {
-    const socket: Socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3001', {
-      withCredentials: true,
-      transports: ['polling', 'websocket']
-    });
-
-    socket.on('connect', () => {
-      console.log('Live Monitor Connected successfully');
-      toast({ title: 'Live Monitor', message: 'Hệ thống giám sát đã kết nối', variant: 'success' });
-    });
-
-    socket.on('connect_error', (error) => {
-      console.error('Socket Connection Error:', error);
-      toast({ title: 'Lỗi kết nối', message: 'Không thể kết nối tới máy chủ giám sát', variant: 'error' });
-    });
-    
-    socket.on('live-device-request', (data) => {
-      console.log('Received live-device-request:', data);
-      setLiveEvents(prev => [{
-        mac: data.mac,
-        uid: data.uid,
-        timestamp: data.timestamp,
-        isRegistered: data.isRegistered,
-        deviceName: data.deviceName
-      }, ...prev].slice(0, 5));
-      
-      // If the device just came online, we might want to refresh the list 
-      // but only if it's currently registered to show the green ONLINE status
-      if (data.isRegistered) {
-        fetchDevices();
-      }
-    });
-
-    return () => { socket.disconnect(); };
-  }, []); // Run once on mount
 
   const filteredDevices = devices.filter(device => {
     const matchesStatus = statusFilter === 'ALL' || device.status === statusFilter;
@@ -235,7 +305,7 @@ export default function DeviceManagementPage() {
     if (isConfirmed) {
       try {
         await apiClient.delete(`/devices/${id}`);
-         toast({
+        toast({
           title: 'Nút đã được hủy bỏ',
           message: 'Nút phần cứng đã được gỡ bỏ khỏi dịch vụ hoạt động.',
           variant: 'success'
@@ -277,24 +347,6 @@ export default function DeviceManagementPage() {
     }
   };
 
-  const getStatusColor = (status: string, lastHeartbeat?: string) => {
-    if (!lastHeartbeat) return 'bg-gray-300';
-    const last = new Date(lastHeartbeat).getTime();
-    const now = serverTime ? new Date(serverTime).getTime() : new Date().getTime();
-    const diff = (now - last) / 1000;
-    
-    // If heartbeat older than 120s (be more lenient), mark as offline
-    if (diff > 120) return 'bg-red-500';
-    return 'bg-green-500 animate-pulse';
-  };
-
-  const formatUptime = (seconds?: number) => {
-    if (!seconds) return '0s';
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = seconds % 60;
-    return `${h}h ${m}m ${s}s`;
-  };
 
   return (
     <div className="space-y-6">
@@ -357,242 +409,53 @@ export default function DeviceManagementPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Main Devices Grid */}
-        <div className="lg:col-span-8 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {loading ? (
-              Array(4).fill(0).map((_, i) => (
-                <Card key={i} className="h-64 border-[#F0F0F0] p-6 space-y-6">
-                   <div className="flex justify-between items-start">
-                      <Skeleton className="w-12 h-12 rounded-none" />
-                      <Skeleton className="h-4 w-16" />
-                   </div>
-                   <div className="space-y-4">
-                      <Skeleton className="h-6 w-32" />
-                      <Skeleton className="h-4 w-48" />
-                      <Skeleton className="h-12 w-full mt-2" />
-                   </div>
-                </Card>
-              ))
-            ) : filteredDevices.length === 0 ? (
-              <div className="col-span-full py-20 bg-white border border-[#F0F0F0] rounded-none flex flex-col items-center justify-center space-y-4">
-                 <div className="w-16 h-16 bg-[#F8F9FA] rounded-none flex items-center justify-center text-[#BFBFBF]">
-                    <Cpu size={32} />
-                 </div>
-                 <p className="text-sm font-bold text-[#8C8C8C]">Không có nút nào khớp với tiêu chí tìm kiếm của bạn.</p>
-              </div>
-            ) : (
-              filteredDevices.map((device) => (
-                <Card key={device.id} className="group hover:border-[#4680FF]/30 transition-all border-[#F0F0F0] overflow-hidden relative">
-                   <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                      <Server size={80} />
-                   </div>
-                   
-                   <div className="space-y-6 relative z-10">
-                      <div className="flex justify-between items-start">
-                         <div className={`w-14 h-14 rounded-xl flex items-center justify-center transition-all shadow-sm ${device.status === 'ONLINE' ? 'bg-[#F0F4FF] text-[#4680FF] ring-4 ring-blue-50' : 'bg-[#F8F9FA] text-[#BFBFBF]'}`}>
-                            <Cpu size={28} />
-                         </div>
-                         <div className="flex flex-col items-end space-y-1">
-                            <div className="flex items-center space-x-2">
-                               <div className={`w-2 h-2 rounded-full ${getStatusColor(device.status, device.last_heartbeat)}`} />
-                               <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold font-sans uppercase tracking-widest ${device.status === 'ONLINE' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
-                                  {device.status === 'ONLINE' ? 'ONLINE' : 'OFFLINE'}
-                               </span>
-                            </div>
-                            <span className="text-[8px] font-bold text-[#BFBFBF] uppercase tracking-tighter italic">ID: {device.id.slice(0,8)}</span>
-                         </div>
-                      </div>
-
-                      <div className="space-y-5">
-                         <div>
-                            <h3 className="text-base font-bold font-sans text-[#262626] tracking-tight group-hover:text-[#4680FF] transition-colors">{device.device_name}</h3>
-                            <button 
-                              onClick={() => {navigator.clipboard.writeText(device.mac_address); toast({title: 'Đã sao chép MAC', message: device.mac_address, variant: 'success'})}}
-                              className="text-[10px] font-bold text-[#8C8C8C] hover:text-[#4680FF] font-mono uppercase tracking-widest mt-0.5 flex items-center space-x-1 transition-colors"
-                            >
-                              <span>{formatMac(device.mac_address)}</span>
-                            </button>
-                         </div>
-
-                         <div className="grid grid-cols-2 gap-3">
-                            <div className="p-3 bg-[#F8F9FA] rounded-xl border border-[#F0F0F0] group-hover:bg-white transition-colors">
-                               <div className="flex items-center space-x-1.5 mb-1">
-                                  <Activity size={12} className="text-[#4680FF]" />
-                                  <span className="text-[9px] font-extrabold text-[#8C8C8C] uppercase tracking-widest">Uptime</span>
-                               </div>
-                               <span className="text-[10px] font-bold font-mono text-[#262626]">{formatUptime(device.uptime)}</span>
-                            </div>
-                            <div className="p-3 bg-[#F8F9FA] rounded-xl border border-[#F0F0F0] group-hover:bg-white transition-colors">
-                               <div className="flex items-center space-x-1.5 mb-1">
-                                  <Server size={12} className="text-[#4680FF]" />
-                                  <span className="text-[9px] font-extrabold text-[#8C8C8C] uppercase tracking-widest">RAM</span>
-                               </div>
-                               <div className="space-y-1">
-                                  <span className="text-[10px] font-bold font-mono text-[#262626]">{device.memory_usage || 0} KB</span>
-                                  <div className="w-full h-1 bg-gray-100 rounded-full overflow-hidden">
-                                    <div className="h-full bg-blue-400" style={{ width: `${Math.min((device.memory_usage || 0) / 5.2, 100)}%` }} />
-                                  </div>
-                               </div>
-                            </div>
-                         </div>
-
-                         <div className="flex items-center space-x-2 bg-gray-50/50 p-2 rounded-lg">
-                            <MapPin size={12} className="text-[#BFBFBF]" />
-                            <span className="text-[10px] font-extrabold text-[#8C8C8C] uppercase tracking-widest">{device.zone?.zone_name || 'CHƯA PHÂN VÙNG'}</span>
-                         </div>
-                      </div>
-
-                      <div className="flex items-center justify-between pt-4 border-t border-[#F8F9FA]">
-                         <button 
-                           onClick={() => handleReboot(device.id, device.device_name)}
-                           className="px-4 py-2 bg-[#F8F9FA] hover:bg-amber-50 text-[#8C8C8C] hover:text-amber-600 rounded-xl transition-all text-[9px] font-bold font-sans uppercase tracking-widest flex items-center space-x-2"
-                         >
-                            <RotateCcw size={12} />
-                            <span>Khởi động lại</span>
-                         </button>
-                         <div className="flex items-center space-x-1">
-                            <button onClick={() => handleOpenModal(device)} className="p-2.5 text-[#BFBFBF] hover:text-[#4680FF] hover:bg-blue-50 rounded-lg transition-all"><Edit2 size={18} /></button>
-                            <button onClick={() => handleDelete(device.id)} className="p-2.5 text-[#BFBFBF] hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"><Trash2 size={18} /></button>
-                         </div>
-                      </div>
-                   </div>
-                </Card>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Live Activity Monitor */}
-        <div className="lg:col-span-4 space-y-4 sticky top-6">
-          <div className="bg-[#1A1C1E] rounded-2xl p-5 border border-white/5 shadow-2xl overflow-hidden relative">
-            <div className="absolute top-0 right-0 p-4 opacity-10">
-              <Activity className="text-blue-500 animate-pulse" size={40} />
-            </div>
-            
-            <div className="flex items-center space-x-2 mb-6 border-b border-white/5 pb-4">
-              <div className="w-2 h-2 rounded-full bg-green-500 animate-ping" />
-              <h3 className="text-sm font-bold text-white uppercase tracking-widest font-sans">Giám sát sự kiện thực (Live)</h3>
-            </div>
-
-            <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-white/10">
-              {liveEvents.length === 0 ? (
-                <div className="py-20 flex flex-col items-center justify-center text-center space-y-4">
-                  <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center text-white/20">
-                    <Wifi size={24} />
-                  </div>
-                  <p className="text-[11px] font-bold text-white/30 uppercase tracking-widest leading-relaxed px-10">
-                    Đang chờ tín hiệu từ mạng lưới thiết bị...
-                  </p>
-                </div>
-              ) : (
-                liveEvents.map((ev, i) => (
-                  <div key={i} className="bg-white/5 border border-white/5 p-4 rounded-xl hover:bg-white/10 transition-colors group">
-                    <div className="flex justify-between items-start mb-2">
-                      <span className="text-[10px] font-bold text-blue-400 font-mono tracking-wider">{ev.timestamp}</span>
-                      {!ev.isRegistered && (
-                        <div className="flex items-center space-x-1 animate-pulse">
-                          <AlertTriangle size={10} className="text-amber-500" />
-                          <span className="text-[9px] font-bold text-amber-500 uppercase tracking-tighter">Unknown Node</span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                       <div className="flex justify-between items-center text-[11px]">
-                          <span className="text-white/40 uppercase font-extrabold tracking-tighter">MAC</span>
-                          <button 
-                            onClick={() => {
-                              if (ev.isRegistered) {
-                                const existing = devices.find(d => d.mac_address.replace(/:/g, '').toUpperCase() === ev.mac.toUpperCase());
-                                if (existing) handleOpenModal(existing);
-                                toast({ title: 'Thiết bị đã đăng ký', message: `Đang mở cấu hình cho ${ev.deviceName}`, variant: 'info' });
-                              } else {
-                                setFormData({ ...formData, mac_address: ev.mac, device_name: '' });
-                                setEditingDevice(null);
-                                setIsModalOpen(true);
-                                toast({ title: 'Đã nhập MAC', message: ev.mac, variant: 'success' });
-                              }
-                            }}
-                            className="bg-white/10 hover:bg-white/20 text-white font-mono px-2 py-1 rounded transition-colors"
-                          >
-                             {formatMac(ev.mac)}
-                          </button>
-                       </div>
-                       <div className="flex justify-between items-center text-[11px]">
-                          <span className="text-white/40 uppercase font-extrabold tracking-tighter">UID</span>
-                          <span className="text-green-400 font-bold tracking-widest font-mono">{ev.uid}</span>
-                       </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-            
-            <div className="mt-6 pt-4 border-t border-white/5 flex justify-center">
-              <span className="text-[9px] font-bold text-white/20 uppercase tracking-[0.2em]">SAMS Network Monitoring</span>
-            </div>
-          </div>
-
-          <Card className="bg-gradient-to-br from-[#4680FF] to-[#004AEB] border-none p-5 text-white overflow-hidden relative shadow-xl shadow-blue-500/20">
-             <div className="absolute -bottom-6 -right-6 opacity-20 transform -rotate-12 translate-x-4 translate-y-4">
-                <Cpu size={120} />
+      <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {loading ? (
+          Array(5).fill(0).map((_, i) => (
+            <Card key={i} className="h-40 border-[#F0F0F0] p-4 space-y-4">
+               <div className="flex justify-between items-start">
+                  <Skeleton className="w-10 h-10 rounded-none" />
+                  <Skeleton className="h-4 w-12" />
+               </div>
+               <div className="space-y-2">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-3 w-32" />
+               </div>
+            </Card>
+          ))
+        ) : filteredDevices.length === 0 ? (
+          <div className="col-span-full py-24 bg-transparent border border-[#E8E8E8] rounded-xl flex flex-col items-center justify-center space-y-6 shadow-sm">
+             <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
+                <Ghost size={40} strokeWidth={1.5} />
              </div>
-             <div className="relative z-10 space-y-4">
-                <h4 className="text-xs font-bold uppercase tracking-widest opacity-80">Trạng thái hạ tầng</h4>
-                <div className="flex items-end justify-between">
-                   <div className="text-3xl font-bold font-sans">{devices.filter(d => d.status === 'ONLINE').length} / {devices.length}</div>
-                   <div className="text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2 py-1 rounded-none">Active Nodes</div>
-                </div>
-                <div className="w-full h-1 bg-white/20 rounded-full overflow-hidden">
-                   <div className="h-full bg-white shadow-[0_0_10px_rgba(255,255,255,0.5)]" style={{ width: `${(devices.filter(d => d.status === 'ONLINE').length / (devices.length || 1)) * 100}%` }} />
-                </div>
+             <div className="text-center space-y-2">
+                <p className="text-sm font-black text-[#262626] uppercase tracking-widest">Không có Dữ liệu</p>
+                <p className="text-[11px] font-bold text-[#8C8C8C] max-w-sm mx-auto uppercase tracking-wider leading-relaxed">Không có nút thiết bị cục bộ nào khớp với tiêu chí tìm kiếm của bạn.</p>
              </div>
-          </Card>
-        </div>
+          </div>
+        ) : (
+          filteredDevices.map((device) => (
+            <DeviceCard 
+              key={device.id}
+              device={device}
+              serverTime={serverTime}
+              handleReboot={handleReboot}
+              handleOpenModal={handleOpenModal}
+              handleDelete={handleDelete}
+            />
+          ))
+        )}
       </div>
 
-      {/* Pagination Controls */}
       {!loading && totalPages > 1 && (
-        <div className="mt-8 flex items-center justify-between bg-white p-4 border border-[#F0F0F0]">
-          <div className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">
-            Hiển thị {devices.length} / {totalItems} thiết bị
-          </div>
-          <div className="flex items-center space-x-2">
-            <Button
-              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
-              variant="secondary"
-              className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0] rounded-none"
-            >
-              Trước
-            </Button>
-            
-            <div className="flex items-center space-x-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                <button
-                  key={p}
-                  onClick={() => setCurrentPage(p)}
-                  className={`w-8 h-8 text-[10px] font-bold transition-all ${
-                    currentPage === p 
-                      ? 'bg-[#4680FF] text-white shadow-md shadow-[#4680FF]/10' 
-                      : 'text-[#8C8C8C] hover:bg-[#F8F9FA] hover:text-[#4680FF]'
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-
-            <Button
-              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-              disabled={currentPage === totalPages}
-              variant="secondary"
-              className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0] rounded-none"
-            >
-              Tiếp
-            </Button>
-          </div>
+        <div className="mt-8 bg-white p-6 border border-[#F0F0F0]">
+          <Pagination 
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            totalItems={totalItems}
+            itemsPerPage={5}
+          />
         </div>
       )}
 

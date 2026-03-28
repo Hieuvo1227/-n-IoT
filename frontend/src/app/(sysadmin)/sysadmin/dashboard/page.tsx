@@ -11,9 +11,7 @@ import {
   MapPin, 
   RefreshCw, 
   Layers, 
-  Zap,
-  Loader2,
-  Send
+  Loader2
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
 import { Card } from '@/components/shared/Card';
@@ -23,7 +21,6 @@ import { useConfirm } from '@/components/shared/ConfirmContext';
 import { useToast } from '@/components/shared/Toast';
 import apiClient from '@/lib/api-client';
 import { SkeletonCard, Skeleton } from '@/components/shared/Skeleton';
-import { SendNotificationModal } from '@/components/shared/SendNotificationModal';
 
 const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
 
@@ -31,7 +28,6 @@ export default function SysAdminDashboard() {
   const { t } = useTranslation();
   const { confirm } = useConfirm();
   const { toast } = useToast();
-  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
   const [isEmergencyLoading, setIsEmergencyLoading] = useState(false);
   
   // SWR automatically handles caching, revalidation, and retry on error
@@ -85,63 +81,7 @@ export default function SysAdminDashboard() {
 
 
   const { totalUsers, totalDevices, totalZones, onlineDevices, pendingAlerts, todayEntries, trends, recentAlerts, zoneHeatmap } = data;
-
   const COLORS = ['#4680FF', '#1890FF', '#004AEB', '#85A5FF', '#ADC6FF'];
-
-  const handleRebootCluster = async () => {
-    const isConfirmed = await confirm({
-      title: t('confirm_reboot_title' as any),
-      message: t('confirm_reboot_msg' as any),
-      type: 'danger',
-      confirmText: t('confirm_reboot_btn' as any)
-    });
-
-    if (!isConfirmed) return;
-
-    try {
-      await apiClient.put('/devices/reboot-all');
-      toast({
-        title: t('reboot_success_title' as any),
-        message: t('reboot_success_msg' as any),
-        variant: 'success'
-      });
-    } catch (e: any) {
-      toast({
-        title: t('reboot_error_title' as any),
-        message: e?.response?.data?.message || t('reboot_error_msg' as any),
-        variant: 'error'
-      });
-    }
-  };
-
-  const handleEmergencyStop = async () => {
-    const isConfirmed = await confirm({
-      title: t('confirm_emergency_title' as any),
-      message: t('confirm_emergency_msg' as any),
-      type: 'danger',
-      confirmText: t('confirm_emergency_btn' as any),
-    });
-
-    if (!isConfirmed) return;
-
-    try {
-      setIsEmergencyLoading(true);
-      await apiClient.post('/access-control/lockdown');
-      toast({
-        title: t('emergency_active_title' as any),
-        message: t('emergency_active_msg' as any),
-        variant: 'error',
-      });
-    } catch (e: any) {
-      toast({
-        title: t('emergency_error_title' as any),
-        message: e?.response?.data?.message || t('emergency_error_msg' as any),
-        variant: 'error',
-      });
-    } finally {
-      setIsEmergencyLoading(false);
-    }
-  };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -290,45 +230,9 @@ export default function SysAdminDashboard() {
                  </div>
                  <span className="text-[10px] font-bold text-[#4680FF] uppercase tracking-widest bg-blue-50 px-2 py-0.5 rounded">{t('ai_analysis' as any)}</span>
               </div>
-           </Card>
-
-           <Card title={t('executive_desk_title' as any)} description={t('executive_desk_desc' as any)} className="bg-[#F0F4FF]/30 border-[#4680FF]/10">
-              <div className="space-y-3">
-                 <button 
-                    onClick={handleRebootCluster}
-                    className="w-full h-11 bg-[#4680FF] text-white rounded-none font-bold uppercase text-[10px] tracking-widest shadow-lg shadow-[#4680FF]/20 hover:bg-[#004AEB] transition-all flex items-center justify-center space-x-2"
-                 >
-                    <RefreshCw size={14} />
-                    <span>{t('reboot_mqtt_btn' as any)}</span>
-                 </button>
-                  <button 
-                    onClick={() => setIsNotificationModalOpen(true)}
-                    className="w-full h-11 bg-white text-[#262626] border border-[#F0F0F0] rounded-none font-bold uppercase text-[10px] tracking-widest hover:border-[#4680FF] transition-all flex items-center justify-center space-x-2"
-                  >
-                    <Send size={14} />
-                    <span>{t('send_notification_btn' as any)}</span>
-                  </button>
-                 <button
-                    onClick={handleEmergencyStop}
-                    disabled={isEmergencyLoading}
-                    className="w-full h-11 bg-red-600 text-white border border-red-700 rounded-none font-bold uppercase text-[10px] tracking-widest hover:bg-red-700 active:scale-95 transition-all flex items-center justify-center space-x-2 disabled:opacity-60 disabled:cursor-not-allowed shadow-lg shadow-red-500/20"
-                 >
-                    {isEmergencyLoading ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <Zap size={14} />
-                    )}
-                    <span>{isEmergencyLoading ? t('activating_msg' as any) : t('emergency_stop_btn' as any)}</span>
-                 </button>
-              </div>
-           </Card>
-        </div>
+            </Card>
+         </div>
       </div>
-
-      <SendNotificationModal 
-        isOpen={isNotificationModalOpen}
-        onClose={() => setIsNotificationModalOpen(false)}
-      />
     </div>
   );
 }

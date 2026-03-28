@@ -54,7 +54,7 @@ export default function AlertsPage() {
   const [resolutionNote, setResolutionNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data, error, mutate, isLoading } = useSWR(`/alerts?page=${page}&limit=10`, fetcher, {
+  const { data, error, mutate, isLoading } = useSWR(`/alerts?page=${page}&limit=5`, fetcher, {
     refreshInterval: 5000 // Poll every 5s for security urgency
   });
 
@@ -194,6 +194,7 @@ export default function AlertsPage() {
       )
     },
     {
+      header: 'Mức độ',
       accessor: (alert: SecurityAlert) => (
         <Badge variant={alert.severity === 'CRITICAL' ? 'danger' : alert.severity === 'WARNING' ? 'warning' : 'neutral'}>
           {alert.severity === 'CRITICAL' ? t('critical' as any) : alert.severity === 'WARNING' ? t('warning' as any) : t('info' as any)}
@@ -316,7 +317,6 @@ export default function AlertsPage() {
                 <Filter size={14} className="mr-2" /> Lọc
              </Button>
           </div>
-        </div>
         
         <Table columns={columns} data={alerts} isLoading={isLoading} />
 

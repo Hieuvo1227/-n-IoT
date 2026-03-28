@@ -14,7 +14,8 @@ import {
   AlertTriangle,
   Loader2,
   Check,
-  X
+  X,
+  Ghost
 } from 'lucide-react';
 import apiClient from '@/lib/api-client';
 import { Card } from '@/components/shared/Card';
@@ -24,6 +25,7 @@ import { Skeleton } from '@/components/shared/Skeleton';
 import { useToast } from '@/components/shared/Toast';
 import { Modal } from '@/components/shared/Modal';
 import { FormField } from '@/components/shared/FormPrimitives';
+import { Pagination } from '@/components/shared/Pagination';
 
 const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
 
@@ -33,6 +35,8 @@ export default function AdminAccessRequestsPage() {
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [decisionModal, setDecisionModal] = useState<{ id: string, status: 'APPROVED' | 'REJECTED' } | null>(null);
   const [adminComment, setAdminComment] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 5;
 
   const handleAction = async () => {
     if (!decisionModal) return;
@@ -77,6 +81,9 @@ export default function AdminAccessRequestsPage() {
     }
   };
 
+  const totalPages = Math.ceil((requests?.length || 0) / ITEMS_PER_PAGE);
+  const currentRequests = requests?.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE) || [];
+
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
       <PageHeader 
@@ -85,7 +92,7 @@ export default function AdminAccessRequestsPage() {
       />
 
       <div className="grid grid-cols-1 gap-6">
-        <Card title="DANH SÁCH YÊU CẦU ĐANG CHỜ PHÊ DUYỆT" className="p-0 overflow-hidden">
+        <Card title="DANH SÁCH YÊU CẦU ĐANG CHỜ PHÊ DUYỆT" className="p-0 overflow-hidden border border-[#E8E8E8] bg-transparent rounded-xl shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -99,7 +106,7 @@ export default function AdminAccessRequestsPage() {
               </thead>
               <tbody>
                 {isLoading ? (
-                  [1, 2, 3].map(i => (
+                  [1, 2, 3, 4, 5].map(i => (
                     <tr key={i} className="border-b border-[#F0F0F0]">
                       <td className="px-6 py-4"><Skeleton className="h-4 w-32" /></td>
                       <td className="px-6 py-4"><Skeleton className="h-4 w-48" /></td>
@@ -110,15 +117,20 @@ export default function AdminAccessRequestsPage() {
                   ))
                 ) : requests?.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-20 text-center">
-                      <div className="flex flex-col items-center justify-center space-y-4 opacity-40">
-                        <CheckCircle2 size={48} className="text-slate-400" />
-                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] font-sans">Không có yêu cầu nào cần xử lý.</p>
+                    <td colSpan={5} className="px-6 py-24 text-center">
+                      <div className="flex flex-col items-center justify-center space-y-6">
+                         <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
+                            <Ghost size={40} strokeWidth={1.5} />
+                         </div>
+                         <div className="text-center space-y-2">
+                            <p className="text-sm font-black text-[#262626] uppercase tracking-widest">Không có Dữ liệu</p>
+                            <p className="text-[11px] font-bold text-[#8C8C8C] max-w-sm mx-auto uppercase tracking-wider leading-relaxed">Không có yêu cầu nào cần xử lý.</p>
+                         </div>
                       </div>
                     </td>
                   </tr>
                 ) : (
-                  requests?.map((req: any) => (
+                  currentRequests.map((req: any) => (
                     <tr key={req.id} className="border-b border-[#F0F0F0] hover:bg-[#F8F9FA]/50 transition-all">
                       <td className="px-6 py-4">
                         <div className="flex items-center">
@@ -183,6 +195,18 @@ export default function AdminAccessRequestsPage() {
               </tbody>
             </table>
           </div>
+
+          {!isLoading && totalPages > 1 && (
+            <div className="px-6 py-6 bg-[#F8F9FA] border-t border-[#F0F0F0]">
+               <Pagination 
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                  totalItems={requests.length}
+                  itemsPerPage={ITEMS_PER_PAGE}
+               />
+            </div>
+          )}
         </Card>
       </div>
 

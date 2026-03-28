@@ -1,6 +1,6 @@
 // Entity Role ánh xạ bảng roles trong PostgreSQL, lưu vai trò người dùng (admin, staff,...).
 
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, ManyToMany, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { User } from './user.entity';
 import { AccessRule } from './access-rule.entity';
 
@@ -15,7 +15,7 @@ export class Role {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  @OneToMany(() => User, (user) => user.role)
+  @ManyToMany(() => User, (user) => user.roles)
   users: User[];
 
   @OneToMany(() => AccessRule, (accessRule) => accessRule.role)

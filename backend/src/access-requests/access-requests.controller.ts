@@ -3,7 +3,7 @@ import { AccessRequestsService } from './access-requests.service';
 import { CreateAccessRequestDto, UpdateAccessRequestDto } from './dto/access-request.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { Roles } from '../common/rbac';
+import { Roles, Role } from '../common/rbac';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 
 @ApiTags('Access Requests')
@@ -34,7 +34,7 @@ export class AccessRequestsController {
 
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN', 'ADMIN', 'HR')
+  @Roles(Role.SUPER_ADMIN, Role.HR)
   @ApiOperation({ summary: 'Danh sách tất cả yêu cầu (Admin/HR)' })
   findAll() {
     return this.accessRequestsService.findAll();
@@ -42,7 +42,7 @@ export class AccessRequestsController {
 
   @Patch(':id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN', 'ADMIN')
+  @Roles(Role.SUPER_ADMIN)
   @ApiOperation({ summary: 'Phê duyệt hoặc từ chối yêu cầu' })
   updateStatus(
     @Param('id') id: string,

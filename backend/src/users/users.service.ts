@@ -1,8 +1,8 @@
 // Service Users cung cấp API tạo và lấy danh sách người dùng, kiểm tra role_id hợp lệ trước khi lưu.
 
-import { Injectable, OnModuleInit, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
+import { Injectable, OnModuleInit, NotFoundException, ForbiddenException, ConflictException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Not, Like, ILike } from 'typeorm';
+import { Repository, Not, Like, ILike, In } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CreateUserDto, UpdateUserDto } from './dto/user.dto';
@@ -15,6 +15,8 @@ import { MqttService } from '../mqtt/mqtt.service';
 
 @Injectable()
 export class UsersService implements OnModuleInit {
+  private readonly logger = new Logger(UsersService.name);
+
   constructor(
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
@@ -45,26 +47,47 @@ export class UsersService implements OnModuleInit {
         console.log('[Seed] Đã tạo 4 roles mặc định.');
       }
 
+      // 1.1 Seed default departments if table is empty
+      const deptCount = await this.departmentRepo.count();
+      if (deptCount === 0) {
+        const defaultDepts = [
+          { name: 'Engineering', description: 'Hạ tầng kỹ thuật & Phần mềm' },
+          { name: 'Human Resources', description: 'Quản trị nguồn nhân lực' },
+          { name: 'Security', description: 'Đội ngũ an ninh tòa nhà' },
+          { name: 'Finance', description: 'Tài chính & Thanh toán' },
+        ];
+        await this.departmentRepo.save(this.departmentRepo.create(defaultDepts));
+        this.logger.log('[Seed] Đã tạo 4 phòng ban mặc định.');
+      }
+
       // 2. Seed SUPER_ADMIN user from .env if not exists
       const adminEmail = process.env.SEED_ADMIN_EMAIL;
       const adminPassword = process.env.SEED_ADMIN_PASSWORD;
       const adminName = process.env.SEED_ADMIN_NAME ?? 'System Administrator';
 
       if (adminEmail && adminPassword) {
-        const existing = await this.userRepo.findOne({ where: { email: adminEmail } });
-        if (!existing) {
-          const superAdminRole = await this.roleRepo.findOne({ where: { role_name: 'SUPER_ADMIN' } });
-          if (superAdminRole) {
+        const adminRole = await this.roleRepo.findOne({ where: { role_name: 'SUPER_ADMIN' } });
+        if (adminRole) {
+          const existing = await this.userRepo.findOne({ where: { email: adminEmail }, relations: ['roles'] });
+          if (!existing) {
             const hashedPwd = await bcrypt.hash(adminPassword, 10);
             const admin = this.userRepo.create({
               full_name: adminName,
               email: adminEmail,
               password: hashedPwd,
-              role: superAdminRole,
+              roles: [adminRole],
               status: 'ACTIVE',
             });
             await this.userRepo.save(admin);
-            console.log(`[Seed] Đã tạo tài khoản SUPER_ADMIN: ${adminEmail}`);
+            this.logger.log(`Ensured SUPER_ADMIN role for ${adminEmail}`);
+          } else if (!existing.roles || existing.roles.length === 0 || !existing.roles.some(r => r.role_name === 'SUPER_ADMIN')) {
+            // Fix: If user exists but lacks SUPER_ADMIN role (post-migration), assign it.
+            existing.roles = existing.roles || [];
+            if (!existing.roles.some(r => r.role_name === 'SUPER_ADMIN')) {
+               existing.roles.push(adminRole);
+               await this.userRepo.save(existing);
+               console.log(`[Seed] Assigned SUPER_ADMIN role to existing user: ${adminEmail}`);
+            }
           }
         }
       }
@@ -80,11 +103,11 @@ export class UsersService implements OnModuleInit {
     }
 
     const result = await this.userRepo.manager.transaction(async (transactionalEntityManager) => {
-      const role = await transactionalEntityManager.findOne(Role, {
-        where: { id: createUserDto.roleId },
+      const roles = await transactionalEntityManager.find(Role, {
+        where: { id: In(createUserDto.roleIds) },
       });
-      if (!role) {
-        throw new NotFoundException(`Role with id ${createUserDto.roleId} not found`);
+      if (!roles || roles.length === 0) {
+        throw new NotFoundException(`No valid roles found for provided IDs`);
       }
 
       let dept = null;
@@ -123,17 +146,24 @@ export class UsersService implements OnModuleInit {
         marital_status: createUserDto.marital_status ?? null,
         education_level: createUserDto.education_level ?? null,
         degree: createUserDto.degree ?? null,
-        role,
+        roles,
         dept,
         access_profile: profile,
         department: dept ? dept.name : (createUserDto.department ?? null),
       });
 
-      if (createUserDto.password) {
-        user.password = await bcrypt.hash(createUserDto.password, 10);
-      }
+      // Handle Password
+      const plainPassword = createUserDto.password || this.generateRandomPassword();
+      user.password = await bcrypt.hash(plainPassword, 10);
 
       const savedUser = await transactionalEntityManager.save(user);
+
+      // Emit event for email service (outside transaction but tracked logic)
+      this.eventEmitter.emit('user.created', {
+        email: savedUser.email,
+        password: plainPassword,
+        full_name: savedUser.full_name,
+      });
 
       // 2. Provision RFID if included in wizard
       if (createUserDto.rfid_uid) {
@@ -163,14 +193,14 @@ export class UsersService implements OnModuleInit {
   }
 
   async findAll(
-    requesterRole?: string,
+    requesterRoles?: string[],
     options: { page?: number; limit?: number; search?: string } = {}
   ): Promise<{ data: User[]; total: number; page: number; limit: number; totalPages: number }> {
     const { page = 1, limit = 10, search } = options;
     const skip = (page - 1) * limit;
 
     const query = this.userRepo.createQueryBuilder('user')
-      .leftJoinAndSelect('user.role', 'role')
+      .leftJoinAndSelect('user.roles', 'roles')
       .leftJoinAndSelect('user.dept', 'dept')
       .leftJoinAndSelect('user.credentials', 'credentials')
       .orderBy('user.created_at', 'DESC')
@@ -178,8 +208,8 @@ export class UsersService implements OnModuleInit {
       .take(limit);
 
     // Filter HR access
-    if (requesterRole === 'HR') {
-      query.andWhere('role.role_name != :restrictedRole', { restrictedRole: 'SUPER_ADMIN' });
+    if (requesterRoles?.includes('HR') && !requesterRoles?.includes('SUPER_ADMIN')) {
+      query.andWhere(':restrictedRole NOT IN (SELECT r.role_name FROM roles r INNER JOIN user_roles ur ON r.id = ur.role_id WHERE ur.user_id = user.id)', { restrictedRole: 'SUPER_ADMIN' });
     }
 
     if (search) {
@@ -190,7 +220,7 @@ export class UsersService implements OnModuleInit {
     query.select([
       'user.id', 'user.full_name', 'user.email', 'user.employee_code', 
       'user.status', 'user.department', 'user.avatar_url', 'user.created_at',
-      'role.id', 'role.role_name',
+      'roles.id', 'roles.role_name',
       'dept.id', 'dept.name',
       'credentials.id', 'credentials.cred_type', 'credentials.cred_value', 'credentials.is_active'
     ]);
@@ -210,32 +240,30 @@ export class UsersService implements OnModuleInit {
     };
   }
 
-  async getDepartments(): Promise<string[]> {
-    const results = await this.userRepo
-      .createQueryBuilder('user')
-      .select('DISTINCT user.department', 'department')
-      .where('user.department IS NOT NULL')
-      .getRawMany();
-    
-    return results.map(r => r.department).sort();
+  async getDepartments(): Promise<Department[]> {
+    return this.departmentRepo.find({ order: { name: 'ASC' } });
+  }
+
+  async getRoles(): Promise<Role[]> {
+    return this.roleRepo.find({ order: { role_name: 'ASC' } });
   }
 
   findOneByEmail(email: string): Promise<User | null> {
     return this.userRepo.findOne({
       where: { email },
-      relations: ['role'],
-      select: ['id', 'email', 'password', 'full_name', 'role', 'avatar_url'], // include password for login
+      relations: ['roles'],
+      select: ['id', 'email', 'password', 'full_name', 'roles', 'avatar_url'], // include password for login
     });
   }
 
-  async update(id: string, updateUserDto: UpdateUserDto, requesterRole?: string) {
-    const user = await this.userRepo.findOne({ where: { id }, relations: ['role', 'dept'] });
+  async update(id: string, updateUserDto: UpdateUserDto, requesterRoles?: string[]) {
+    const user = await this.userRepo.findOne({ where: { id }, relations: ['roles', 'dept'] });
     if (!user) {
       throw new NotFoundException(`User with id ${id} not found`);
     }
 
     // Security check: HR cannot modify SUPER_ADMIN
-    if (requesterRole === 'HR' && user.role?.role_name === 'SUPER_ADMIN') {
+    if (requesterRoles?.includes('HR') && !requesterRoles?.includes('SUPER_ADMIN') && user.roles?.some(r => r.role_name === 'SUPER_ADMIN')) {
       throw new ForbiddenException('HR are not allowed to manage Administrator level accounts.');
     }
 
@@ -252,6 +280,13 @@ export class UsersService implements OnModuleInit {
       }
     }
 
+    if (updateUserDto.roleIds) {
+      const roles = await this.roleRepo.find({ where: { id: In(updateUserDto.roleIds) } });
+      if (roles && roles.length > 0) {
+        user.roles = roles;
+      }
+    }
+
     Object.assign(user, updateUserDto);
     return this.userRepo.save(user);
   }
@@ -259,25 +294,25 @@ export class UsersService implements OnModuleInit {
   async findOne(id: string): Promise<User | null> {
     return this.userRepo.findOne({
       where: { id },
-      relations: ['role', 'dept', 'access_profile'],
+      relations: ['roles', 'dept', 'access_profile'],
     });
   }
 
   async findAllByDept(deptId: string): Promise<User[]> {
     return this.userRepo.find({
       where: { dept: { id: deptId } },
-      relations: ['role'],
+      relations: ['roles'],
     });
   }
 
-  async remove(id: string, requesterRole?: string) {
-    const user = await this.userRepo.findOne({ where: { id }, relations: ['role'] });
+  async remove(id: string, requesterRoles?: string[]) {
+    const user = await this.userRepo.findOne({ where: { id }, relations: ['roles'] });
     if (!user) {
       throw new NotFoundException(`User with id ${id} not found`);
     }
 
     // Security check: HR cannot delete SUPER_ADMIN
-    if (requesterRole === 'HR' && user.role?.role_name === 'SUPER_ADMIN') {
+    if (requesterRoles?.includes('HR') && !requesterRoles?.includes('SUPER_ADMIN') && user.roles?.some(r => r.role_name === 'SUPER_ADMIN')) {
       throw new ForbiddenException('HR are not allowed to delete Administrator level accounts.');
     }
 
@@ -294,16 +329,41 @@ export class UsersService implements OnModuleInit {
     const skip = (page - 1) * limit;
 
     const query = this.userRepo.createQueryBuilder('user')
-      .leftJoinAndSelect('user.role', 'role')
+      .leftJoinAndSelect('user.roles', 'roles')
       .leftJoinAndSelect('user.dept', 'dept')
-      .where('role.role_name IN (:...roles)', { roles: adminRoles });
+      .select([
+        'user.id', 'user.full_name', 'user.email', 'user.employee_code', 
+        'user.status', 'user.department', 'user.avatar_url', 'user.created_at',
+        'roles.id', 'roles.role_name',
+        'dept.id', 'dept.name'
+      ])
+      // Use subquery for role filtering to avoid TypeORM 'collection filtering' gotcha
+      .where((qb) => {
+        const subQuery = qb.subQuery()
+          .select('1')
+          .from('user_roles', 'ur')
+          .innerJoin(Role, 'r', 'r.id = ur.role_id')
+          .where('ur.user_id = user.id')
+          .andWhere('r.role_name IN (:...roles)', { roles: adminRoles })
+          .getQuery();
+        return `EXISTS ${subQuery}`;
+      });
 
     if (search) {
-      query.andWhere('(user.full_name ILIKE :search OR user.employee_code ILIKE :search)', { search: `%${search}%` });
+      query.andWhere('(user.full_name ILIKE :search OR user.employee_code ILIKE :search OR user.email ILIKE :search)', { search: `%${search}%` });
     }
 
     if (role && role !== 'ALL') {
-      query.andWhere('role.role_name = :role', { role });
+      query.andWhere((qb) => {
+        const subQuery = qb.subQuery()
+          .select('1')
+          .from('user_roles', 'ur')
+          .innerJoin(Role, 'r', 'r.id = ur.role_id')
+          .where('ur.user_id = user.id')
+          .andWhere('r.role_name = :role', { role })
+          .getQuery();
+        return `EXISTS ${subQuery}`;
+      });
     }
 
     if (status && status !== 'ALL') {
@@ -328,14 +388,14 @@ export class UsersService implements OnModuleInit {
     };
   }
 
-  async revoke(id: string, requesterRole?: string) {
-    const user = await this.userRepo.findOne({ where: { id }, relations: ['role'] });
+  async revoke(id: string, requesterRoles?: string[]) {
+    const user = await this.userRepo.findOne({ where: { id }, relations: ['roles'] });
     if (!user) {
       throw new NotFoundException(`User with id ${id} not found`);
     }
 
     // Security check
-    if (requesterRole === 'HR' && user.role?.role_name === 'SUPER_ADMIN') {
+    if (requesterRoles?.includes('HR') && !requesterRoles?.includes('SUPER_ADMIN') && user.roles?.some(r => r.role_name === 'SUPER_ADMIN')) {
       throw new ForbiddenException('HR are not allowed to revoke Administrator access.');
     }
 
@@ -351,11 +411,11 @@ export class UsersService implements OnModuleInit {
     return { message: `Access revoked for user ${user.full_name}`, status: 'SUSPENDED' };
   }
 
-  async offboard(id: string, requesterRole?: string) {
+  async offboard(id: string, requesterRoles?: string[]) {
     const result = await this.userRepo.manager.transaction(async (transactionalEntityManager) => {
       const user = await transactionalEntityManager.findOne(User, { 
         where: { id }, 
-        relations: ['role'] 
+        relations: ['roles'] 
       });
 
       if (!user) {
@@ -363,7 +423,7 @@ export class UsersService implements OnModuleInit {
       }
 
       // Security check
-      if (requesterRole === 'HR' && user.role?.role_name === 'SUPER_ADMIN') {
+      if (requesterRoles?.includes('HR') && !requesterRoles?.includes('SUPER_ADMIN') && user.roles?.some(r => r.role_name === 'SUPER_ADMIN')) {
         throw new ForbiddenException('HR are not allowed to offboard Administrator accounts.');
       }
 
@@ -411,12 +471,12 @@ export class UsersService implements OnModuleInit {
   // ─────────────────────────────────────────────────────────────────────
 
   /** Lấy danh sách toàn bộ credential của một user */
-  async listCredentials(userId: string, requesterRole?: string): Promise<Credential[]> {
-    const user = await this.userRepo.findOne({ where: { id: userId }, relations: ['role'] });
+  async listCredentials(userId: string, requesterRoles?: string[]): Promise<Credential[]> {
+    const user = await this.userRepo.findOne({ where: { id: userId }, relations: ['roles'] });
     if (!user) throw new NotFoundException('User not found');
 
     // Security check
-    if (requesterRole === 'HR' && user.role?.role_name === 'SUPER_ADMIN') {
+    if (requesterRoles?.includes('HR') && !requesterRoles?.includes('SUPER_ADMIN') && user.roles?.some(r => r.role_name === 'SUPER_ADMIN')) {
       throw new ForbiddenException('Unauthorized to view Administrator credentials.');
     }
 
@@ -429,13 +489,13 @@ export class UsersService implements OnModuleInit {
   async assignRfid(
     userId: string,
     rfidUid: string,
-    requesterRole?: string,
+    requesterRoles?: string[],
   ): Promise<Credential> {
-    const user = await this.userRepo.findOne({ where: { id: userId }, relations: ['role'] });
+    const user = await this.userRepo.findOne({ where: { id: userId }, relations: ['roles'] });
     if (!user) throw new NotFoundException('User not found');
 
     // Security check: HR cannot provision cards for SUPER_ADMIN
-    if (requesterRole === 'HR' && user.role?.role_name === 'SUPER_ADMIN') {
+    if (requesterRoles?.includes('HR') && !requesterRoles?.includes('SUPER_ADMIN') && user.roles?.some(r => r.role_name === 'SUPER_ADMIN')) {
       throw new ForbiddenException('HR are not allowed to provision RFID credentials for Administrators.');
     }
 
@@ -488,16 +548,16 @@ export class UsersService implements OnModuleInit {
   /** Vô hiệu hóa một credential cụ thể theo ID */
   async revokeCredential(
     credentialId: string,
-    requesterRole?: string,
+    requesterRoles?: string[],
   ): Promise<{ message: string }> {
     const cred = await this.credentialRepo.findOne({ 
       where: { id: credentialId },
-      relations: ['user', 'user.role']
+      relations: ['user', 'user.roles']
     });
     if (!cred) throw new NotFoundException('Credential not found');
 
     // Security check
-    if (requesterRole === 'HR' && cred.user?.role?.role_name === 'SUPER_ADMIN') {
+    if (requesterRoles?.includes('HR') && !requesterRoles?.includes('SUPER_ADMIN') && cred.user?.roles?.some(r => r.role_name === 'SUPER_ADMIN')) {
       throw new ForbiddenException('HR cannot revoke Administrator credentials.');
     }
 
@@ -505,5 +565,17 @@ export class UsersService implements OnModuleInit {
     await this.credentialRepo.save(cred);
     await this.mqttService.broadcastVips();
     return { message: `Credential ${cred.cred_type}:${cred.cred_value} đã bị vô hiệu hóa.` };
+  }
+
+  /**
+   * Sinh mật khẩu ngẫu nhiên cho nhân viên mới
+   */
+  private generateRandomPassword(length = 12): string {
+    const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+';
+    let retVal = '';
+    for (let i = 0, n = charset.length; i < length; ++i) {
+      retVal += charset.charAt(Math.floor(Math.random() * n));
+    }
+    return retVal;
   }
 }

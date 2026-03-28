@@ -11,37 +11,24 @@ import { NotificationDropdown } from './NotificationDropdown';
 import { HelpModal } from './HelpModal';
 import { HeaderSearch } from './HeaderSearch';
 
-const getRoleString = (role: any): string => {
-  if (!role) return '';
-  return typeof role === 'object' ? role.role_name : String(role);
-};
-
-const getPortalPrefix = (role?: any): string => {
-  const roleStr = getRoleString(role);
-  switch (roleStr) {
-    case 'SYSADMIN': return '/sysadmin';
-    case 'HR': return '/hr';
-    case 'SECURITY': return '/security';
-    case 'USER': return '/user';
-    default: return '/';
-  }
-};
+import { getPrimaryRole, getPortalPrefix } from '@/modules/auth/roles';
 
 export const UnifiedHeader: React.FC = () => {
   const { user, loading, logout } = useAuth();
   const { language, setLanguage, t } = useTranslation();
   const [isHelpOpen, setIsHelpOpen] = React.useState(false);
   const pathname = usePathname();
-  const portalPrefix = getPortalPrefix(user?.role);
+  const memoizedRoles = React.useMemo(() => user?.roles || ['USER'], [user?.roles]);
+  const portalPrefix = getPortalPrefix(user?.roles);
 
   const isSysAdminPortal = pathname.startsWith('/sysadmin');
   const isHrPortal = pathname.startsWith('/hr');
   const isSecurityPortal = pathname.startsWith('/security');
 
   const getPortalColor = () => {
-    const roleStr = getRoleString(user?.role);
-    switch (roleStr) {
-      case 'SYSADMIN': return 'var(--role-admin)';
+    const primaryRole = getPrimaryRole(user?.roles);
+    switch (primaryRole) {
+      case 'SUPER_ADMIN': return 'var(--role-admin)';
       case 'HR': return 'var(--role-hr)';
       case 'SECURITY': return 'var(--role-security)';
       default: return 'var(--role-user)';
@@ -55,7 +42,7 @@ export const UnifiedHeader: React.FC = () => {
       {/* Left section: Logo & Search */}
       <div className="flex items-center space-x-8 flex-1">
         <Link 
-          href={user?.role ? `/${user.role.toLowerCase()}/dashboard` : '/'}
+          href={user?.roles ? `${getPortalPrefix(user.roles)}/dashboard` : '/'}
           className="flex items-center space-x-2 group/logo"
         >
           <div className="w-10 h-10 rounded-none flex items-center justify-center transition-transform group-hover/logo:scale-105">
@@ -72,11 +59,11 @@ export const UnifiedHeader: React.FC = () => {
                     <div className="h-3 w-20 bg-gray-200 animate-pulse rounded-sm"></div>
                   ) : (
                     (() => {
-                      const roleStr = getRoleString(user?.role);
-                      if (roleStr === 'SYSADMIN') {
-                        return isHrPortal ? t('hr_personnel_title' as any) : isSecurityPortal ? t('security_guard_title' as any) : t('super_admin_role' as any);
-                      }
-                      return roleStr ? t((roleStr.toLowerCase() + '_role') as any) : t('guest' as any);
+                    const primaryRole = getPrimaryRole(user?.roles);
+                    if (primaryRole === 'SUPER_ADMIN') {
+                      return isHrPortal ? t('hr_role' as any) : isSecurityPortal ? t('security_role' as any) : t('super_admin_role' as any);
+                    }
+                    return primaryRole ? t((primaryRole.toLowerCase() + '_role') as any) : t('guest' as any);
                     })()
                   )}
                 </span>
@@ -84,7 +71,7 @@ export const UnifiedHeader: React.FC = () => {
           </div>
         </Link>
 
-        <HeaderSearch role={user?.role || 'USER'} portalPrefix={portalPrefix} />
+        <HeaderSearch roles={memoizedRoles} portalPrefix={portalPrefix} />
       </div>
 
       {/* Right section: Selectors & Actions */}
@@ -104,7 +91,7 @@ export const UnifiedHeader: React.FC = () => {
         {/* Actions */}
         <div className="flex items-center space-x-3">
           {/* Portal Switcher - RESTRICTED TO SYSADMIN */}
-          {getRoleString(user?.role) === 'SYSADMIN' && (
+          {user?.roles?.includes('SUPER_ADMIN') && (
             <div className="relative group">
               <button className="h-9 px-4 bg-[#F0F4FF] border border-[#4680FF]/10 text-[#4680FF] hover:bg-[#4680FF] hover:text-white rounded-none text-[10px] font-bold font-sans uppercase tracking-widest flex items-center space-x-2 transition-all">
                 <LayoutGrid size={14} />
@@ -207,8 +194,8 @@ export const UnifiedHeader: React.FC = () => {
                             <div className="h-2 w-16 bg-gray-100 animate-pulse rounded-sm mt-1" />
                           ) : (
                             (() => {
-                                const roleStr = getRoleString(user?.role);
-                                return <>{roleStr ? t((roleStr.toLowerCase() + '_role') as any) : t('guest' as any)} {t('portal_env' as any)}</>;
+                                const primaryRole = getPrimaryRole(user?.roles);
+                                return <>{primaryRole ? t((primaryRole.toLowerCase() + '_role') as any) : t('guest' as any)} {t('portal_env' as any)}</>;
                               })()
                           )}
                         </span>

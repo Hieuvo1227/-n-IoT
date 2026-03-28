@@ -71,7 +71,9 @@ export default function CredentialsTab() {
                    <div className="flex justify-between items-end">
                       <div>
                          <p className="text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-1">Card Issued</p>
-                         <p className="text-xs text-blue-400 font-bold">{format(new Date(activeCard.createdAt), 'MMM yyyy').toUpperCase()}</p>
+                         <p className="text-xs text-blue-400 font-bold">
+                            {activeCard.createdAt ? format(new Date(activeCard.createdAt), 'MMM yyyy').toUpperCase() : 'N/A'}
+                          </p>
                       </div>
                       <div className="text-right">
                          <p className="text-[9px] font-bold text-gray-500 uppercase tracking-widest mb-1">Status</p>
@@ -109,7 +111,9 @@ export default function CredentialsTab() {
                       <CreditCard size={16} className={cred.status === 'ACTIVE' ? 'text-blue-500' : 'text-gray-300'} />
                       <div>
                          <p className="text-[11px] font-bold text-[#262626] font-mono">{cred.rfid_uid}</p>
-                         <p className="text-[9px] text-[#8C8C8C] uppercase tracking-tighter">Cấp ngày: {format(new Date(cred.createdAt), 'dd/MM/yyyy')}</p>
+                          <p className="text-[9px] text-[#8C8C8C] uppercase tracking-tighter">
+                            Cấp ngày: {cred.createdAt ? format(new Date(cred.createdAt), 'dd/MM/yyyy') : 'Chưa rõ'}
+                          </p>
                       </div>
                    </div>
                    <span className={`text-[8px] font-black uppercase tracking-[0.2em] px-2 py-0.5 ${cred.status === 'ACTIVE' ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-200 text-gray-500'}`}>

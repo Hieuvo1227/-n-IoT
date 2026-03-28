@@ -28,44 +28,40 @@ export function middleware(request: NextRequest) {
   // 3. RBAC Logic
   try {
     const decoded: any = decodeJwt(token);
-    const role = decoded.role;
+    const roles: string[] = decoded.roles || [];
 
-    // Prevent recursive login loop
+    // 1. Handle root or login redirection
     if (pathname === '/login' || pathname === '/') {
-      const dashboardMap: Record<string, string> = {
-        'SUPER_ADMIN': '/sysadmin/dashboard',
-        'HR': '/hr/dashboard',
-        'SECURITY': '/security/live-monitor',
-        'USER': '/user/dashboard'
-      };
-      
-      const targetPath = dashboardMap[role];
-      if (targetPath) {
-        return NextResponse.redirect(new URL(targetPath, request.url));
-      }
-      
-      // If role is unknown, treat as unauthorized and clear session
-      const response = NextResponse.redirect(new URL('/login', request.url));
-      response.cookies.delete('token');
-      return response;
-    }
+      const priorityOrder = ['SUPER_ADMIN', 'HR', 'SECURITY', 'USER'];
+      const primaryRole = priorityOrder.find(r => roles.includes(r));
 
-    // Role-based Path Enforcement
-    if (pathname.startsWith('/sysadmin') && role !== 'SUPER_ADMIN') {
+      if (primaryRole) {
+        let targetPath = '/';
+        if (primaryRole === 'SUPER_ADMIN') targetPath = '/sysadmin/dashboard';
+        else if (primaryRole === 'HR') targetPath = '/hr/dashboard';
+        else if (primaryRole === 'SECURITY') targetPath = '/security/dashboard';
+        else targetPath = '/user/dashboard';
+
+        if (pathname !== targetPath) {
+          return NextResponse.redirect(new URL(targetPath, request.url));
+        }
+      }
+    }
+ // Role-based Path Enforcement
+    if (pathname.startsWith('/sysadmin') && !roles.includes('SUPER_ADMIN')) {
       return NextResponse.redirect(new URL('/403', request.url));
     }
     
-    // SuperAdmin can access HR and Security but not vice versa
-    if (pathname.startsWith('/hr') && role !== 'HR' && role !== 'SUPER_ADMIN') {
+    if (pathname.startsWith('/hr') && !roles.includes('HR') && !roles.includes('SUPER_ADMIN')) {
       return NextResponse.redirect(new URL('/403', request.url));
     }
 
-    if (pathname.startsWith('/security') && role !== 'SECURITY' && role !== 'SUPER_ADMIN') {
+    if (pathname.startsWith('/security') && !roles.includes('SECURITY') && !roles.includes('SUPER_ADMIN')) {
       return NextResponse.redirect(new URL('/403', request.url));
     }
 
     const allRoles = ['SUPER_ADMIN', 'HR', 'SECURITY', 'USER'];
-    if (pathname.startsWith('/user') && !allRoles.includes(role)) {
+    if (pathname.startsWith('/user') && !roles.some(r => allRoles.includes(r))) {
       return NextResponse.redirect(new URL('/403', request.url));
     }
 

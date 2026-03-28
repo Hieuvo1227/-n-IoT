@@ -46,6 +46,49 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 );
 Input.displayName = 'Input';
 
+import { Eye, EyeOff } from 'lucide-react';
+
+interface PasswordInputProps extends InputProps {
+  onGenerate?: () => void;
+}
+
+export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
+  ({ className = '', onGenerate, ...props }, ref) => {
+    const [show, setShow] = React.useState(false);
+
+    return (
+      <div className="relative group">
+        <input
+          ref={ref}
+          type={show ? 'text' : 'password'}
+          className={`w-full pl-4 pr-12 py-2.5 bg-gray-50 border border-gray-100 focus:ring-2 focus:ring-[#4680FF]/20 focus:bg-white focus:outline-none transition-all font-medium text-sm ${className}`}
+          {...props}
+        />
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center space-x-1">
+          {onGenerate && (
+            <button
+               type="button"
+               onClick={onGenerate}
+               className="p-1.5 text-[#8C8C8C] hover:text-[#4680FF] hover:bg-blue-50 rounded-lg transition-all"
+               title="Tạo mật khẩu ngẫu nhiên"
+            >
+               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 2v6h-6"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 22v-6h6"></path><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path></svg>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShow(!show)}
+            className="p-1.5 text-[#BFBFBF] hover:text-[#262626] transition-colors"
+          >
+            {show ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        </div>
+      </div>
+    );
+  }
+);
+PasswordInput.displayName = 'PasswordInput';
+
 interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   error?: boolean;
 }

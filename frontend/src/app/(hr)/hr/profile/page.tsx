@@ -1,7 +1,18 @@
 'use client';
 
-import { ProfileManager } from '@/modules/account/ProfileManager';
+import { ThemedProfilePage } from '@/modules/account/ThemedProfilePage';
 
 export default function HRProfilePage() {
-  return <ProfileManager />;
+  return (
+    <ThemedProfilePage
+      theme={{
+        accent: '#6366F1',
+        accentBg: 'bg-indigo-50',
+        accentText: 'text-indigo-600',
+        accentBar: 'bg-[#6366F1]',
+        portalName: 'CỔNG NHÂN SỰ',
+        roleLabel: 'HR Manager',
+      }}
+    />
+  );
 }

@@ -51,7 +51,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const [isSearching, setIsSearching] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const debouncedQuery = useDebounce(query, 300);
-  const role = user?.role || '';
+  const roles = React.useMemo(() => user?.roles || [], [user?.roles]);
+  const primaryRole = roles[0] || 'USER';
 
   // ── Static Commands ──────────────────────────────────
 
@@ -60,17 +61,29 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
     {
       id: 'nav-dashboard', label: 'Dashboard', description: 'Bảng điều khiển tổng quan',
       icon: <LayoutDashboard size={15} />, group: '🧭 Điều hướng',
-      action: () => { router.push(`/${role === 'SYSADMIN' ? 'sysadmin' : role === 'HR' ? 'hr' : role === 'SECURITY' ? 'security' : 'user'}/dashboard`); onClose(); },
+      action: () => { 
+        const target = roles.includes('SUPER_ADMIN') ? 'sysadmin' : roles.includes('HR') ? 'hr' : roles.includes('SECURITY') ? 'security' : 'user';
+        router.push(`/${target}/dashboard`); 
+        onClose(); 
+      },
     },
     {
       id: 'nav-profile', label: 'Hồ sơ cá nhân', description: 'Xem & chỉnh sửa thông tin',
       icon: <User size={15} />, group: '🧭 Điều hướng',
-      action: () => { router.push(`/${role === 'SYSADMIN' ? 'sysadmin' : role === 'HR' ? 'hr' : role === 'SECURITY' ? 'security' : 'user'}/profile`); onClose(); },
+      action: () => { 
+        const target = roles.includes('SUPER_ADMIN') ? 'sysadmin' : roles.includes('HR') ? 'hr' : roles.includes('SECURITY') ? 'security' : 'user';
+        router.push(`/${target}/profile`); 
+        onClose(); 
+      },
     },
     {
       id: 'nav-settings', label: 'Cài đặt', description: 'Cấu hình cá nhân',
       icon: <Settings size={15} />, group: '🧭 Điều hướng',
-      action: () => { router.push(`/${role === 'SYSADMIN' ? 'sysadmin' : role === 'HR' ? 'hr' : role === 'SECURITY' ? 'security' : 'user'}/settings`); onClose(); },
+      action: () => { 
+        const target = roles.includes('SUPER_ADMIN') ? 'sysadmin' : roles.includes('HR') ? 'hr' : roles.includes('SECURITY') ? 'security' : 'user';
+        router.push(`/${target}/settings`); 
+        onClose(); 
+      },
     },
     // Management — HR/Admin
     {
@@ -163,15 +176,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   ];
 
   const roleFiltered = allCommands.filter(
-    (cmd) => !cmd.roles || cmd.roles.includes(role)
+    (cmd) => !cmd.roles || cmd.roles.some(r => roles.includes(r))
   );
 
   // ── Live API Search ──────────────────────────────────
 
   useEffect(() => {
     if (!debouncedQuery || debouncedQuery.length < 2) {
-      setSearchResults([]);
-      setIsSearching(false);
+      if (searchResults.length > 0) setSearchResults([]);
+      if (isSearching) setIsSearching(false);
       return;
     }
 
@@ -181,14 +194,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
       try {
         // Search users (HR/Admin only)
-        if (['HR', 'SYSADMIN'].includes(role)) {
+        if (roles.includes('HR') || roles.includes('SUPER_ADMIN')) {
           const resp = await apiClient.get(`/users?search=${encodeURIComponent(debouncedQuery)}&limit=4`);
           const users = resp.data?.data || [];
           users.forEach((u: any) => {
             results.push({
               id: `user-${u.id}`,
               label: u.full_name,
-              description: `${u.role?.role_name || 'USER'} · ${u.email}`,
+              description: `${u.roles?.[0]?.role_name || 'USER'} · ${u.email}`,
               icon: <User size={15} />,
               group: '👤 Nhân sự tìm thấy',
               action: () => { router.push('/hr/users'); onClose(); },
@@ -197,7 +210,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         }
 
         // Search zones (Admin only)
-        if (role === 'SYSADMIN') {
+        if (roles.includes('SUPER_ADMIN')) {
           const resp = await apiClient.get(`/zones`);
           const zones: any[] = resp.data || [];
           const matched = zones.filter((z: any) =>
@@ -216,7 +229,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         }
 
         // Search departments (Admin/HR)
-        if (['HR', 'SYSADMIN'].includes(role)) {
+        if (roles.includes('HR') || roles.includes('SUPER_ADMIN')) {
           const resp = await apiClient.get(`/departments`);
           const depts: any[] = resp.data || [];
           const matched = depts.filter((d: any) =>
@@ -235,7 +248,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
         }
 
         // Search devices (Admin only)
-        if (role === 'SYSADMIN') {
+        if (roles.includes('SUPER_ADMIN')) {
           const resp = await apiClient.get('/devices');
           const devices: any[] = resp.data || [];
           const matched = devices.filter((d: any) =>
@@ -264,7 +277,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
 
     fetchResults();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQuery, role]);
+  }, [debouncedQuery, roles]);
 
   // ── Compute displayed list ───────────────────────────
 

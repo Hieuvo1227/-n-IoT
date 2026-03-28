@@ -17,6 +17,7 @@ import {
   Loader2
 } from 'lucide-react';
 import apiClient from '@/lib/api-client';
+import { getFriendlyErrorMessage } from '@/lib/error-handler';
 import { Button } from '@/components/shared/Button';
 import { Card } from '@/components/shared/Card';
 import { FormField, Input, Select, Textarea } from '@/components/shared/FormPrimitives';
@@ -45,18 +46,22 @@ export default function PublicAccessRequestPage() {
     setError(null);
 
     try {
-      const finalReason = formData.company 
-        ? `[Công ty: ${formData.company}] ${formData.reason}`
+      const { company, ...rest } = formData;
+      const finalReason = company 
+        ? `[Công ty: ${company}] ${formData.reason}`
         : formData.reason;
 
       await apiClient.post('/access-requests/public', {
-        ...formData,
+        ...rest,
+        zone_id: Number(formData.zone_id),
         reason: finalReason,
       });
       setSubmitted(true);
     } catch (err: any) {
       console.error('Request submission failed', err);
-      setError(err.response?.data?.message || 'Có lỗi xảy ra khi gửi yêu cầu. Vui lòng thử lại.');
+      // We assume 'vi' here as this page is currently localized in Vietnamese, but we can detect lang if needed
+      const friendlyMsg = getFriendlyErrorMessage(err, 'vi');
+      setError(friendlyMsg);
     } finally {
       setSubmitting(false);
     }

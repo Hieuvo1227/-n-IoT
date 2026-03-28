@@ -3,7 +3,7 @@
 import React from 'react';
 import { MainPortalLayout } from '@/components/layout/MainPortalLayout';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
-import { LayoutDashboard, Cpu, Map, ShieldAlert, Users, Settings, History as HistoryIcon, User, Layers, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Cpu, Map, ShieldAlert, Users, Settings, History as HistoryIcon, User, Layers, ShieldCheck, Activity } from 'lucide-react';
 
 export default function SysAdminLayout({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -20,6 +20,7 @@ export default function SysAdminLayout({ children }: { children: React.ReactNode
       items: [
         { label: t('smart_devices'), href: '/sysadmin/nodes', icon: <Cpu /> },
         { label: t('operational_zones'), href: '/sysadmin/zones', icon: <Map /> },
+        { label: t('iot_monitoring_title' as any) || 'Giám sát Mạng lưới', href: '/sysadmin/iot-monitor', icon: <Activity /> },
       ]
     },
     {

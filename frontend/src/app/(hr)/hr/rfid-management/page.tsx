@@ -9,6 +9,7 @@ import { Button } from '@/components/shared/Button';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import apiClient from '@/lib/api-client';
 import { useToast } from '@/components/shared/Toast';
+import { Pagination } from '@/components/shared/Pagination';
 
 interface CredentialRecord {
   id: string;
@@ -32,6 +33,8 @@ export default function RfidManagementPage() {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 5;
 
   // Assign modal state
   const [assignModal, setAssignModal] = useState<{ open: boolean; user: UserRecord | null }>({ open: false, user: null });
@@ -106,6 +109,9 @@ export default function RfidManagementPage() {
     u.email?.toLowerCase().includes(search.toLowerCase())
   );
 
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const currentData = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -123,7 +129,10 @@ export default function RfidManagementPage() {
         <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" />
         <input
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={e => {
+            setSearch(e.target.value);
+            setCurrentPage(1);
+          }}
           placeholder={t('rfid_search_placeholder')}
           className="w-full pl-12 pr-4 py-4 bg-white border border-[#F0F0F0] text-sm font-bold text-[#262626] focus:ring-2 focus:ring-[#4680FF]/20 outline-none transition-all"
         />
@@ -143,10 +152,14 @@ export default function RfidManagementPage() {
             </thead>
             <tbody className="divide-y divide-[#F8F9FA]">
               {loading ? (
-                <tr><td colSpan={4} className="px-8 py-16 text-center text-[#BFBFBF]"><Loader2 size={24} className="animate-spin mx-auto" /></td></tr>
-              ) : filtered.length === 0 ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i} className="animate-pulse">
+                    <td colSpan={4} className="px-8 py-8"><div className="h-4 bg-gray-50 rounded-lg w-full" /></td>
+                  </tr>
+                ))
+              ) : currentData.length === 0 ? (
                 <tr><td colSpan={4} className="px-8 py-16 text-center text-[#BFBFBF] text-sm">{t('no_attendance_records')}</td></tr>
-              ) : filtered.map(user => (
+              ) : currentData.map(user => (
                 <tr key={user.id} className="hover:bg-[#F8F9FA] transition-colors group">
                   <td className="px-8 py-5">
                     <div>
@@ -189,6 +202,18 @@ export default function RfidManagementPage() {
             </tbody>
           </table>
         </div>
+
+        {!loading && totalPages > 1 && (
+          <div className="px-8 py-6 bg-[#F8F9FA] border-t border-[#F0F0F0]">
+            <Pagination 
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+              totalItems={filtered.length}
+              itemsPerPage={ITEMS_PER_PAGE}
+            />
+          </div>
+        )}
       </Card>
 
       {/* Assign RFID Modal */}

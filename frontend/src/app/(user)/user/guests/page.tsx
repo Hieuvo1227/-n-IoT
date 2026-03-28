@@ -66,7 +66,7 @@ export default function GuestSponsorshipPage() {
   const [inviteStep, setInviteStep] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const { data: response, mutate, isLoading: isInvitesLoading } = useSWR(`/guests/my-invites?page=${currentPage}&limit=10`, fetcher);
+  const { data: response, mutate, isLoading: isInvitesLoading } = useSWR(`/guests/my-invites?page=${currentPage}&limit=5`, fetcher);
   const invites = response?.data || [];
   const meta = response?.meta || { total: 0, totalPages: 1 };
   const { data: zones } = useSWR('/zones', fetcher);
@@ -84,7 +84,6 @@ export default function GuestSponsorshipPage() {
   const onSubmit = async (data: any) => {
     try {
       setIsSubmitting(true);
-      // Ensure zone_ids is an array if multiple selected
       const payload = {
         ...data,
         valid_from: new Date(data.valid_from).toISOString(),
@@ -301,7 +300,7 @@ export default function GuestSponsorshipPage() {
                  totalPages={meta.totalPages}
                  onPageChange={setCurrentPage}
                  totalItems={meta.total}
-                 itemsPerPage={10}
+                 itemsPerPage={5}
                />
              </div>
            )}
@@ -313,7 +312,7 @@ export default function GuestSponsorshipPage() {
         isOpen={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
         title="BẢO LÃNH TRUY CẬP KHÁCH"
-        footer={null} // Footer is now part of the form
+        footer={null}
       >
         <div className="space-y-5">
           <div className="mb-8">
@@ -450,7 +449,7 @@ export default function GuestSponsorshipPage() {
                        downloadLink.download = `SAMS-QR-${selectedInvite?.guest_name}.png`;
                        downloadLink.href = `${pngFile}`;
                        downloadLink.click();
-                    };
+                     };
                     img.src = 'data:image/svg+xml;base64,' + btoa(svgData);
                  }
                }}

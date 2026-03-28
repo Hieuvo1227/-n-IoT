@@ -3,7 +3,7 @@
 import React from 'react';
 import { MainPortalLayout } from '@/components/layout/MainPortalLayout';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
-import { LayoutDashboard, Radio, AlertTriangle, User, Settings, ClipboardList } from 'lucide-react';
+import { LayoutDashboard, Radio, AlertTriangle, User, Settings, ClipboardList, Activity } from 'lucide-react';
 
 export default function SecurityLayout({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -15,6 +15,7 @@ export default function SecurityLayout({ children }: { children: React.ReactNode
         { label: t('live_monitor'), href: '/security/live-monitor', icon: <Radio /> },
         { label: t('alerts'), href: '/security/alerts', icon: <AlertTriangle /> },
         { label: 'Bàn giao ca', href: '/security/shifts', icon: <ClipboardList /> },
+        { label: t('anomaly_heatmap' as any), href: '/security/heatmap', icon: <Activity /> },
       ]
     },
     {

@@ -37,7 +37,7 @@ export class AccessLogsController {
   @ApiOperation({ summary: 'Báo cáo chấm công tổng hợp' })
   async getAttendanceReport(@Req() req: any) {
     const user = await this.usersService.findOne(req.user.userId);
-    const roleName = user?.role?.role_name;
+    const roleName = user?.roles?.[0]?.role_name;
 
     if (roleName === 'SUPER_ADMIN' || roleName === 'HR' || roleName === 'HR Manager' || roleName === 'HR MANAGER') {
       return this.accessControlService.getAttendanceReport();

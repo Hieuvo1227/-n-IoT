@@ -19,10 +19,7 @@ import {
 } from 'lucide-react';
 import { SendNotificationModal } from './SendNotificationModal';
 
-const getRoleString = (role: any): string => {
-  if (!role) return '';
-  return typeof role === 'object' ? role.role_name : String(role);
-};
+import { getPrimaryRole } from '@/modules/auth/roles';
 
 interface NavItem {
   label: string;
@@ -55,13 +52,13 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
   };
 
   const getPortalColor = () => {
-    const roleStr = getRoleString(user?.role);
-    if (roleStr === 'SUPER_ADMIN') {
+    const primaryRole = getPrimaryRole(user?.roles);
+    if (primaryRole === 'SUPER_ADMIN') {
         if (isHrPortal) return 'var(--role-hr)';
         if (isSecurityPortal) return 'var(--role-security)';
         return 'var(--role-admin)';
     }
-    switch (roleStr) {
+    switch (primaryRole) {
       case 'HR': return 'var(--role-hr)';
       case 'SECURITY': return 'var(--role-security)';
       default: return 'var(--role-user)';
@@ -83,11 +80,11 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
                   <div className="h-3 w-20 bg-gray-100 animate-pulse rounded-sm"></div>
                 ) : (
                   (() => {
-                    const roleStr = getRoleString(user?.role);
-                    if (roleStr === 'SUPER_ADMIN') {
+                    const primaryRole = getPrimaryRole(user?.roles);
+                    if (primaryRole === 'SUPER_ADMIN') {
                         return isHrPortal ? t('hr_role' as any) : isSecurityPortal ? t('security_role' as any) : t('super_admin_role' as any);
                     }
-                    return roleStr ? t((roleStr.toLowerCase() + '_role') as any) : t('guest' as any);
+                    return primaryRole ? t((primaryRole.toLowerCase() + '_role') as any) : t('guest' as any);
                   })()
                 )}
             </span>
@@ -132,8 +129,9 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({ groups }) => {
 
       {/* Secondary Actions (Notifications) */}
       {(() => {
-          const roleStr = getRoleString(user?.role);
-          return (roleStr === 'SUPER_ADMIN' || roleStr === 'HR') && (
+          const roles = user?.roles || [];
+          const canSendNotif = roles.includes('SUPER_ADMIN') || roles.includes('HR');
+          return canSendNotif && (
             <div className="px-4 py-2">
                <button 
                 onClick={() => setIsNotificationModalOpen(true)}

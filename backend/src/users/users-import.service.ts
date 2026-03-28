@@ -105,7 +105,7 @@ export class UsersImportService {
       employee_code: employee_code ? employee_code.trim() : null,
       department: department ? department.trim() : null,
       phone: phone ? phone.trim() : null,
-      role: role,
+      roles: [role],
       password: hashedPassword,
       status: 'ACTIVE',
     });

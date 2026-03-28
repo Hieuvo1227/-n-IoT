@@ -68,6 +68,7 @@ export class SettingsService implements OnModuleInit {
     const cached = await this.cacheManager.get(cacheKey);
     if (cached) return cached;
 
+    console.log('[SettingsService] Fetching fresh DB metrics...');
     const metrics: any = { postgres: {}, mongodb: {} };
 
     // Postgres Metrics
@@ -78,12 +79,20 @@ export class SettingsService implements OnModuleInit {
       const qConn = await this.typeormConnection.query("SELECT count(*) as active_connections FROM pg_stat_activity WHERE state = 'active'");
       metrics.postgres.active_connections = parseInt(qConn[0]?.active_connections || '0', 10);
 
-      const qStats = await this.typeormConnection.query('SELECT xact_commit + xact_rollback as tps, tup_fetched + tup_returned + tup_inserted + tup_updated + tup_deleted as qps FROM pg_stat_database WHERE datname = current_database()');
-      if (qStats[0]) {
-        metrics.postgres.tps = parseInt(qStats[0].tps || '0', 10);
-        metrics.postgres.qps = parseInt(qStats[0].qps || '0', 10);
+      // This query might fail on older Postgres or restricted environments
+      try {
+        const qStats = await this.typeormConnection.query('SELECT xact_commit + xact_rollback as tps, tup_fetched + tup_returned + tup_inserted + tup_updated + tup_deleted as qps FROM pg_stat_database WHERE datname = current_database()');
+        if (qStats[0]) {
+          metrics.postgres.tps = parseInt(qStats[0].tps || '0', 10);
+          metrics.postgres.qps = parseInt(qStats[0].qps || '0', 10);
+        }
+      } catch (innerStatError: any) {
+        console.warn('[SettingsService] Detailed PSQL stats failed:', innerStatError.message);
+        metrics.postgres.tps = 0;
+        metrics.postgres.qps = 0;
       }
     } catch (error: any) {
+      console.error('[SettingsService] General Postgres metrics failed:', error.message);
       metrics.postgres.error = error.message;
     }
 
@@ -93,24 +102,26 @@ export class SettingsService implements OnModuleInit {
         const stats = await this.mongooseConnection.db.stats();
         metrics.mongodb.size = `${((stats.dataSize + stats.indexSize) / (1024 * 1024)).toFixed(2)} MB`;
         
-        // serverStatus requires clusterMonitor or higher privileges, might fail.
         try {
           const serverStatus = await this.mongooseConnection.db.admin().serverStatus();
           metrics.mongodb.active_connections = serverStatus.connections?.current || 0;
           metrics.mongodb.qps = serverStatus.opcounters?.query || 0;
         } catch (adminErr: any) {
-           metrics.mongodb.active_connections = 'N/A (No Admin)';
+           console.warn('[SettingsService] Mongo Admin serverStatus failed:', adminErr.message);
+           metrics.mongodb.active_connections = 'N/A';
            metrics.mongodb.qps = 'N/A';
         }
+      } else {
+        metrics.mongodb.error = 'No MongoDB connection instance';
       }
     } catch (error: any) {
+      console.error('[SettingsService] General MongoDB metrics failed:', error.message);
       metrics.mongodb.error = error.message;
     }
 
     const health = await this.checkDatabaseHealth();
     const finalResult = { ...health, metrics };
 
-    // Đặt Polling interval chống DDoS nội bộ (5 giây)
     await this.cacheManager.set(cacheKey, finalResult, 5000); 
     return finalResult;
   }
@@ -196,10 +207,17 @@ export class SettingsService implements OnModuleInit {
 
     // Fetch from database and save to cache
     const settings = await this.settingsRepo.findOne({ where: {} });
-    if (settings) {
-      await this.cacheManager.set('system_settings', settings, 60000); // 60 seconds TTL
+    if (!settings) {
+      // Fallback object to prevent crashes
+      return {
+        qr_token_ttl: 30,
+        max_failed_attempts: 5,
+        system_maintenance_mode: false,
+        is_system_locked: false,
+      } as any;
     }
-    return settings!;
+    await this.cacheManager.set('system_settings', settings, 60000); // 60 seconds TTL
+    return settings;
   }
 
   async updateSettings(dto: UpdateSettingDto): Promise<SystemSetting> {

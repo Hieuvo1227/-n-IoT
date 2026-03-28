@@ -22,7 +22,6 @@ export default function HRLayout({ children }: { children: React.ReactNode }) {
         { label: t('access_rules'), href: '/hr/rules', icon: <ShieldCheck /> },
         { label: t('access_profiles' as any), href: '/hr/profiles', icon: <Layers /> },
         { label: t('time_attendance' as any), href: '/hr/attendance', icon: <Clock /> },
-        { label: t('anomaly_heatmap' as any), href: '/hr/reports/heatmap', icon: <Activity /> },
         { label: t('reports'), href: '/hr/reports', icon: <FileSpreadsheet /> },
         { label: t('rfid_management' as any), href: '/hr/rfid-management', icon: <CreditCard /> },
       ]

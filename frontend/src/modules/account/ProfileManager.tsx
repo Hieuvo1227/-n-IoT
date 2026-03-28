@@ -84,7 +84,7 @@ export const ProfileManager: React.FC = () => {
           secondary_email: data.secondary_email || '',
           phone: data.phone || '',
           address: data.address || '',
-          department: data.role?.role_name === 'SUPER_ADMIN' ? 'Central Intelligence' : (data.role?.role_name || 'Operations'),
+          department: data.roles?.some((r: any) => r.role_name === 'SUPER_ADMIN') ? 'Central Intelligence' : (data.roles?.[0]?.role_name || 'Operations'),
           employee_code: data.employee_code || 'EV-ADMIN-2026',
           administrative_bio: data.administrative_bio || '',
           emergency_contact_name: data.emergency_contact_name || '',
@@ -305,11 +305,13 @@ export const ProfileManager: React.FC = () => {
                           <div className="flex-1 text-center md:text-left">
                              <h2 className="text-2xl font-bold font-sans text-[#262626] uppercase tracking-tight mb-2">{formData.full_name || 'Personnel'}</h2>
                              <p className="text-[10px] font-bold font-sans text-[#8C8C8C] uppercase tracking-[0.2em] mb-4">
-                                {user?.role === 'SUPER_ADMIN' ? 'INFRASTRUCTURE MANAGEMENT' : (formData.department || 'SECURITY PERSONNEL')}
+                                {user?.roles?.includes('SUPER_ADMIN') ? 'INFRASTRUCTURE MANAGEMENT' : (formData.department || 'SECURITY PERSONNEL')}
                              </p>
                              
-                             <div className="flex items-center justify-center md:justify-start space-x-3">
-                                <span className="px-3 py-1 bg-white text-[#4680FF] shadow-sm text-[10px] font-bold font-sans uppercase tracking-widest">{user?.role}</span>
+                             <div className="flex items-center justify-center md:justify-start space-x-3 overflow-x-auto pb-2 scrollbar-hide">
+                                {user?.roles?.map(r => (
+                                   <span key={r} className="px-3 py-1 bg-white text-[#4680FF] shadow-sm text-[10px] font-bold font-sans uppercase tracking-widest whitespace-nowrap">{r}</span>
+                                ))}
                                 <span className="px-3 py-1 bg-white text-green-600 shadow-sm text-[10px] font-bold font-sans uppercase tracking-widest">{t('active' as any)}</span>
                              </div>
                           </div>

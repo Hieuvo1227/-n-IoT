@@ -17,7 +17,7 @@ export const SendNotificationModal: React.FC<SendNotificationModalProps> = ({ is
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [users, setUsers] = useState<any[]>([]);
-  const [departments, setDepartments] = useState<string[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
   const [formData, setFormData] = useState({
     targetType: 'ALL' as 'ALL' | 'SPECIFIC' | 'DEPARTMENT',
     userIds: [] as string[],
@@ -45,7 +45,7 @@ export const SendNotificationModal: React.FC<SendNotificationModalProps> = ({ is
             const res = await apiClient.get('/users/departments');
             setDepartments(res.data);
             if (res.data.length > 0 && !formData.department) {
-              setFormData(prev => ({ ...prev, department: res.data[0] }));
+              setFormData(prev => ({ ...prev, department: res.data[0].name }));
             }
           } catch (err) {
             console.error('Failed to fetch departments', err);
@@ -130,7 +130,7 @@ export const SendNotificationModal: React.FC<SendNotificationModalProps> = ({ is
               >
                 {departments.length > 0 ? (
                   departments.map(dept => (
-                    <option key={dept} value={dept}>{dept}</option>
+                    <option key={dept.id} value={dept.name}>{dept.name}</option>
                   ))
                 ) : (
                   <option value="">Không có phòng ban khả dụng</option>
@@ -156,7 +156,7 @@ export const SendNotificationModal: React.FC<SendNotificationModalProps> = ({ is
                       className="w-4 h-4 text-[#4680FF] rounded-none focus:ring-0"
                     />
                     <span className="text-[11px] font-bold text-[#262626] group-hover:text-[#4680FF] transition-colors">
-                      {user.full_name} ({user.role?.role_name || 'USER'})
+                      {user.full_name} ({user.roles?.[0]?.role_name || 'USER'})
                     </span>
                   </label>
                 ))}

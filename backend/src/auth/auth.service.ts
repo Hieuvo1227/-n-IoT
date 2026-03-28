@@ -33,10 +33,11 @@ export class AuthService {
   }
 
   async login(user: any) {
+    const roles = user.roles?.map((r: any) => (typeof r === 'string' ? r : r.role_name)) || ['USER'];
     const payload = { 
       email: user.email, 
       sub: user.id, 
-      role: user.role?.role_name || 'USER',
+      roles: roles.length > 0 ? roles : ['USER'],
       full_name: user.full_name,
       avatar_url: user.avatar_url,
     };
@@ -71,7 +72,7 @@ export class AuthService {
       // Truy vấn rõ ràng hashed_refresh_token (vốn bị select: false)
       const user = await this.userRepo.createQueryBuilder('user')
         .addSelect('user.hashed_refresh_token')
-        .leftJoinAndSelect('user.role', 'role')
+        .leftJoinAndSelect('user.roles', 'roles')
         .where('user.id = :id', { id: decoded.sub })
         .getOne();
 

@@ -33,11 +33,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     if (exception instanceof ForbiddenException) {
       const user = (request as any).user;
-      const role = user?.role || 'UNAUTHENTICATED';
+      const roles = user?.roles || (user?.role ? [user.role] : ['UNAUTHENTICATED']);
       const url = request.url;
       
       this.logger.error(
-        `FORBIDDEN ACCESS ATTEMPT: User Role [${JSON.stringify(role)}] accessing URL [${url}]. ` +
+        `FORBIDDEN ACCESS ATTEMPT: User Role ${JSON.stringify(roles)} accessing URL [${url}]. ` +
         `Trace ID: ${Date.now()}`
       );
     }

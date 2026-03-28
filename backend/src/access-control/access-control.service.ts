@@ -4,7 +4,7 @@ import * as path from 'path';
 import { InjectRepository } from '@nestjs/typeorm';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { Device } from '../domain/entities/device.entity';
 import { Credential } from '../domain/entities/credential.entity';
 import { User } from '../domain/entities/user.entity';
@@ -28,7 +28,7 @@ export class AccessControlService implements OnModuleInit {
   private credentialCache = new Map<string, { data: Credential; timestamp: number }>();
   
   // FAIL-SAFE: Boot-time VIP Snapshot
-  private emergencyVipMap = new Map<string, { full_name: string; role: string }>();
+  private emergencyVipMap = new Map<string, { full_name: string; roles: string[] }>();
   
   private readonly CACHE_TTL = 300 * 1000; // 5 minutes 
   private readonly CRED_TTL = 60 * 1000;   // 1 minute
@@ -78,10 +78,10 @@ export class AccessControlService implements OnModuleInit {
     try {
       const vips = await this.userRepo.find({
         where: [
-          { role: { role_name: 'SUPER_ADMIN' } },
-          { role: { role_name: 'SECURITY' } }
+          { roles: { role_name: 'SUPER_ADMIN' } },
+          { roles: { role_name: 'SECURITY' } }
         ],
-        relations: ['role', 'credentials']
+        relations: ['roles', 'credentials']
       });
 
       this.emergencyVipMap.clear();
@@ -90,7 +90,7 @@ export class AccessControlService implements OnModuleInit {
           if (c.is_active && c.cred_type === 'RFID') {
             this.emergencyVipMap.set(c.cred_value, { 
               full_name: user.full_name, 
-              role: user.role?.role_name || 'VIP' 
+              roles: user.roles?.map(r => r.role_name) || ['USER'] 
             });
           }
         });
@@ -116,7 +116,7 @@ export class AccessControlService implements OnModuleInit {
 
     const credential = await this.credentialRepo.findOne({ 
       where: { cred_value: rfid_uid, is_active: true }, 
-      relations: ['user', 'user.role', 'user.access_profile'] 
+      relations: ['user', 'user.roles', 'user.access_profile'] 
     });
     if (credential) this.credentialCache.set(rfid_uid, { data: credential, timestamp: Date.now() });
     return credential;
@@ -133,9 +133,10 @@ export class AccessControlService implements OnModuleInit {
         hour12: false 
     }).format(now);
 
+    const userRoleIds = user.roles?.map(r => r.id) || [];
     const rule = await this.ruleRepo.findOne({
       where: [
-        { role: { id: user.role?.id }, zone: { id: zone.id } },
+        { role: { id: In(userRoleIds) }, zone: { id: zone.id } },
         ...(user.access_profile ? [{ profile: { id: user.access_profile.id }, zone: { id: zone.id } }] : [])
       ]
     });
@@ -192,7 +193,7 @@ export class AccessControlService implements OnModuleInit {
           if (payload && (payload.purpose === 'door_access' || payload.purpose === 'door_access_extended')) {
             const user = await this.userRepo.findOne({ 
               where: { id: payload.sub },
-              relations: ['role'] 
+              relations: ['roles'] 
             });
             if (!user || user.status !== 'ACTIVE') {
               await this.handleAccessDenied(null, device, 'INVALID_USER_OR_INACTIVE', now);
@@ -223,7 +224,7 @@ export class AccessControlService implements OnModuleInit {
       
       const vip = this.emergencyVipMap.get(rfid_uid);
       if (vip) {
-        this.logger.warn(`FAIL-SAFE: Emergency Access GRANTED to VIP: ${vip.full_name} (${vip.role})`);
+        this.logger.warn(`FAIL-SAFE: Emergency Access GRANTED to VIP: ${vip.full_name} (${vip.roles.join('/')})`);
         this.logEmergencyEvent(rfid_uid, mac_address, 'GRANTED_FAILSAFE', vip.full_name);
         return { command: 'OPEN', is_emergency_grant: true, risk_score: 0 };
       }
@@ -235,7 +236,7 @@ export class AccessControlService implements OnModuleInit {
   }
 
   private async evaluateUserAccess(user: User, device: Device, now: Date): Promise<any> {
-    const isVip = ['SUPER_ADMIN', 'SECURITY'].includes(user.role?.role_name || '');
+    const isVip = user.roles?.some(r => ['SUPER_ADMIN', 'SECURITY'].includes(r.role_name));
     if (!isVip && device.zone) {
        const ruleCheck = await this.isAccessAllowedByRules(user, device.zone, now);
        if (!ruleCheck.allowed) {

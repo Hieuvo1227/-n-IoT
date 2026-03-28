@@ -14,6 +14,7 @@ import { Modal } from '@/components/shared/Modal';
 import { useToast } from '@/components/shared/Toast';
 import apiClient from '@/lib/api-client';
 import { useAuth } from '@/modules/auth/AuthContext';
+import { useTranslation } from '@/modules/i18n/LanguageContext';
 
 interface ShiftStat {
   shift_start: string;
@@ -62,11 +63,16 @@ export default function ShiftsPage() {
   const [handoverNotes, setHandoverNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Pagination State
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 5;
+
   // Data Fetching
   const { data: statsData, mutate: mutateStats } = useSWR<ShiftStat>('/shifts/stats', fetcher);
-  const { data: historyData, mutate: mutateHistory } = useSWR('/shifts?page=1&limit=20', fetcher, { refreshInterval: 10000 });
+  const { data: historyData, mutate: mutateHistory, isLoading: isLoadingHistory } = useSWR(`/shifts?page=${currentPage}&limit=${ITEMS_PER_PAGE}`, fetcher, { refreshInterval: 10000 });
 
   const shifts: ShiftLog[] = historyData?.items || [];
+  const meta = historyData?.meta || { total: 0, totalPages: 1 };
   const pendingShift = shifts.find(s => s.status === 'PENDING_TAKEOVER');
 
   // Actions
@@ -275,11 +281,54 @@ export default function ShiftsPage() {
       </div>
 
       <div className="bg-white rounded-none border border-[#F0F0F0] shadow-sm overflow-hidden mt-8">
-        <div className="px-6 py-4 border-b border-[#F0F0F0] flex items-center space-x-2 bg-gray-50/30">
-           <History size={16} className="text-[#8C8C8C]" />
-           <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[#262626]">{t('handover_history')}</h3>
+        <div className="px-6 py-4 border-b border-[#F0F0F0] flex items-center justify-between bg-gray-50/30">
+           <div className="flex items-center space-x-2">
+              <History size={16} className="text-[#8C8C8C]" />
+              <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[#262626]">{t('handover_history')}</h3>
+           </div>
         </div>
-        <Table columns={columns} data={shifts} />
+        <Table columns={columns} data={shifts} isLoading={isLoadingHistory} />
+        
+        {!isLoadingHistory && meta.totalPages > 1 && (
+          <div className="px-6 py-4 border-t border-[#F0F0F0] flex items-center justify-between">
+            <div className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest text-[#262626]">
+              Đang hiển thị {shifts.length} trên {meta.total} ca trực
+            </div>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="h-8 px-3 text-[10px] font-bold border border-[#F0F0F0] bg-white text-[#8C8C8C] hover:text-[#4680FF] disabled:opacity-30 transition-all"
+              >
+                TRƯỚC
+              </button>
+              
+              <div className="flex items-center space-x-1">
+                {Array.from({ length: meta.totalPages }, (_, i) => i + 1).map(p => (
+                  <button
+                    key={p}
+                    onClick={() => setCurrentPage(p)}
+                    className={`w-8 h-8 rounded-lg text-[10px] font-bold transition-all ${
+                      currentPage === p 
+                        ? 'bg-[#4680FF] text-white shadow-md shadow-[#4680FF]/20' 
+                        : 'text-[#8C8C8C] hover:bg-white hover:text-[#4680FF]'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, meta.totalPages))}
+                disabled={currentPage === meta.totalPages}
+                className="h-8 px-3 text-[10px] font-bold border border-[#F0F0F0] bg-white text-[#8C8C8C] hover:text-[#4680FF] disabled:opacity-30 transition-all"
+              >
+                SAU
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
 
@@ -343,7 +392,5 @@ export default function ShiftsPage() {
       </Modal>
 
     </div>
-  );
-}
   );
 }

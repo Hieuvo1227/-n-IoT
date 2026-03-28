@@ -18,7 +18,8 @@ import {
   X,
   AlertTriangle,
   Edit2,
-  MapPin
+  MapPin,
+  Ghost
 } from 'lucide-react';
 import { useConfirm } from '@/components/shared/ConfirmContext';
 import { useToast } from '@/components/shared/Toast';
@@ -31,6 +32,7 @@ import apiClient from '@/lib/api-client';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { useDebounce } from '@/hooks';
+import { getFriendlyErrorMessage } from '@/lib/error-handler';
 import { Pagination } from '@/components/shared/Pagination';
 
 interface Role {
@@ -51,6 +53,7 @@ interface AccessRule {
   allowed_days: string[];
   start_time: string;
   end_time: string;
+  is_active?: boolean;
 }
 
 const DAYS_OF_WEEK = [
@@ -63,6 +66,81 @@ const DAYS_OF_WEEK = [
   { label: 'CN', value: 'SUN' },
 ];
 
+const AccessRuleCard = ({ rule, handleEdit, handleDelete, t, language, toast }: {
+  rule: AccessRule;
+  handleEdit: (rule: AccessRule) => void;
+  handleDelete: (id: number) => void;
+  t: any;
+  language: any;
+  toast: any;
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  
+  const roleKey = `${rule.role.role_name.toLowerCase()}_role` as any;
+  const roleLabel = t(roleKey);
+  const roleText = roleLabel === roleKey ? rule.role.role_name : roleLabel;
+
+  return (
+    <Card 
+      key={rule.id} 
+      className={`group bg-transparent border border-[#E8E8E8] rounded-xl ${isExpanded ? 'p-8 col-span-1 sm:col-span-2 lg:col-span-2' : 'p-4'} hover:shadow-2xl hover:shadow-[#4680FF]/10 transition-all duration-500 flex flex-col justify-between min-h-[160px] relative overflow-hidden shadow-sm`}
+    >
+      <div className="absolute -top-24 -right-24 w-32 h-32 bg-[#4680FF]/5 rounded-full blur-3xl group-hover:bg-[#4680FF]/10 transition-colors duration-500" />
+      
+      <div className="relative">
+        <div className={`flex justify-between items-start ${isExpanded ? 'mb-6' : 'mb-2'}`}>
+          <div className={`${isExpanded ? 'w-14 h-14' : 'w-10 h-10'} bg-[#4680FF]/10 rounded-xl flex items-center justify-center text-[#4680FF] group-hover:scale-110 transition-transform duration-500`}>
+            <ShieldCheck size={isExpanded ? 28 : 20} />
+          </div>
+          <div className="flex flex-col items-end space-y-1">
+            <div className="flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+               <button onClick={() => handleEdit(rule)} className="p-1.5 text-gray-400 hover:text-blue-500 hover:bg-blue-50 transition-all rounded-lg">
+                  <Edit2 size={14} />
+               </button>
+               <button onClick={() => handleDelete(rule.id)} className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all rounded-lg">
+                  <Trash2 size={14} />
+               </button>
+            </div>
+            {isExpanded && <span className="text-[10px] font-black tracking-widest text-[#BFBFBF] uppercase">ID: #{rule.id}</span>}
+          </div>
+        </div>
+
+        <div className="space-y-1 mb-2">
+          <p className="text-[9px] font-bold text-[#BFBFBF] uppercase tracking-widest">
+            {roleText}
+          </p>
+          <h3 className={`${isExpanded ? 'text-2xl' : 'text-sm'} font-black text-[#262626] tracking-tight group-hover:text-[#4680FF] transition-colors duration-300 truncate`}>
+            {rule.zone.zone_name}
+          </h3>
+        </div>
+
+        {isExpanded && (
+          <div className="space-y-4 pt-6 border-t border-[#F5F5F5] mt-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('allowed_days')}</span>
+              <WeekDaysBadge allowedDays={rule.allowed_days} />
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('time')}</span>
+              <div className="flex items-center bg-[#F8F9FA] px-4 py-2 rounded-xl text-xs font-black text-[#262626] border border-[#F0F0F0]">
+                <Clock size={12} className="mr-2 text-[#4680FF]" />
+                {rule.start_time.substring(0, 5)} — {rule.end_time.substring(0, 5)}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className={`mt-auto pt-3 border-t border-[#F8F9FA] flex items-center justify-between ${isExpanded ? 'mt-6' : ''}`}>
+         <span className="px-2 py-0.5 text-[8px] font-bold uppercase rounded-none bg-green-50 text-green-600">Active</span>
+         <button onClick={() => setIsExpanded(!isExpanded)} className="text-[8px] font-black text-[#4680FF] uppercase tracking-widest hover:underline">
+            {isExpanded ? 'Thu gọn' : 'Chi tiết'}
+         </button>
+      </div>
+    </Card>
+  );
+};
+
 const WeekDaysBadge: React.FC<{ allowedDays: string[] }> = ({ allowedDays }) => {
   return (
     <div className="flex items-center space-x-1">
@@ -71,7 +149,7 @@ const WeekDaysBadge: React.FC<{ allowedDays: string[] }> = ({ allowedDays }) => 
         return (
           <div 
             key={day.value}
-            className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold transition-all border ${
+            className={`w-7 h-7 rounded-sm flex items-center justify-center text-[9px] font-bold transition-all border ${
               isActive 
                 ? 'bg-[#4680FF] border-[#4680FF] text-white shadow-sm' 
                 : 'bg-white border-[#F0F0F0] text-[#BFBFBF]'
@@ -88,7 +166,7 @@ const WeekDaysBadge: React.FC<{ allowedDays: string[] }> = ({ allowedDays }) => 
 export default function AccessMatrixPage() {
   const { confirm } = useConfirm();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [rules, setRules] = useState<AccessRule[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [zones, setZones] = useState<Zone[]>([]);
@@ -126,7 +204,7 @@ export default function AccessMatrixPage() {
         apiClient.get('/access-rules', {
           params: {
             page: currentPage,
-            limit: 10,
+            limit: 5,
             search: debouncedSearch,
             roleId: roleFilter || undefined,
             zoneId: zoneFilter || undefined
@@ -219,9 +297,10 @@ export default function AccessMatrixPage() {
       });
     } catch (error) {
       console.error('Submission failed', error);
+      const friendlyMsg = getFriendlyErrorMessage(error, language);
       toast({
         title: t('error'),
-        message: editingId ? t('update_failed_msg') : t('create_failed_msg' as any) || 'Failed to create rule.',
+        message: friendlyMsg,
         variant: 'error'
       });
     } finally {
@@ -248,9 +327,10 @@ export default function AccessMatrixPage() {
         fetchData();
       } catch (error) {
         console.error('Delete failed', error);
+        const friendlyMsg = getFriendlyErrorMessage(error, language);
         toast({
           title: t('system_error' as any),
-          message: t('error' as any),
+          message: friendlyMsg,
           variant: 'error'
         });
       }
@@ -318,165 +398,112 @@ export default function AccessMatrixPage() {
         </select>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {loading ? (
-          Array.from({ length: 9 }).map((_, i) => (
-            <Card key={i} className="animate-pulse bg-white/50 border border-gray-100 rounded-[2.5rem] p-8 h-[280px] flex flex-col justify-between">
+          Array.from({ length: 5 }).map((_, i) => (
+            <Card key={i} className="animate-pulse bg-white/50 border border-gray-100 rounded-xl p-4 h-[180px] flex flex-col justify-between">
               <div className="flex justify-between items-start">
-                <div className="w-12 h-12 bg-gray-200 rounded-2xl" />
-                <div className="w-20 h-6 bg-gray-200 rounded-lg" />
+                <div className="w-10 h-10 bg-gray-100 rounded-xl" />
+                <div className="w-16 h-4 bg-gray-100 rounded-lg" />
               </div>
-              <div className="space-y-4">
-                <div className="w-full h-8 bg-gray-200 rounded-xl" />
-                <div className="w-3/4 h-6 bg-gray-200 rounded-lg" />
+              <div className="space-y-2">
+                <div className="w-full h-6 bg-gray-100 rounded-lg" />
+                <div className="w-2/3 h-4 bg-gray-100 rounded-md" />
               </div>
-              <div className="w-full h-10 bg-gray-200 rounded-xl" />
+              <div className="w-full h-8 bg-gray-100 rounded-lg" />
             </Card>
           ))
         ) : rules.length === 0 ? (
-          <div className="col-span-full py-24 text-center bg-white/40 backdrop-blur-md rounded-[3rem] border-2 border-dashed border-gray-200/50">
-            <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <ShieldAlert className="h-10 w-10 text-gray-300" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">No Access Rules Found</h3>
-            <p className="text-gray-500 max-w-xs mx-auto mb-8 font-medium">Try adjusting your filters or search query to find specific authorization policies.</p>
-            <Button 
-               variant="outline" 
-               onClick={() => {setSearchQuery(''); setRoleFilter(''); setZoneFilter('');}}
-               className="rounded-2xl px-8 border-gray-200 text-gray-600 font-bold hover:bg-gray-50"
-            >
-              Clear All Filters
-            </Button>
+          <div className="col-span-full py-24 bg-transparent border border-[#E8E8E8] rounded-xl flex flex-col items-center justify-center space-y-6 shadow-sm">
+             <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
+                <Ghost size={40} strokeWidth={1.5} />
+             </div>
+             <div className="text-center space-y-2">
+                <p className="text-sm font-black text-[#262626] uppercase tracking-widest">Không có Dữ liệu</p>
+                <p className="text-[11px] font-bold text-[#8C8C8C] max-w-xs mx-auto uppercase tracking-wider leading-relaxed">Không tìm thấy chính sách truy cập nào. Hãy thử điều chỉnh bộ lọc.</p>
+             </div>
+             <Button 
+                variant="outline" 
+                onClick={() => {setSearchQuery(''); setRoleFilter(''); setZoneFilter('');}}
+                className="rounded-xl px-8 border-[#F0F0F0] text-[#262626] font-bold hover:bg-[#F8F9FA] text-[10px] uppercase tracking-widest"
+             >
+               Clear All Filters
+             </Button>
           </div>
         ) : (
           rules.map((rule) => (
-            <Card 
-              key={rule.id} 
-              className="group bg-white border border-[#F0F0F0] rounded-[2.5rem] p-8 hover:shadow-2xl hover:shadow-[#4680FF]/10 transition-all duration-500 flex flex-col justify-between min-h-[300px] relative overflow-hidden"
-            >
-              {/* Decorative Background Blob */}
-              <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#4680FF]/5 rounded-full blur-3xl group-hover:bg-[#4680FF]/10 transition-colors duration-500" />
-              
-              <div className="relative">
-                <div className="flex justify-between items-start mb-6">
-                  <div className="w-14 h-14 bg-[#4680FF]/10 rounded-2xl flex items-center justify-center text-[#4680FF] group-hover:scale-110 transition-transform duration-500">
-                    <ShieldCheck size={28} />
-                  </div>
-                  <div className="flex flex-col items-end space-y-2">
-                    <BadgeCheck className="text-[#4680FF] h-6 w-6" />
-                    <span className="text-[10px] font-black tracking-widest text-[#BFBFBF] uppercase">ID: #{rule.id}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-1 mb-6">
-                  <h3 className="text-2xl font-black text-[#262626] tracking-tight group-hover:text-[#4680FF] transition-colors duration-300">
-                    {(() => {
-                      const roleKey = `${rule.role.role_name.toLowerCase()}_role` as any;
-                      const roleLabel = t(roleKey);
-                      return roleLabel === roleKey ? rule.role.role_name : roleLabel;
-                    })()}
-                  </h3>
-                  <div className="flex items-center text-[#8C8C8C] font-bold text-sm tracking-tight italic">
-                    <MapPin size={14} className="mr-1.5 text-[#4680FF]" />
-                    {rule.zone.zone_name}
-                  </div>
-                </div>
-
-                <div className="space-y-4 pt-6 border-t border-[#F5F5F5]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('allowed_days')}</span>
-                    <WeekDaysBadge allowedDays={rule.allowed_days} />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">{t('time')}</span>
-                    <div className="flex items-center bg-[#F8F9FA] px-4 py-2 rounded-xl text-xs font-black text-[#262626] border border-[#F0F0F0]">
-                      <Clock size={12} className="mr-2 text-[#4680FF]" />
-                      {rule.start_time.substring(0, 5)} — {rule.end_time.substring(0, 5)}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-3 mt-8 pt-6 border-t border-[#F5F5F5] relative">
-                <Button 
-                  variant="outline" 
-                  fullWidth 
-                  onClick={() => handleEdit(rule)}
-                  className="rounded-2xl h-12 border-[#F0F0F0] text-[#262626] font-bold text-xs hover:bg-[#4680FF] hover:text-white hover:border-[#4680FF] transition-all duration-300 group/btn"
-                >
-                  <Edit2 size={14} className="mr-2 group-hover/btn:scale-110" />
-                  {t('edit_policy')}
-                </Button>
-                <Button 
-                  variant="outline" 
-                  onClick={() => handleDelete(rule.id)}
-                  className="rounded-2xl h-12 w-12 border-[#FFF1F0] text-[#FF4D4F] hover:bg-[#FF4D4F] hover:text-white hover:border-[#FF4D4F] transition-all duration-300 flex-shrink-0"
-                >
-                  <Trash2 size={16} />
-                </Button>
-              </div>
-            </Card>
+            <AccessRuleCard 
+              key={rule.id}
+              rule={rule}
+              handleEdit={handleEdit}
+              handleDelete={handleDelete}
+              t={t}
+              language={language}
+              toast={toast}
+            />
           ))
         )}
       </div>
 
-       <Modal
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setEditingId(null);
-        }}
-        title={editingId ? t('edit_policy') : t('define_new_policy')}
+      <div className="mt-8 flex justify-center">
+        <Pagination 
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+        />
+      </div>
+
+      <Modal 
+        isOpen={isModalOpen} 
+        onClose={() => setIsModalOpen(false)} 
+        title={editingId ? t('edit_policy' as any) : t('define_new_policy')}
       >
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="p-8 space-y-6">
           <div className="grid grid-cols-2 gap-4">
-            <FormField label={t('target_role')}>
-              <Select 
+            <FormField label={t('target_role' as any) || 'Vai trò Áp dụng'} required>
+              <Select
                 value={formData.role_id}
-                onChange={(e) => setFormData({...formData, role_id: e.target.value})}
+                onChange={(e) => setFormData({ ...formData, role_id: e.target.value })}
                 required
-                className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
               >
                 <option value="">{t('select_role')}</option>
-                {Array.isArray(roles) && roles.map(r => {
-                  const roleKey = `${r.role_name.toLowerCase()}_role` as any;
-                  const roleLabel = t(roleKey);
-                  const roleText = roleLabel === roleKey ? r.role_name : roleLabel;
-                  return <option key={r.id} value={r.id}>{roleText}</option>;
-                })}
+                {roles.map(r => (
+                  <option key={r.id} value={r.id}>{r.role_name}</option>
+                ))}
               </Select>
             </FormField>
-            <FormField label={t('target_zone')}>
-              <Select 
+
+            <FormField label={t('target_zone' as any) || 'Khu vực Kiểm soát'} required>
+              <Select
                 value={formData.zone_id}
-                onChange={(e) => setFormData({...formData, zone_id: e.target.value})}
+                onChange={(e) => setFormData({ ...formData, zone_id: e.target.value })}
                 required
-                className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
               >
                 <option value="">{t('select_zone')}</option>
-                {Array.isArray(zones) && zones.map(z => <option key={z.id} value={z.id}>{z.zone_name}</option>)}
+                {zones.map(z => (
+                  <option key={z.id} value={z.id}>{z.zone_name}</option>
+                ))}
               </Select>
             </FormField>
           </div>
 
           <div className="space-y-3">
-            <label className="text-[11px] font-bold font-sans text-[#8C8C8C] uppercase tracking-widest">{t('allowed_days')}</label>
+            <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('allowed_days')}</label>
             <div className="flex flex-wrap gap-2">
               {DAYS_OF_WEEK.map((day) => {
-                const isSelected = formData.allowed_days.includes(day.value);
+                const isActive = formData.allowed_days.includes(day.value);
                 return (
                   <button
                     key={day.value}
                     type="button"
                     onClick={() => handleToggleDay(day.value)}
-                    className={`flex-1 min-w-[60px] h-10 rounded-xl border transition-all flex items-center justify-center space-x-1 ${
-                      isSelected 
-                        ? 'bg-[#4680FF] border-[#4680FF] text-white shadow-lg shadow-[#4680FF]/25' 
-                        : 'bg-white border-[#F0F0F0] text-[#8C8C8C] hover:border-[#4680FF]/30'
+                    className={`px-4 py-2 text-[10px] font-bold uppercase tracking-widest rounded-lg border transition-all ${
+                      isActive 
+                        ? 'bg-[#4680FF] border-[#4680FF] text-white' 
+                        : 'bg-white border-[#F0F0F0] text-[#BFBFBF] hover:border-[#4680FF]/30'
                     }`}
                   >
-                    {isSelected && <Check size={12} />}
-                    <span className="text-[10px] font-bold font-sans">{day.label}</span>
+                    {day.label}
                   </button>
                 );
               })}
@@ -484,40 +511,40 @@ export default function AccessMatrixPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <FormField label={t('start_time')}>
-              <div className="relative">
-                <Clock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={14} />
-                <Input 
-                  type="time" 
-                  value={formData.start_time}
-                  onChange={(e) => setFormData({...formData, start_time: e.target.value})}
-                  required
-                  className="h-12 pl-11 bg-[#F8F9FA] border-none rounded-xl font-bold"
-                />
-              </div>
+            <FormField label={t('start_time')} required>
+              <Input
+                type="time"
+                value={formData.start_time}
+                onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
+                required
+              />
             </FormField>
-            <FormField label={t('end_time')}>
-              <div className="relative">
-                <Clock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={14} />
-                <Input 
-                  type="time" 
-                  value={formData.end_time}
-                  onChange={(e) => setFormData({...formData, end_time: e.target.value})}
-                  required
-                  className="h-12 pl-11 bg-[#F8F9FA] border-none rounded-xl font-bold"
-                />
-              </div>
+            <FormField label={t('end_time')} required>
+              <Input
+                type="time"
+                value={formData.end_time}
+                onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
+                required
+              />
             </FormField>
           </div>
 
-          <div className="pt-4">
-             <Button
-                type="submit"
-                className="w-full h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest rounded-xl shadow-lg shadow-[#4680FF]/15 transition-all"
-                isLoading={submitLoading}
-             >
-                {editingId ? t('save_changes_btn') : t('create_access_rule')}
-             </Button>
+          <div className="pt-6 flex space-x-3">
+            <Button 
+              type="button" 
+              variant="outline" 
+              className="flex-1 h-12 text-[10px] uppercase font-bold tracking-widest rounded-xl"
+              onClick={() => setIsModalOpen(false)}
+            >
+              Hủy bỏ
+            </Button>
+            <Button 
+              type="submit" 
+              loading={submitLoading}
+              className="flex-1 h-12 bg-[#4680FF] text-white text-[10px] uppercase font-bold tracking-widest rounded-xl"
+            >
+              {editingId ? t('update_policy' as any) : t('commit_policy' as any)}
+            </Button>
           </div>
         </form>
       </Modal>

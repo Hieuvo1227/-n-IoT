@@ -5,15 +5,17 @@ import { useAuth } from '@/modules/auth/AuthContext';
 import { useConfirm } from '@/components/shared/ConfirmContext';
 import { useToast } from '@/components/shared/Toast';
 import { Skeleton } from '@/components/shared/Skeleton';
-import { Users, ShieldCheck, BadgeCheck, UserPlus, Trash2, Mail, Shield, Check, X, ShieldAlert, Search } from 'lucide-react';
+import { Users, ShieldCheck, BadgeCheck, UserPlus, Trash2, Mail, Shield, Check, X, ShieldAlert, Search, Ghost } from 'lucide-react';
 import { Card } from '@/components/shared/Card';
 import { Modal } from '@/components/shared/Modal';
 import { Button } from '@/components/shared/Button';
-import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
+import { FormField, Input, Select, PasswordInput } from '@/components/shared/FormPrimitives';
 import apiClient from '@/lib/api-client';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { getFriendlyErrorMessage } from '@/lib/error-handler';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { useDebounce } from '@/hooks';
+import { Pagination } from '@/components/shared/Pagination';
 
 interface Role {
   id: number;
@@ -26,12 +28,12 @@ interface User {
   email: string;
   employee_code: string | null;
   status: string;
-  role: Role;
+  roles: Role[];
   dept?: { id: string; name: string };
   department: string | null;
 }
 
-interface Department {
+interface AccessProfile {
   id: string;
   name: string;
 }
@@ -40,12 +42,15 @@ export default function PersonnelManagementPage() {
   const { user: currentUser } = useAuth();
   const { confirm } = useConfirm();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [personnel, setPersonnel] = useState<User[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [accessProfiles, setAccessProfiles] = useState<AccessProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
   
   // Pagination State
@@ -58,9 +63,12 @@ export default function PersonnelManagementPage() {
     full_name: '',
     email: '',
     password: '',
-    roleId: '',
+    roleIds: [] as number[],
     employee_code: '',
     deptId: '',
+    id_card_number: '',
+    rfid_uid: '',
+    access_profile_id: '',
   });
 
   // Filters state
@@ -72,12 +80,17 @@ export default function PersonnelManagementPage() {
 
   const fetchStaticData = async () => {
     try {
-      const [rolesRes, deptsRes] = await Promise.all([
+      const [rolesRes, deptsRes, profilesRes] = await Promise.all([
         apiClient.get('/roles'),
         apiClient.get('/departments'),
+        apiClient.get('/access-profiles'),
       ]);
-      setRoles(rolesRes.data.filter((r: Role) => ['HR', 'SECURITY'].includes(r.role_name)));
+      const allowedRoles = currentUser?.roles?.includes('SUPER_ADMIN') 
+        ? ['SUPER_ADMIN', 'HR', 'SECURITY'] 
+        : ['HR', 'SECURITY'];
+      setRoles(rolesRes.data.filter((r: Role) => allowedRoles.includes(r.role_name)));
       setDepartments(deptsRes.data);
+      setAccessProfiles(profilesRes.data);
     } catch (error) {
        console.error('Failed to fetch static data', error);
     }
@@ -88,7 +101,7 @@ export default function PersonnelManagementPage() {
       setLoading(true);
       const params = new URLSearchParams();
       params.append('page', currentPage.toString());
-      params.append('limit', '10');
+      params.append('limit', '5');
       if (debouncedSearch) params.append('search', debouncedSearch);
       if (roleFilter !== 'ALL') params.append('role', roleFilter);
       if (statusFilter !== 'ALL') params.append('status', statusFilter);
@@ -121,19 +134,20 @@ export default function PersonnelManagementPage() {
     e.preventDefault();
     try {
       setSubmitLoading(true);
-      await apiClient.post('/users/admins', {
+      const payload = {
         ...formData,
-        roleId: Number(formData.roleId),
-      });
+        roleIds: formData.roleIds.map(Number),
+      };
+
+      if (isEditMode && selectedUser) {
+        // Remove password if not changed
+        if (!payload.password) delete (payload as any).password;
+        await apiClient.patch(`/users/${selectedUser.id}`, payload);
+      } else {
+        await apiClient.post('/users/admins', payload);
+      }
       setIsModalOpen(false);
-      setFormData({
-        full_name: '',
-        email: '',
-        password: '',
-        roleId: '',
-        employee_code: '',
-        deptId: '',
-      });
+      resetForm();
       toast({
         title: t('success' as any),
         message: t('success' as any),
@@ -142,14 +156,48 @@ export default function PersonnelManagementPage() {
       fetchPersonnel();
     } catch (error) {
       console.error('Provisioning failed', error);
+      const friendlyMsg = getFriendlyErrorMessage(error, language);
       toast({
         title: t('error' as any),
-        message: t('error' as any),
+        message: friendlyMsg,
         variant: 'error'
       });
     } finally {
       setSubmitLoading(false);
     }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      full_name: '',
+      email: '',
+      password: '',
+      roleIds: [],
+      employee_code: '',
+      deptId: '',
+      id_card_number: '',
+      rfid_uid: '',
+      access_profile_id: '',
+    });
+    setIsEditMode(false);
+    setSelectedUser(null);
+  };
+
+  const handleEdit = (user: User) => {
+    setSelectedUser(user);
+    setIsEditMode(true);
+    setFormData({
+      full_name: user.full_name,
+      email: user.email,
+      password: '', // Password is optional during edit
+      roleIds: user.roles?.map(r => r.id) || [],
+      employee_code: user.employee_code || '',
+      deptId: (user as any).deptId || user.dept?.id || '',
+      id_card_number: (user as any).id_card_number || '',
+      rfid_uid: (user as any).rfid_uid || '',
+      access_profile_id: (user as any).access_profile_id || '',
+    });
+    setIsModalOpen(true);
   };
 
   const handleDelete = async (id: string) => {
@@ -171,9 +219,10 @@ export default function PersonnelManagementPage() {
         fetchPersonnel();
       } catch (error) {
         console.error('Deletion failed', error);
+        const friendlyMsg = getFriendlyErrorMessage(error, language);
         toast({
           title: t('error' as any),
-          message: t('error' as any),
+          message: friendlyMsg,
           variant: 'error'
         });
       }
@@ -188,7 +237,7 @@ export default function PersonnelManagementPage() {
         portalName={t('portal_env' as any)}
       >
         <button 
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => { resetForm(); setIsModalOpen(true); }}
           className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all flex items-center space-x-3 border-b-4 border-[#004AEB]"
         >
           <UserPlus size={16} />
@@ -245,7 +294,7 @@ export default function PersonnelManagementPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-8">
-         <Card className="overflow-hidden p-0 border-[#F0F0F0]">
+         <Card className="overflow-hidden p-0 border border-[#E8E8E8] bg-transparent rounded-xl shadow-sm">
             <div className="overflow-x-auto">
                <table className="w-full text-left border-collapse">
                   <thead>
@@ -257,20 +306,23 @@ export default function PersonnelManagementPage() {
                      </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F8F9FA]">
-                     {loading ? (
-                       Array(4).fill(0).map((_, i) => (
-                         <tr key={i} className="animate-pulse">
-                           <td colSpan={4} className="px-6 py-8"><div className="h-4 bg-gray-50 rounded w-full" /></td>
-                         </tr>
-                       ))
-                     ) : personnel.length === 0 ? (
+                      {loading ? (
+                        Array(5).fill(0).map((_, i) => (
+                          <tr key={i} className="animate-pulse">
+                            <td colSpan={4} className="px-6 py-8"><div className="h-4 bg-gray-50 rounded w-full" /></td>
+                          </tr>
+                        ))
+                      ) : personnel.length === 0 ? (
                        <tr>
-                         <td colSpan={4} className="px-6 py-20 text-center">
-                            <div className="flex flex-col items-center space-y-3">
-                               <div className="w-12 h-12 bg-[#F8F9FA] rounded-xl flex items-center justify-center text-[#BFBFBF]">
-                                  <Users size={24} />
-                                </div>
-                               <p className="text-sm font-bold text-[#8C8C8C]">{t('no_personnel_found' as any)}</p>
+                         <td colSpan={4} className="px-6 py-24 text-center">
+                            <div className="flex flex-col items-center justify-center space-y-6">
+                               <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
+                                  <Ghost size={40} strokeWidth={1.5} />
+                               </div>
+                               <div className="text-center space-y-2">
+                                  <p className="text-sm font-black text-[#262626] uppercase tracking-widest">Không có Dữ liệu</p>
+                                  <p className="text-[11px] font-bold text-[#8C8C8C] max-w-sm mx-auto uppercase tracking-wider leading-relaxed">{t('no_personnel_found' as any)}</p>
+                               </div>
                             </div>
                          </td>
                        </tr>
@@ -287,77 +339,55 @@ export default function PersonnelManagementPage() {
                                  </div>
                               </div>
                            </td>
-                           <td className="px-6 py-5">
-                              <div className="flex items-center space-x-2">
-                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${user.role?.role_name === 'SUPER_ADMIN' ? 'bg-purple-50 text-purple-500' : 'bg-[#F0F4FF] text-[#4680FF]'}`}>
-                                    <Shield size={14} />
-                                 </div>
-                                 <span className="text-xs font-bold font-sans uppercase tracking-widest">{user.role?.role_name}</span>
-                              </div>
-                           </td>
+                            <td className="px-6 py-5">
+                               <div className="flex flex-wrap gap-2">
+                                  {user.roles?.map(role => (
+                                    <div key={role.id} className="flex items-center space-x-2 bg-[#F0F4FF] text-[#4680FF] px-2 py-1 rounded-lg border border-[#4680FF]/10">
+                                       <Shield size={12} />
+                                       <span className="text-[10px] font-bold font-sans uppercase tracking-widest">{role.role_name}</span>
+                                    </div>
+                                  ))}
+                               </div>
+                            </td>
                            <td className="px-6 py-5">
                               <div className="flex items-center space-x-2">
                                  <div className={`w-1.5 h-1.5 rounded-full ${user.status === 'ACTIVE' ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.5)]' : 'bg-red-500'}`} />
                                  <span className="text-[10px] font-bold font-sans text-[#262626] uppercase tracking-tight">{user.status === 'ACTIVE' ? t('active' as any) : t('denied' as any)}</span>
                               </div>
                            </td>
-                           <td className="px-6 py-5 text-center">
-                               {(user.role?.role_name !== 'SUPER_ADMIN' || (currentUser?.email === 'admin@example.com' && user.email !== 'admin@example.com')) && (
+                            <td className="px-6 py-5 text-center">
+                               <div className="flex items-center justify-center space-x-1">
                                  <button 
-                                   onClick={() => handleDelete(user.id)}
-                                   className="p-2 text-[#BFBFBF] hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                   onClick={() => handleEdit(user)}
+                                   className="p-2 text-[#BFBFBF] hover:text-[#4680FF] hover:bg-[#F0F4FF] rounded-lg transition-all"
                                  >
-                                    <Trash2 size={16} />
+                                    <BadgeCheck size={16} />
                                  </button>
-                               )}
-                           </td>
+                                 {(user.roles?.every(r => r.role_name !== 'SUPER_ADMIN') || (currentUser?.roles?.includes('SUPER_ADMIN') && user.email !== 'admin@example.com')) && (
+                                   <button 
+                                     onClick={() => handleDelete(user.id)}
+                                     className="p-2 text-[#BFBFBF] hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
+                                   >
+                                      <Trash2 size={16} />
+                                   </button>
+                                 )}
+                               </div>
+                            </td>
                         </tr>
                      ))}
                   </tbody>
                </table>
             </div>
 
-            {/* Pagination Controls */}
             {!loading && totalPages > 1 && (
-               <div className="px-6 py-4 bg-[#F8F9FA] border-t border-[#F0F0F0] flex items-center justify-between">
-                  <div className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">
-                    {t('show_admins_stat' as any).replace('{{count}}', personnel.length.toString()).replace('{{total}}', totalItems.toString())}
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                      disabled={currentPage === 1}
-                      variant="secondary"
-                      className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0]"
-                    >
-                      {t('prev' as any)}
-                    </Button>
-                    
-                    <div className="flex items-center space-x-1">
-                      {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                        <button
-                          key={p}
-                          onClick={() => setCurrentPage(p)}
-                          className={`w-8 h-8 rounded-lg text-[10px] font-bold transition-all ${
-                            currentPage === p 
-                              ? 'bg-[#4680FF] text-white shadow-md shadow-[#4680FF]/20' 
-                              : 'text-[#8C8C8C] hover:bg-white hover:text-[#4680FF]'
-                          }`}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                    </div>
-
-                    <Button
-                      onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                      disabled={currentPage === totalPages}
-                      variant="secondary"
-                      className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0]"
-                    >
-                      {t('next' as any)}
-                    </Button>
-                  </div>
+               <div className="px-6 py-6 bg-[#F8F9FA] border-t border-[#F0F0F0]">
+                 <Pagination 
+                   currentPage={currentPage}
+                   totalPages={totalPages}
+                   onPageChange={setCurrentPage}
+                   totalItems={totalItems}
+                   itemsPerPage={5}
+                 />
                </div>
             )}
          </Card>
@@ -365,8 +395,8 @@ export default function PersonnelManagementPage() {
 
       <Modal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={t('provision_admin_modal' as any)}
+        onClose={() => { setIsModalOpen(false); resetForm(); }}
+        title={isEditMode ? t('edit_personnel' as any) : t('provision_admin_modal' as any)}
       >
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-4">
@@ -401,40 +431,85 @@ export default function PersonnelManagementPage() {
                </FormField>
             </div>
 
-            <FormField label={t('system_password_label' as any)} required>
-              <Input 
-                type="password"
+            <div className="grid grid-cols-2 gap-4">
+               <FormField label={t('id_card_number_label' as any) || "Số CMND/CCCD"}>
+                  <Input 
+                    value={formData.id_card_number}
+                    onChange={(e) => setFormData({...formData, id_card_number: e.target.value})}
+                    placeholder="VD: 012345678901"
+                    className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
+                  />
+               </FormField>
+               <FormField label={t('rfid_uid_label' as any) || "Mã thẻ RFID"}>
+                  <Input 
+                    value={formData.rfid_uid}
+                    onChange={(e) => setFormData({...formData, rfid_uid: e.target.value})}
+                    placeholder="VD: 69GH304"
+                    className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold uppercase"
+                  />
+               </FormField>
+            </div>
+
+            <FormField label={t('system_password_label' as any)} required={!isEditMode}>
+               <PasswordInput 
                 value={formData.password}
                 onChange={(e) => setFormData({...formData, password: e.target.value})}
-                placeholder="••••••••"
-                required
-                className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
+                onGenerate={() => {
+                   const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
+                   const randomPwd = Array.from({ length: 12 }, () => charset[Math.floor(Math.random() * charset.length)]).join('');
+                   setFormData({ ...formData, password: randomPwd });
+                   toast({ title: t('success' as any), message: 'Mật khẩu ngẫu nhiên đã được thiết lập', variant: 'success' });
+                }}
+                placeholder={isEditMode ? "Để trống nếu không thay đổi" : "••••••••"}
+                required={!isEditMode}
               />
             </FormField>
 
             <FormField label={t('privileged_role_label' as any)} required>
-              <Select 
-                value={formData.roleId}
-                onChange={(e) => setFormData({...formData, roleId: e.target.value})}
-                required
-                className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold"
-              >
-                <option value="">{t('select_role_placeholder' as any)}</option>
-                {roles.map(r => <option key={r.id} value={r.id}>{r.role_name}</option>)}
-              </Select>
+              <div className="grid grid-cols-2 gap-3 mt-2">
+                {roles.map(r => (
+                  <label key={r.id} className={`flex items-center space-x-3 p-3 rounded-xl border transition-all cursor-pointer ${formData.roleIds.includes(r.id) ? 'bg-[#4680FF]/5 border-[#4680FF] text-[#4680FF]' : 'bg-[#F8F9FA] border-transparent text-[#8C8C8C] hover:border-[#F0F0F0]'}`}>
+                    <input 
+                      type="checkbox"
+                      checked={formData.roleIds.includes(r.id)}
+                      onChange={(e) => {
+                        const newRoleIds = e.target.checked 
+                          ? [...formData.roleIds, r.id]
+                          : formData.roleIds.filter(id => id !== r.id);
+                        setFormData({ ...formData, roleIds: newRoleIds });
+                      }}
+                      className="w-4 h-4 rounded border-[#D9D9D9] text-[#4680FF] focus:ring-[#4680FF]"
+                    />
+                    <span className="text-[10px] font-bold uppercase tracking-widest">{r.role_name === 'HR' ? t('hr_role' as any) : t('security_role' as any)}</span>
+                  </label>
+                ))}
+              </div>
             </FormField>
 
-            <FormField label={t('structural_dept_label' as any)} required>
-              <Select 
-                value={formData.deptId}
-                onChange={(e) => setFormData({...formData, deptId: e.target.value})}
-                required
-                className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold uppercase text-[10px] tracking-widest"
-              >
-                <option value="">{t('assign_dept_placeholder' as any)}</option>
-                {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </Select>
-            </FormField>
+            <div className="grid grid-cols-2 gap-4">
+              <FormField label={t('structural_dept_label' as any)} required>
+                <Select 
+                  value={formData.deptId}
+                  onChange={(e) => setFormData({...formData, deptId: e.target.value})}
+                  required
+                  className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold uppercase text-[10px] tracking-widest"
+                >
+                  <option value="">{t('assign_dept_placeholder' as any)}</option>
+                  {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </Select>
+              </FormField>
+
+              <FormField label={t('access_profile_label' as any) || "Cấu hình Truy cập"}>
+                <Select 
+                  value={formData.access_profile_id}
+                  onChange={(e) => setFormData({...formData, access_profile_id: e.target.value})}
+                  className="h-12 bg-[#F8F9FA] border-none rounded-xl px-4 font-bold uppercase text-[10px] tracking-widest"
+                >
+                  <option value="">{t('select_profile_placeholder' as any) || "Mặc định (Toàn quyền)"}</option>
+                  {accessProfiles.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </Select>
+              </FormField>
+            </div>
           </div>
 
           <div className="pt-4">
@@ -443,7 +518,7 @@ export default function PersonnelManagementPage() {
                 className="w-full h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest rounded-xl shadow-lg shadow-[#4680FF]/15 transition-all"
                 isLoading={submitLoading}
              >
-                {t('provision_manager' as any)}
+                {isEditMode ? t('update_personnel' as any) : t('provision_manager' as any)}
              </Button>
           </div>
         </form>

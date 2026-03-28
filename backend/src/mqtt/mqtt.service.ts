@@ -141,7 +141,7 @@ export class MqttService implements OnModuleInit {
       // Find User by UID
       const credential = await this.credentialRepository.findOne({
         where: { cred_value: uid, is_active: true },
-        relations: ['user', 'user.role', 'user.access_profile'],
+        relations: ['user', 'user.roles', 'user.access_profile'],
       });
 
       if (!credential || !credential.user) {
@@ -186,7 +186,7 @@ export class MqttService implements OnModuleInit {
       // Cache miss: query DB và lưu cache
       rules = await this.accessRuleRepository.find({
         where: [
-          { zone: { id: zoneId }, role: { id: user.role?.id } },
+          { zone: { id: zoneId }, role: { id: In(user.roles?.map(r => r.id) || []) } },
           { zone: { id: zoneId }, profile: { id: user.access_profile?.id } }
         ],
         relations: ['role', 'profile']
@@ -213,8 +213,9 @@ export class MqttService implements OnModuleInit {
     const currentTimeStr = currentTime.toTimeString().split(' ')[0];
 
     // Filter rules theo role và profile của user
+    const userRoleIds = user.roles?.map(r => r.id) || [];
     const userRules = rules.filter(rule =>
-      (rule.role?.id === user.role?.id) || (rule.profile?.id === user.access_profile?.id)
+      (rule.role && userRoleIds.includes(rule.role.id)) || (rule.profile?.id === user.access_profile?.id)
     );
 
     return userRules.some(rule => {
@@ -245,7 +246,7 @@ export class MqttService implements OnModuleInit {
       timestamp: new Date(),
       actor_id: user?.id || 'SYSTEM',
       actor_name: user?.full_name || 'UNKNOWN',
-      actor_role: user?.role?.role_name || 'GUEST',
+      actor_role: user?.roles?.map(r => r.role_name).join('/') || 'GUEST',
       action: 'ACCESS_REQUEST',
       resource: `Device: ${device.device_name}`,
       status: status,
@@ -262,10 +263,10 @@ export class MqttService implements OnModuleInit {
     try {
       const vips = await this.credentialRepository.find({
         where: [
-          { is_active: true, user: { role: { role_name: 'SUPER_ADMIN' } } },
-          { is_active: true, user: { role: { role_name: 'SECURITY' } } }
+          { is_active: true, user: { roles: { role_name: 'SUPER_ADMIN' } } },
+          { is_active: true, user: { roles: { role_name: 'SECURITY' } } }
         ],
-        relations: ['user', 'user.role']
+        relations: ['user', 'user.roles']
       });
 
       const vipKeys = vips.map(v => v.cred_value).join(',');

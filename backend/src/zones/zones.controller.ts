@@ -33,7 +33,7 @@ export class ZonesController {
   @Get()
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.HR)
+  @Roles(Role.SUPER_ADMIN, Role.HR, Role.SECURITY, Role.MANAGER, Role.EMPLOYEE, Role.USER)
   @ApiOperation({ summary: 'Danh sách tất cả các vùng' })
   findAll(
     @Query('page') page?: number,
@@ -50,7 +50,7 @@ export class ZonesController {
   @Get(':id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SUPER_ADMIN, Role.HR)
+  @Roles(Role.SUPER_ADMIN, Role.HR, Role.SECURITY, Role.MANAGER, Role.EMPLOYEE, Role.USER)
   @ApiOperation({ summary: 'Lấy thông tin chi tiết một vùng' })
   findOne(@Param('id') id: string) {
     return this.zonesService.findOne(+id);

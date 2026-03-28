@@ -63,7 +63,7 @@ export class AuditLogInterceptor implements NestInterceptor {
       await this.auditService.createAuditLog({
         actor_id: user.userId || user.id || 'system',
         actor_name: user.full_name || user.email || 'Unknown',
-        actor_role: user.role || 'Unknown',
+        actor_role: user.roles?.map((r: any) => r.role_name).join('/') || 'Unknown',
         actor_avatar: user.avatar_url || null,
         method,
         endpoint: url,

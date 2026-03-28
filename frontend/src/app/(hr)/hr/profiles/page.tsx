@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import useSWR from 'swr';
-import { ShieldCheck, Plus, Search, Layers, Clock, MapPin, Trash2, Edit3, Loader2, RefreshCw } from 'lucide-react';
+import { ShieldCheck, Plus, Layers, Clock, Trash2, Edit3, Loader2 } from 'lucide-react';
 import { Card } from '@/components/shared/Card';
 import { Modal } from '@/components/shared/Modal';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -34,17 +34,17 @@ export default function HRProfilesPage() {
     try {
       if (editingProfile) {
         await apiClient.patch(`/access-profiles/${editingProfile.id}`, form);
-        toast({ title: t('success_update'), message: `${t('save_changes')} ${form.name}.`, variant: 'success' });
+        toast({ title: 'Cập nhật thành công', message: `Đã lưu thay đổi cho ${form.name}.`, variant: 'success' });
       } else {
         await apiClient.post('/access-profiles', form);
-        toast({ title: t('success_init'), message: `${t('new_template')} ${form.name} ${t('ready_to_use') || 'ready'}.`, variant: 'success' });
+        toast({ title: 'Khởi tạo thành công', message: `Biểu mẫu ${form.name} đã sẵn sàng sử dụng.`, variant: 'success' });
       }
       mutate();
       setIsModalOpen(false);
       setForm({ name: '', description: '' });
       setEditingProfile(null);
     } catch (e: any) {
-      toast({ title: t('exec_error'), message: e?.response?.data?.message || t('error'), variant: 'error' });
+      toast({ title: 'Lỗi hệ thống', message: e?.response?.data?.message || 'Không thể thực hiện.', variant: 'error' });
     } finally {
       setIsSubmitting(false);
     }
@@ -54,10 +54,10 @@ export default function HRProfilesPage() {
     if (!window.confirm(t('delete_profile_confirm'))) return;
     try {
       await apiClient.delete(`/access-profiles/${id}`);
-      toast({ title: t('deleted'), message: t('success'), variant: 'success' });
+      toast({ title: 'Xóa thành công', message: 'Biểu mẫu đã bị xóa khỏi hệ thống.', variant: 'success' });
       mutate();
     } catch (e: any) {
-      toast({ title: t('system_error'), message: t('error'), variant: 'error' });
+      toast({ title: 'Lỗi hệ thống', message: 'Không thể xóa biểu mẫu.', variant: 'error' });
     }
   };
 
@@ -73,7 +73,7 @@ export default function HRProfilesPage() {
           className="h-12 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest px-8 rounded-none shadow-lg shadow-[#4680FF]/15 transition-all flex items-center space-x-2 border-b-4 border-[#004AEB]"
         >
           <Plus size={16} />
-          <span>{t('new_template')}</span>
+          <span>Biểu mẫu mới</span>
         </button>
       </PageHeader>
 
@@ -162,7 +162,7 @@ export default function HRProfilesPage() {
                 className="flex-1 h-12 bg-[#4680FF] text-white font-bold uppercase tracking-widest text-[10px] shadow-lg shadow-blue-500/20 hover:bg-[#004AEB] transition-all flex items-center justify-center space-x-2"
               >
                 {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
-                <span>{isSubmitting ? t('processing') : (editingProfile ? t('save_changes_btn') : t('create_template_btn'))}</span>
+                <span>{isSubmitting ? t('processing') : (editingProfile ? 'Lưu thay đổi' : 'Tạo biểu mẫu')}</span>
               </button>
            </div>
         </form>

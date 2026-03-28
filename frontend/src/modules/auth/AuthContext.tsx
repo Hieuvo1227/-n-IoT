@@ -8,7 +8,7 @@ import apiClient from '@/lib/api-client';
 interface User {
   id: string;
   email: string;
-  role: string;
+  roles: string[];
   full_name: string;
   avatar_url: string | null;
 }
@@ -34,10 +34,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await apiClient.get('/auth/me');
       const dbUser = res.data;
+      const roles = dbUser.roles?.map((r: any) => 
+        typeof r === 'string' ? r : r.role_name
+      ) || ['USER'];
+      
       setUser({
         id: dbUser.id,
         email: dbUser.email,
-        role: dbUser.role?.role_name || 'USER',
+        roles: roles,
         full_name: dbUser.full_name,
         avatar_url: dbUser.avatar_url,
       });
@@ -64,7 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser({
             id: decoded.sub,
             email: decoded.email,
-            role: decoded.role,
+            roles: decoded.roles || ['USER'],
             full_name: decoded.full_name,
             avatar_url: decoded.avatar_url || null,
           });
@@ -89,7 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser({
       id: decoded.sub,
       email: decoded.email,
-      role: decoded.role,
+      roles: decoded.roles || ['USER'],
       full_name: decoded.full_name,
       avatar_url: decoded.avatar_url || null,
     });

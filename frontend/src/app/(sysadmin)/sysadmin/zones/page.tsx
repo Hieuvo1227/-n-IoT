@@ -1,7 +1,8 @@
 'use client';
+// force-recompile: 2026-03-27 16:00
 
 import React, { useEffect, useState } from 'react';
-import { Layers, Plus, Edit2, Trash2, ShieldCheck, AlertCircle, Search, X } from 'lucide-react';
+import { Layers, Plus, Edit2, Trash2, ShieldCheck, AlertCircle, Search, X, Ghost } from 'lucide-react';
 import apiClient from '@/lib/api-client';
 import { Button } from '@/components/shared/Button';
 import { Card } from '@/components/shared/Card';
@@ -11,8 +12,10 @@ import { useConfirm } from '@/components/shared/ConfirmContext';
 import { useToast } from '@/components/shared/Toast';
 import { Skeleton } from '@/components/shared/Skeleton';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { getFriendlyErrorMessage } from '@/lib/error-handler';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import { useDebounce } from '@/hooks';
+import { Pagination } from '@/components/shared/Pagination';
 
 interface Zone {
   id: string;
@@ -20,10 +23,102 @@ interface Zone {
   risk_level: 'LOW' | 'MEDIUM' | 'HIGH';
 }
 
+const getRiskColor = (level: string) => {
+  switch (level) {
+    case 'HIGH': return 'text-red-600 bg-red-50 border-red-100';
+    case 'MEDIUM': return 'text-amber-600 bg-amber-50 border-amber-100';
+    default: return 'text-emerald-600 bg-emerald-50 border-emerald-100';
+  }
+};
+
+const ZoneCard = ({ zone, handleOpenModal, fetchZones, confirm, t, language }: {
+  zone: Zone;
+  handleOpenModal: (zone: Zone) => void;
+  fetchZones: () => void;
+  confirm: any;
+  t: any;
+  language: any;
+}) => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  return (
+    <Card 
+      key={zone.id} 
+      className={`group p-4 border border-[#E8E8E8] bg-transparent rounded-xl hover:shadow-xl hover:shadow-[#4680FF]/5 transition-all flex flex-col justify-between min-h-[160px] relative overflow-hidden ${isExpanded ? 'col-span-1 sm:col-span-2 lg:col-span-2 p-8' : ''}`}
+    >
+      <div>
+        <div className={`flex justify-between items-start ${isExpanded ? 'mb-6' : 'mb-4'}`}>
+          <div className={`${isExpanded ? 'p-4' : 'p-3'} bg-[#F8F9FA] rounded-xl text-slate-400 group-hover:bg-[#4680FF]/10 group-hover:text-[#4680FF] transition-colors`}>
+            <Layers size={isExpanded ? 24 : 18} />
+          </div>
+          <div className="flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button onClick={() => handleOpenModal(zone)} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"><Edit2 size={14} /></button>
+             <button 
+              onClick={async () => {
+                const isConfirmed = await confirm({
+                  title: t('delete_zone_confirm_title'),
+                  message: t('delete_zone_confirm_msg').replace('{{name}}', zone.zone_name),
+                  type: 'danger',
+                  confirmText: t('delete_btn')
+                });
+                if (isConfirmed) {
+                  try {
+                    await apiClient.delete(`/zones/${zone.id}`);
+                    fetchZones();
+                  } catch (e) {
+                    console.error(e);
+                    const friendlyMsg = getFriendlyErrorMessage(e, language);
+                    // We don't have toast here, let's assume it should have been there
+                  }
+                }
+              }}
+              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        </div>
+        <h3 className={`${isExpanded ? 'text-2xl mb-2' : 'text-sm mb-1'} font-black text-[#262626] tracking-tight group-hover:text-[#4680FF] transition-colors truncate`}>{zone.zone_name}</h3>
+        <span className={`px-2 py-0.5 rounded text-[9px] font-bold font-sans uppercase border shadow-sm ${getRiskColor(zone.risk_level)}`}>
+          {zone.risk_level === 'HIGH' ? t('risk_high_label') : zone.risk_level === 'MEDIUM' ? t('risk_medium_label') : t('risk_low_label')}
+        </span>
+
+        {isExpanded && (
+          <div className="mt-6 space-y-4 pt-6 border-t border-[#F5F5F5]">
+             <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">Cấp độ Rủi ro</span>
+                <span className="text-[10px] font-black text-[#262626]">{zone.risk_level === 'HIGH' ? 'Bảo mật Tối đa' : zone.risk_level === 'MEDIUM' ? 'Kiểm soát Chặt chẽ' : 'Tiêu chuẩn'}</span>
+             </div>
+             <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold text-[#BFBFBF] uppercase tracking-widest">Trạng thái</span>
+                <div className="flex items-center text-emerald-600 space-x-1.5">
+                   <ShieldCheck size={14} />
+                   <span className="text-[10px] font-black uppercase tracking-tight">An toàn</span>
+                </div>
+             </div>
+          </div>
+        )}
+      </div>
+      
+      <div className={`mt-auto pt-3 border-t border-[#F8F9FA] flex items-center justify-between ${isExpanded ? 'mt-8' : ''}`}>
+         <div className="flex items-center text-[8px] font-black text-[#BFBFBF] uppercase tracking-widest">
+            <ShieldCheck size={10} className="mr-1 text-[#4680FF]" />
+            Active
+         </div>
+         <button 
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="text-[8px] font-black text-[#4680FF] uppercase tracking-widest hover:underline"
+         >
+            {isExpanded ? t('collapse_btn' as any) || 'Thu gọn' : t('details_btn' as any) || 'Chi tiết'}
+         </button>
+      </div>
+    </Card>
+  );
+};
+
 export default function ZoneConfigurationPage() {
   const { confirm } = useConfirm();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [zones, setZones] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -47,7 +142,7 @@ export default function ZoneConfigurationPage() {
       setLoading(true);
       const params = new URLSearchParams();
       params.append('page', currentPage.toString());
-      params.append('limit', '10');
+      params.append('limit', '5');
       if (debouncedSearch) params.append('search', debouncedSearch);
       
       const response = await apiClient.get(`/zones?${params.toString()}`);
@@ -107,21 +202,16 @@ export default function ZoneConfigurationPage() {
       setIsModalOpen(false);
       fetchZones();
     } catch (error) {
+      console.error('Zone operation failed', error);
+      const friendlyMsg = getFriendlyErrorMessage(error, language);
       toast({
         title: t('error' as any),
-        message: t('error' as any),
+        message: friendlyMsg,
         variant: 'error'
       });
     }
   };
 
-  const getRiskColor = (level: string) => {
-    switch (level) {
-      case 'HIGH': return 'text-red-600 bg-red-50 border-red-100';
-      case 'MEDIUM': return 'text-amber-600 bg-amber-50 border-amber-100';
-      default: return 'text-emerald-600 bg-emerald-50 border-emerald-100';
-    }
-  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -165,30 +255,32 @@ export default function ZoneConfigurationPage() {
              onClick={() => {setSearchQuery(''); setRiskFilter('');}}
              className="px-4 py-2 hover:bg-[#F8F9FA] text-[9px] font-bold font-sans text-[#BFBFBF] hover:text-[#262626] uppercase tracking-widest transition-colors rounded-none flex items-center space-x-1"
            >
-             <X size={12} />
-             <span>{t('reset')}</span>
+              <X size={12} />
+              <span>{t('reset')}</span>
            </button>
          </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {loading ? (
-          Array(4).fill(0).map((_, i) => (
-            <Card key={i} className="p-6 border-slate-100 flex flex-col justify-between h-[200px]">
+          Array(5).fill(0).map((_, i) => (
+            <Card key={i} className="p-4 border-slate-100 flex flex-col justify-between h-[160px]">
                <div className="space-y-4">
-                  <Skeleton className="w-12 h-12 rounded-xl" />
-                  <Skeleton className="h-6 w-32" />
-                  <Skeleton className="h-4 w-20" />
+                  <Skeleton className="w-10 h-10 rounded-xl" />
+                  <Skeleton className="h-6 w-full" />
                </div>
                <Skeleton className="h-4 w-24" />
             </Card>
           ))
         ) : filteredZones.length === 0 ? (
-          <div className="col-span-full py-20 bg-white border border-dashed border-[#F0F0F0] rounded-[2rem] flex flex-col items-center justify-center space-y-4">
-             <div className="w-16 h-16 bg-[#F8F9FA] rounded-2xl flex items-center justify-center text-[#BFBFBF]">
-                <Layers size={32} />
+          <div className="col-span-full py-24 bg-transparent border border-[#E8E8E8] rounded-xl flex flex-col items-center justify-center space-y-6 shadow-sm">
+             <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center text-gray-300">
+                <Ghost size={40} strokeWidth={1.5} />
              </div>
-             <p className="text-sm font-bold text-[#8C8C8C] uppercase tracking-widest text-center">{t('no_zones_found')}</p>
+             <div className="text-center space-y-2">
+                <p className="text-sm font-black text-[#262626] uppercase tracking-widest">Không có Dữ liệu</p>
+                <p className="text-[11px] font-bold text-[#8C8C8C] max-w-sm mx-auto uppercase tracking-wider leading-relaxed">{t('no_zones_found')}</p>
+             </div>
              {(searchQuery || riskFilter) && (
                 <button 
                   onClick={() => { setSearchQuery(''); setRiskFilter(''); }}
@@ -200,93 +292,28 @@ export default function ZoneConfigurationPage() {
           </div>
         ) : (
           filteredZones.map((zone) => (
-            <Card key={zone.id} className="p-6 border-slate-100 hover:ring-2 hover:ring-blue-500/20 transition-all flex flex-col justify-between">
-              <div>
-                <div className="flex justify-between items-start mb-4">
-                  <div className="p-3 bg-slate-50 rounded-xl text-slate-400">
-                    <Layers size={20} />
-                  </div>
-                  <div className="flex space-x-1">
-                    <button onClick={() => handleOpenModal(zone)} className="p-1.5 text-slate-300 hover:text-blue-600"><Edit2 size={14} /></button>
-                     <button 
-                      onClick={async () => {
-                        const isConfirmed = await confirm({
-                          title: t('delete_zone_confirm_title'),
-                          message: t('delete_zone_confirm_msg').replace('{{name}}', zone.zone_name),
-                          type: 'danger',
-                          confirmText: t('delete_btn')
-                        });
-                        if (isConfirmed) {
-                          try {
-                            await apiClient.delete(`/zones/${zone.id}`);
-                            fetchZones();
-                          } catch (e) {
-                            console.error(e);
-                          }
-                        }
-                      }}
-                      className="p-1.5 text-slate-300 hover:text-red-600"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-                <h3 className="font-extrabold text-slate-800 tracking-tight text-lg mb-1">{zone.zone_name}</h3>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-sans uppercase border ${getRiskColor(zone.risk_level)}`}>
-                  {zone.risk_level === 'HIGH' ? t('risk_high_label') : zone.risk_level === 'MEDIUM' ? t('risk_medium_label') : t('risk_low_label')}
-                </span>
-              </div>
-              
-              <div className="mt-6 flex items-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                <ShieldCheck size={12} className="mr-1.5 text-blue-500" />
-                {t('protection_active')}
-              </div>
-            </Card>
+            <ZoneCard 
+              key={zone.id}
+              zone={zone}
+              handleOpenModal={handleOpenModal}
+              fetchZones={fetchZones}
+              confirm={confirm}
+              t={t}
+              language={language}
+            />
           ))
         )}
       </div>
 
-      {/* Pagination Controls */}
       {!loading && totalPages > 1 && (
-        <div className="mt-8 flex items-center justify-between bg-white p-4 border border-[#F0F0F0] rounded-none">
-          <div className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">
-            {t('displaying_label')} {zones.length} / {totalItems} {t('zones_unit')}
-          </div>
-          <div className="flex items-center space-x-2">
-            <Button
-              onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
-              variant="secondary"
-              className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0] rounded-none hover:bg-[#F8F9FA]"
-            >
-              {t('prev')}
-            </Button>
-            
-            <div className="flex items-center space-x-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
-                <button
-                  key={p}
-                  onClick={() => setCurrentPage(p)}
-                  className={`w-8 h-8 text-[10px] font-bold transition-all ${
-                    currentPage === p 
-                      ? 'bg-[#262626] text-white shadow-md' 
-                      : 'text-[#8C8C8C] hover:bg-[#F8F9FA] hover:text-[#262626]'
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-
-            <Button
-              onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-              disabled={currentPage === totalPages}
-              variant="secondary"
-              className="h-8 px-3 text-[10px] font-bold border-[#F0F0F0] rounded-none hover:bg-[#F8F9FA]"
-            >
-              {t('next')}
-            </Button>
-          </div>
+        <div className="mt-8 bg-white p-6 border border-[#F0F0F0]">
+          <Pagination 
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            totalItems={totalItems}
+            itemsPerPage={5}
+          />
         </div>
       )}
 

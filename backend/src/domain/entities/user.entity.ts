@@ -5,6 +5,8 @@ import {
   Entity,
   Index,
   JoinColumn,
+  JoinTable,
+  ManyToMany,
   ManyToOne,
   OneToMany,
   PrimaryGeneratedColumn,
@@ -102,10 +104,13 @@ export class User {
   @Column({ type: 'varchar', length: 100, nullable: true })
   degree: string | null;
 
-  @Index()
-  @ManyToOne(() => Role, (role) => role.users, { nullable: true })
-  @JoinColumn({ name: 'role_id' })
-  role: Role | null;
+  @ManyToMany(() => Role, (role) => role.users)
+  @JoinTable({
+    name: 'user_roles',
+    joinColumn: { name: 'user_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'role_id', referencedColumnName: 'id' },
+  })
+  roles: Role[];
 
   @Column({ type: 'varchar', length: 255, nullable: true, select: false })
   password: string | null;

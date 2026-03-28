@@ -1,6 +1,6 @@
 // backend/src/users/dto/user.dto.ts
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { IsString, IsEmail, IsNotEmpty, IsOptional, IsNumber, MinLength } from 'class-validator';
+import { IsString, IsEmail, IsNotEmpty, IsOptional, IsNumber, MinLength, IsArray } from 'class-validator';
 
 export class CreateUserDto {
   @ApiProperty({ example: 'Nguyễn Văn A' })
@@ -24,10 +24,11 @@ export class CreateUserDto {
   @IsOptional()
   employee_code?: string;
 
-  @ApiProperty({ example: 1 })
-  @IsNumber()
+  @ApiProperty({ example: [1, 2] })
+  @IsArray()
+  @IsNumber({}, { each: true })
   @IsNotEmpty()
-  roleId: number;
+  roleIds: number[];
 
   @ApiPropertyOptional({ example: '0901234567' })
   @IsString()

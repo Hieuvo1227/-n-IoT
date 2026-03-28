@@ -2,12 +2,15 @@
 
 import React, { useState } from 'react';
 import useSWR from 'swr';
-import { FileDown, Calendar, Filter, FileText, CheckCircle2, Search, Download, Printer, RefreshCw, BarChart2, ShieldCheck, Users } from 'lucide-react';
+import { FileDown, Calendar, Filter, FileText, CheckCircle2, Search, Download, Printer, RefreshCw, BarChart2, ShieldCheck, Users, ChevronRight } from 'lucide-react';
 import { Card } from '@/components/shared/Card';
 import { Button } from '@/components/shared/Button';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
+import { Skeleton } from '@/components/shared/Skeleton';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 import apiClient from '@/lib/api-client';
+import { Pagination } from '@/components/shared/Pagination';
 
 const fetcher = (url: string) => apiClient.get(url).then(res => res.data);
 
@@ -19,13 +22,19 @@ export default function HRReportsPage() {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   });
   const [selectedDepartment, setSelectedDepartment] = useState<string>('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 8;
   const [exporting, setExporting] = useState(false);
 
   // Poll HR reports every 10 seconds
-  const { data: usersReport, error, isLoading: loading } = useSWR(
+  const { data: usersReport, error, isLoading: loading, mutate } = useSWR(
     `/reports/summary?month=${selectedMonth}&department=${selectedDepartment}`, 
     fetcher, { refreshInterval: 10000 }
   );
+
+  const { data: departmentsRes } = useSWR('/users/departments', fetcher);
+  const departments = departmentsRes || [];
 
   const handleExportCsv = async () => {
     try {
@@ -41,6 +50,7 @@ export default function HRReportsPage() {
       link.download = filename + '.csv';
       link.click();
       URL.revokeObjectURL(url);
+      mutate();
     } catch (e) {
       console.error('Export failed', e);
     } finally {
@@ -48,7 +58,21 @@ export default function HRReportsPage() {
     }
   };
 
-  // Compute aggregated stats for the cards
+  const filteredData = React.useMemo(() => {
+    if (!usersReport) return [];
+    if (!searchTerm) return usersReport;
+    return usersReport.filter((u: any) => 
+      u.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      u.code?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [usersReport, searchTerm]);
+
+  const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
+  const currentData = React.useMemo(() => {
+    return filteredData.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  }, [filteredData, currentPage]);
+
+  // Compute aggregated stats
   const totalUsers = usersReport?.length || 0;
   const totalGranted = (usersReport || []).reduce((acc: number, u: any) => acc + (u.granted || 0), 0);
   const totalDenied = (usersReport || []).reduce((acc: number, u: any) => acc + (u.denied || 0), 0);
@@ -56,159 +80,245 @@ export default function HRReportsPage() {
   const accessRate = totalTraffic > 0 ? Math.round((totalGranted / totalTraffic) * 100) : 0;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-8 animate-in fade-in duration-700">
       <PageHeader 
-        title={t('reports' as any) || "Analytics Center"}
-        description={t('hr_reports_desc' as any)}
-        portalName="HR"
+        title={t('reports') || "Analytics Center"}
+        description={t('hr_reports_desc')}
+        portalName={t('hr_portal_name')}
       >
         <div className="flex space-x-3">
           <button 
             onClick={handleExportCsv}
             disabled={exporting || loading}
-            className="h-12 px-8 bg-[#4680FF] hover:bg-[#004AEB] text-white font-bold font-sans uppercase text-[10px] tracking-widest shadow-lg shadow-[#4680FF]/15 transition-all flex items-center border-b-4 border-[#004AEB] disabled:opacity-60"
+            className="h-12 px-8 bg-[#262626] hover:bg-black text-white font-bold font-sans uppercase text-[10px] tracking-[0.2em] shadow-xl shadow-black/10 transition-all flex items-center rounded-xl disabled:opacity-60"
           >
             {exporting
-              ? <><RefreshCw size={14} className="mr-2 animate-spin" />{t('exporting_label' as any)}</>
-              : <><FileDown size={16} className="mr-2" />{t('export_csv_btn' as any)}</>
+              ? <><RefreshCw size={14} className="mr-3 animate-spin" />{t('syncing')}</>
+              : <><FileDown size={18} className="mr-3" />{t('export_csv_btn')}</>
             }
           </button>
         </div>
       </PageHeader>
 
-      <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
-        {/* Sidebar Filter */}
-        <div className="xl:col-span-1 space-y-6">
-          <Card className="p-8 border-none shadow-2xl shadow-gray-100 bg-white space-y-8 rounded-none">
-            <h3 className="font-bold font-sans italic uppercase text-xs tracking-widest text-indigo-600 border-b pb-4 border-indigo-50">{t('report_config' as any)}</h3>
-            
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold font-sans text-gray-400 uppercase tracking-widest px-1">{t('select_month_label' as any)}</label>
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+        {/* Statistics Grid - Top Row on Large Screens */}
+        <div className="xl:col-span-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+           <StatCard 
+             label={t('app_scale_label')} 
+             value={totalUsers} 
+             icon={<Users size={24} />} 
+             color="from-[#4680FF] to-[#004AEB]" 
+           />
+           <StatCard 
+             label={t('valid_count_label')} 
+             value={totalGranted} 
+             icon={<CheckCircle2 size={24} />} 
+             color="from-emerald-500 to-teal-600" 
+           />
+           <StatCard 
+             label={t('failure_denied_label')} 
+             value={totalDenied} 
+             icon={<ShieldCheck size={24} />} 
+             risk={totalDenied > 10}
+             color="from-rose-500 to-red-700" 
+           />
+           <StatCard 
+             label={t('success_index_label')} 
+             value={`${accessRate}%`} 
+             icon={<BarChart2 size={24} />} 
+             color="from-amber-400 to-orange-600" 
+           />
+        </div>
+
+        {/* Filters Sidebar */}
+        <div className="xl:col-span-3 space-y-6">
+          <Card className="p-8 border-none shadow-2xl shadow-gray-200/50 bg-white rounded-3xl space-y-8">
+            <div className="space-y-2">
+              <h3 className="text-sm font-black text-[#262626] uppercase tracking-widest">{t('report_config')}</h3>
+              <div className="h-1 w-12 bg-[#4680FF] rounded-full" />
+            </div>
+
+            <div className="space-y-6 pt-4">
+              <FormField label={t('select_month_label')}>
                 <div className="relative">
-                  <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                  <input 
+                  <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={16} />
+                  <Input 
                     type="month" 
                     value={selectedMonth}
                     onChange={(e) => setSelectedMonth(e.target.value)}
-                    className="w-full pl-12 pr-4 py-4 bg-gray-50 border-none rounded-none text-sm font-bold text-gray-700 outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all font-sans" 
+                    className="pl-12 bg-[#F8F9FA] border-transparent hover:bg-white hover:border-[#F0F0F0]"
                   />
                 </div>
-              </div>
+              </FormField>
 
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold font-sans text-gray-400 uppercase tracking-widest px-1">{t('dept_label' as any)}</label>
+              <FormField label={t('dept_label')}>
                 <div className="relative">
-                  <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-                  <select 
+                  <Filter className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={16} />
+                  <Select 
                     value={selectedDepartment}
                     onChange={(e) => setSelectedDepartment(e.target.value)}
-                    className="w-full pl-12 pr-4 py-4 bg-gray-50 border-none rounded-none text-xs font-bold font-sans text-gray-700 uppercase tracking-widest outline-none focus:ring-2 focus:ring-indigo-500/20 appearance-none"
+                    className="pl-12 bg-[#F8F9FA] border-transparent hover:bg-white hover:border-[#F0F0F0]"
                   >
-                    <option value="ALL">{t('all_depts_val' as any)}</option>
-                    <option value="IT">IT (Kỹ thuật)</option>
-                    <option value="HR">HR (Nhân sự)</option>
-                    <option value="FINANCE">FINANCE (Tài chính)</option>
-                    <option value="OPERATIONS">OPERATIONS (Vận hành)</option>
-                  </select>
+                    <option value="ALL">{t('all_depts_val')}</option>
+                    {departments.map((d: any) => (
+                      <option key={d.id} value={d.name}>{d.name}</option>
+                    ))}
+                  </Select>
                 </div>
-              </div>
+              </FormField>
             </div>
           </Card>
 
-          <Card className="p-8 border-none shadow-xl shadow-gray-100 bg-indigo-50 rounded-none space-y-4">
-            <div className="p-3 bg-white rounded-none w-fit text-indigo-600 flex shadow-sm"><FileDown size={20} /></div>
-            <h4 className="font-bold font-sans text-indigo-900 tracking-tight text-lg leading-tight">{t('export_raw_data' as any)}</h4>
-            <p className="text-xs font-semibold text-indigo-700/70 leading-relaxed">{t('export_raw_desc' as any).replace('{{dept}}', selectedDepartment !== 'ALL' ? selectedDepartment : t('all_school' as any))}</p>
+          <Card className="p-8 bg-[#262626] border-none shadow-2xl shadow-black/10 rounded-3xl group overflow-hidden relative">
+             <div className="absolute -right-8 -bottom-8 bg-white/5 w-32 h-32 rounded-full transition-all group-hover:scale-150" />
+             <div className="relative z-10 space-y-4">
+                <div className="w-10 h-10 bg-[#4680FF] rounded-xl flex items-center justify-center text-white shadow-lg shadow-[#4680FF]/40">
+                   <Download size={18} />
+                </div>
+                <h4 className="font-bold text-white text-lg tracking-tight">{t('export_raw_data')}</h4>
+                <p className="text-[10px] font-medium text-white/50 leading-relaxed uppercase tracking-wider">
+                  {t('export_raw_desc').replace('{{dept}}', selectedDepartment !== 'ALL' ? selectedDepartment : 'TOÀN CƠ QUAN')}
+                </p>
+                <button 
+                  onClick={handleExportCsv}
+                  className="w-full py-3 bg-white/10 hover:bg-white/20 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all"
+                >
+                  {t('download_report')}
+                </button>
+             </div>
           </Card>
         </div>
 
-        {/* Main Content */}
-        <div className="xl:col-span-3 space-y-6">
-          {/* Summary Stats */}
-          {loading ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {Array(4).fill(0).map((_, i) => (
-                <Card key={i} className="h-32 animate-pulse bg-gray-50 border-none"><></></Card>
-              ))}
-            </div>
-          ) : error ? (
-            <div className="p-8 bg-red-50 text-red-600 text-center text-sm font-bold uppercase tracking-widest">{t('load_data_error' as any)}</div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { label: t('app_scale_label' as any), value: totalUsers.toLocaleString('vi-VN'), icon: <Users size={20} />, color: 'text-[#4680FF] bg-blue-50' },
-                { label: t('valid_count_label' as any), value: totalGranted.toLocaleString('vi-VN'), icon: <CheckCircle2 size={20} />, color: 'text-emerald-600 bg-emerald-50' },
-                { label: t('failure_denied_label' as any), value: totalDenied.toLocaleString('vi-VN'), icon: <ShieldCheck size={20} />, color: 'text-red-500 bg-red-50' },
-                { label: t('success_index_label' as any), value: `${accessRate}%`, icon: <BarChart2 size={20} />, color: 'text-amber-500 bg-amber-50' },
-              ].map((stat, i) => (
-                <Card key={i} className="p-6 border-none shadow-lg shadow-gray-100 bg-white rounded-none uppercase transition-all hover:-translate-y-1">
-                  <div className={`w-10 h-10 rounded-none flex items-center justify-center mb-4 ${stat.color}`}>
-                    {stat.icon}
-                  </div>
-                  <p className="text-[10px] font-bold font-sans text-gray-400 tracking-widest">{stat.label}</p>
-                  <p className="text-2xl lg:text-3xl font-bold font-sans text-gray-900 mt-2 tracking-tight normal-case">{stat.value}</p>
-                </Card>
-              ))}
-            </div>
-          )}
-
-          {/* User Data Table */}
-          {usersReport && (
-            <Card className="p-0 border-none shadow-xl shadow-gray-100 rounded-none overflow-hidden flex flex-col min-h-[500px]">
-              <div className="px-8 py-5 bg-white border-b border-[#F0F0F0] flex items-center justify-between">
-                <h3 className="font-bold font-sans text-[#262626] uppercase tracking-[0.2em] text-sm italic">{t('personnel_records_title' as any).replace('{{month}}', selectedMonth)}</h3>
-                <span className="text-[10px] font-bold text-[#4680FF] uppercase tracking-widest bg-blue-50 px-3 py-1">{usersReport.length} records</span>
+        {/* Data List Container */}
+        <div className="xl:col-span-9 space-y-6">
+           <Card className="p-0 border-none shadow-2xl shadow-gray-200/50 rounded-3xl overflow-hidden bg-white flex flex-col min-h-[600px]">
+              <div className="px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#F0F0F0]">
+                 <div className="space-y-1">
+                    <h3 className="font-black text-[#262626] uppercase tracking-[0.1em] text-sm italic">{t('personnel_records_title').replace('{{month}}', selectedMonth)}</h3>
+                    <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{filteredData.length} BẢN GHI TÌM THẤY</p>
+                 </div>
+                 
+                 <div className="relative w-full md:w-80">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[#BFBFBF]" size={16} />
+                    <Input 
+                      placeholder="Tìm theo tên hoặc mã nhân viên..." 
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-12 bg-[#F8F9FA] rounded-xl border-transparent focus:bg-white focus:border-[#4680FF]/20"
+                    />
+                 </div>
               </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
-                  <thead className="bg-[#F8F9FA]">
+                  <thead className="bg-[#F8F9FA]/50 border-b border-[#F0F0F0]">
                     <tr>
-                      <th className="px-8 py-5 text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-[0.2em]">{t('emp_code_name_header' as any)}</th>
-                      <th className="px-8 py-5 text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-[0.2em]">{t('dept_role_header' as any)}</th>
-                      <th className="px-8 py-5 text-[10px] font-bold font-sans text-emerald-500 uppercase tracking-[0.2em] text-center">{t('entry_count_header' as any)}</th>
-                      <th className="px-8 py-5 text-[10px] font-bold font-sans text-red-400 uppercase tracking-[0.2em] text-center">{t('anomaly_header' as any)}</th>
-                      <th className="px-8 py-5 text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-[0.2em] text-right">{t('total_density_header' as any)}</th>
+                      <th className="px-8 py-5 text-[10px] font-black text-[#8C8C8C] uppercase tracking-widest">{t('emp_code_name_header')}</th>
+                      <th className="px-8 py-5 text-[10px] font-black text-[#8C8C8C] uppercase tracking-widest">{t('dept_role_header')}</th>
+                      <th className="px-8 py-5 text-[10px] font-black text-emerald-500 uppercase tracking-widest text-center">{t('entry_count_header')}</th>
+                      <th className="px-8 py-5 text-[10px] font-black text-rose-500 uppercase tracking-widest text-center">{t('anomaly_header')}</th>
+                      <th className="px-8 py-5 text-[10px] font-black text-[#262626] uppercase tracking-widest text-right">{t('total_density_header')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F0F0F0]">
-                    {usersReport.length === 0 ? (
+                  <tbody className="divide-y divide-[#F0F0F0]/50">
+                    {loading ? (
+                       Array(8).fill(0).map((_, i) => (
+                         <tr key={i}><td colSpan={5} className="px-8 py-4"><Skeleton className="h-8 w-full rounded-lg" /></td></tr>
+                       ))
+                    ) : filteredData.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-20 text-center">
-                           <div className="flex flex-col items-center justify-center text-gray-400 space-y-4">
-                              <Search size={32} />
-                              <p className="text-[11px] font-bold font-sans uppercase tracking-widest leading-none">{t('no_data_this_month' as any)}</p>
+                        <td colSpan={5} className="py-32 text-center">
+                           <div className="flex flex-col items-center justify-center space-y-4">
+                              <div className="w-16 h-16 bg-[#F8F9FA] rounded-3xl flex items-center justify-center text-[#D9D9D9]">
+                                 <Search size={32} />
+                              </div>
+                              <p className="text-xs font-bold text-[#BFBFBF] uppercase tracking-widest">{t('no_data_this_month')}</p>
                            </div>
                         </td>
-                      </tr>
-                    ) : usersReport.map((u: any, i: number) => (
-                      <tr key={u.id} className="group hover:bg-[#F8F9FA]/60 transition-colors cursor-pointer">
-                        <td className="px-8 py-4">
-                           <p className="text-xs font-bold text-gray-900">{u.name}</p>
-                           <p className="text-[10px] font-bold font-sans text-gray-400 uppercase tracking-widest mt-1">ID: {u.code}</p>
+                                  ) : currentData.map((u: any, i: number) => (
+                      <tr key={u.id} className="group hover:bg-[#F8F9FA] transition-all cursor-pointer">
+                        <td className="px-8 py-5">
+                           <div className="flex items-center space-x-4">
+                              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center font-black text-[#8C8C8C] text-xs">
+                                 {u.name.charAt(0)}
+                              </div>
+                              <div>
+                                 <p className="text-sm font-bold text-[#262626] group-hover:text-[#4680FF] transition-colors">{u.name}</p>
+                                 <p className="text-[10px] font-bold font-mono text-[#8C8C8C] uppercase mt-0.5">#{u.code || 'ID-ERR'}</p>
+                              </div>
+                           </div>
                         </td>
-                        <td className="px-8 py-4">
-                           <p className="text-[11px] font-bold font-sans text-gray-700 uppercase tracking-widest">{u.department}</p>
-                           <p className="text-[10px] font-bold font-sans text-indigo-500 uppercase tracking-widest mt-1">{u.role?.name || 'GUEST'}</p>
+                        <td className="px-8 py-5">
+                           <span className="px-3 py-1 bg-blue-50 text-[#4680FF] text-[9px] font-black uppercase tracking-widest rounded-full">{u.department}</span>
+                           <p className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-tight mt-1 ml-1">{u.role?.name || 'MEMBER'}</p>
                         </td>
-                        <td className="px-8 py-4 text-center">
-                           <span className="inline-flex items-center justify-center min-w-8 h-8 rounded bg-emerald-50 text-emerald-600 text-xs font-bold font-sans">{u.granted}</span>
+                        <td className="px-8 py-5 text-center">
+                           <span className="text-lg font-black text-[#262626]">{u.granted}</span>
                         </td>
-                        <td className="px-8 py-4 text-center">
-                           <span className={`inline-flex items-center justify-center min-w-8 h-8 rounded text-xs font-bold font-sans ${u.denied > 0 ? 'bg-red-50 text-red-500 animate-pulse' : 'text-gray-300'}`}>{u.denied}</span>
+                        <td className="px-8 py-5 text-center">
+                           <span className={`px-3 py-1 rounded-lg text-[10px] font-black ${u.denied > 5 ? 'bg-red-100 text-red-600 animate-pulse' : u.denied > 0 ? 'bg-orange-100 text-orange-600' : 'bg-gray-50 text-gray-300'}`}>
+                               {u.denied > 0 ? `+${u.denied} ALERTS` : 'CLEAN'}
+                           </span>
                         </td>
-                        <td className="px-8 py-4 text-right">
-                           <span className="text-sm font-bold font-sans text-[#262626] italic">{u.total}</span>
-                        </td>
+                         <td className="px-8 py-5 text-right flex items-center justify-end space-x-4">
+                           <div className="hidden md:flex flex-col items-end space-y-1">
+                              <div className="w-32 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                 <div 
+                                    className="h-full bg-[#4680FF] rounded-full transition-all duration-1000" 
+                                    style={{ width: `${Math.min((u.total / (totalTraffic || 1)) * 100 * 5, 100)}%` }}
+                                 />
+                              </div>
+                              <span className="text-[9px] font-bold text-[#BFBFBF] uppercase tracking-tighter">Density Index</span>
+                           </div>
+                           <div className="flex items-center space-x-2">
+                             <span className="text-lg font-black text-[#4680FF] tracking-tight">{u.total}</span>
+                             <ChevronRight size={14} className="text-[#D9D9D9] group-hover:text-[#4680FF] group-hover:translate-x-1 transition-all" />
+                           </div>
+                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </Card>
-          )}
+
+              {!loading && totalPages > 1 && (
+                <div className="px-8 py-6 bg-[#F8F9FA]/30 border-t border-[#F0F0F0]">
+                  <Pagination 
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                    totalItems={filteredData.length}
+                    itemsPerPage={ITEMS_PER_PAGE}
+                  />
+                </div>
+              )}
+       </div>
+           </Card>
         </div>
       </div>
     </div>
   );
+}
+
+function StatCard({ label, value, icon, color, trend, risk }: any) {
+   return (
+      <Card className="relative overflow-hidden border-none shadow-2xl shadow-gray-200/50 p-6 group rounded-3xl bg-white">
+         <div className={`absolute top-0 right-0 w-24 h-24 bg-gradient-to-br ${color} opacity-5 -mr-8 -mt-8 rounded-full transition-all group-hover:scale-110`} />
+         <div className="relative z-10 flex items-start justify-between">
+            <div className={`p-3 rounded-2xl bg-gradient-to-br ${color} text-white shadow-lg`}>
+               {icon}
+            </div>
+            {trend && (
+               <span className="text-[10px] font-black text-emerald-500 bg-emerald-50 px-2 py-1 rounded-full">{trend}</span>
+            )}
+            {risk && (
+               <span className="text-[10px] font-black text-rose-500 bg-rose-50 px-2 py-1 rounded-full animate-pulse tracking-widest">RISK</span>
+            )}
+         </div>
+         <div className="mt-6 space-y-1">
+            <p className="text-[10px] font-black text-[#8C8C8C] uppercase tracking-[0.1em]">{label}</p>
+            <p className="text-3xl font-black text-[#262626] tracking-tight">{value}</p>
+         </div>
+      </Card>
+   );
 }

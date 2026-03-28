@@ -31,7 +31,9 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
     'USER': 'CỔNG NGƯỜI DÙNG'
   };
 
-  const displayPortal = portalName || (user?.role ? roleMap[user.role] || user.role : 'HỆ THỐNG SAMS');
+  const priorityRoles = ['SUPER_ADMIN', 'HR', 'SECURITY', 'USER'];
+  const primaryRole = user?.roles ? priorityRoles.find(r => user.roles.includes(r)) || user.roles[0] : null;
+  const displayPortal = portalName || (primaryRole ? roleMap[primaryRole] || primaryRole : 'HỆ THỐNG SAMS');
 
   return (
     <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 px-2 mb-10 group/header">

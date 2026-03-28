@@ -37,8 +37,8 @@ export default function AccessLogsTab() {
              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Chưa có dữ liệu truy cập nào được ghi nhận.</p>
           </div>
         ) : (
-          logs.map((log: any) => (
-            <div key={log.id} className="group p-5 bg-white border border-[#F0F0F0] hover:border-[#4680FF]/30 transition-all flex items-center justify-between">
+          logs.map((log: any, index: number) => (
+            <div key={log.id || `log-${index}`} className="group p-5 bg-white border border-[#F0F0F0] hover:border-[#4680FF]/30 transition-all flex items-center justify-between">
                <div className="flex items-center space-x-5">
                   <div className={`w-12 h-12 rounded-none flex items-center justify-center ${log.status === 'GRANTED' ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'}`}>
                      {log.status === 'GRANTED' ? <ShieldCheck size={20} /> : <AlertCircle size={20} />}
@@ -53,7 +53,9 @@ export default function AccessLogsTab() {
                      <div className="flex items-center space-x-4 mt-2">
                         <div className="flex items-center space-x-1 text-[#8C8C8C]">
                            <Clock size={12} />
-                           <span className="text-[10px] font-bold uppercase tracking-tight">{format(new Date(log.timestamp), 'HH:mm:ss - dd/MM/yyyy', { locale: vi })}</span>
+                           <span className="text-[10px] font-bold uppercase tracking-tight">
+                              {log.timestamp ? format(new Date(log.timestamp), 'HH:mm:ss - dd/MM/yyyy', { locale: vi }) : 'KHÔNG RÕ'}
+                           </span>
                         </div>
                         <div className="flex items-center space-x-1 text-[#8C8C8C]">
                            <MapPin size={12} />

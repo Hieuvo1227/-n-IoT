@@ -83,7 +83,7 @@ export class MockDataService implements OnModuleInit {
                 email,
                 employee_code: `MOCK00${i}`,
                 password: await bcrypt.hash('password123', 10),
-                role: roles[Math.floor(Math.random() * roles.length)],
+                roles: [roles[Math.floor(Math.random() * roles.length)]],
                 status: 'ACTIVE'
             }));
         }
@@ -149,7 +149,7 @@ export class MockDataService implements OnModuleInit {
 
   private async seedAccessLogs(devices: Device[]) {
     if (devices.length === 0) return;
-    const users = await this.userRepo.find();
+    const users = await this.userRepo.find({ relations: ['roles'] });
     const logs = [];
     for (let i = 0; i < 20; i++) {
       const user = users[Math.floor(Math.random() * users.length)];

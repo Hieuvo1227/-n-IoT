@@ -178,4 +178,64 @@ export class EmailService {
       this.logger.error(`Failed to send guest invite email to ${guestEmail}`, err);
     }
   }
+
+  /**
+   * Listen for user creation events to send credentials
+   */
+  @OnEvent('user.created')
+  async handleUserCreated(payload: { email: string; password: string; full_name: string }) {
+    const { email, password, full_name } = payload;
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+
+    const html = `
+      <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 40px; background: #ffffff; border-radius: 16px; border: 1px solid #f0f0f0; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">
+        <div style="text-align: center; margin-bottom: 32px;">
+          <div style="display: inline-block; padding: 12px; background: #f0f4ff; border-radius: 12px; margin-bottom: 16px;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#4680FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><polyline points="16 11 18 13 22 9"></polyline></svg>
+          </div>
+          <h2 style="color: #262626; font-size: 24px; font-weight: 800; margin: 0;">Chào mừng bạn đến với SAMS</h2>
+          <p style="color: #8c8c8c; font-size: 14px; margin-top: 8px;">Tài khoản của bạn đã được khởi tạo thành công</p>
+        </div>
+
+        <div style="background: #f8f9fa; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
+          <p style="color: #595959; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; text-align: center;">Thông tin đăng nhập</p>
+          
+          <div style="margin-bottom: 16px;">
+            <p style="color: #8c8c8c; font-size: 11px; margin-bottom: 4px; text-transform: uppercase;">Email đăng nhập:</p>
+            <p style="color: #262626; font-size: 16px; font-weight: 700; margin: 0; font-family: monospace;">${email}</p>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <p style="color: #8c8c8c; font-size: 11px; margin-bottom: 4px; text-transform: uppercase;">Mật khẩu tạm thời:</p>
+            <p style="color: #4680FF; font-size: 18px; font-weight: 800; margin: 0; font-family: monospace; letter-spacing: 2px;">${password}</p>
+          </div>
+
+          <p style="color: #faad14; font-size: 11px; font-weight: 600; font-style: italic; margin-top: 16px;">* Vui lòng đổi mật khẩu ngay sau khi đăng nhập lần đầu để đảm bảo an toàn.</p>
+        </div>
+
+        <div style="text-align: center;">
+          <a href="${frontendUrl}/login" style="display: inline-block; padding: 16px 48px; background: #4680FF; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s shadow: 0 4px 12px rgba(70, 128, 255, 0.3);">
+            Đăng nhập ngay
+          </a>
+        </div>
+
+        <div style="margin-top: 40px; padding-top: 24px; border-top: 1px solid #f0f0f0; text-align: center;">
+          <p style="color: #bfbfbf; font-size: 11px; margin: 0;">Email này được gửi tự động từ hệ thống Smart Access Management System (SAMS).</p>
+          <p style="color: #bfbfbf; font-size: 11px; margin-top: 4px;">&copy; 2026 SAMS Team. All rights reserved.</p>
+        </div>
+      </div>
+    `;
+
+    try {
+      await this.transporter.sendMail({
+        from: `"SAMS Onboarding" <${process.env.MAIL_USER}>`,
+        to: email,
+        subject: `[SAMS] Tài khoản mới của bạn - ${full_name}`,
+        html,
+      });
+      this.logger.log(`Account credentials email sent to ${email}`);
+    } catch (err) {
+      this.logger.error(`Failed to send account credentials email to ${email}`, err);
+    }
+  }
 }
