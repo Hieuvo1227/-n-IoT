@@ -135,6 +135,11 @@ export class CreateUserDto {
   @IsOptional()
   degree?: string;
 
+  @ApiPropertyOptional({ example: 'ACTIVE' })
+  @IsString()
+  @IsOptional()
+  status?: string;
+
   @ApiPropertyOptional({ example: 'Human Resources' })
   @IsString()
   @IsOptional()

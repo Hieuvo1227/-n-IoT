@@ -235,7 +235,8 @@ export default function HRReportsPage() {
                               <p className="text-xs font-bold text-[#BFBFBF] uppercase tracking-widest">{t('no_data_this_month')}</p>
                            </div>
                         </td>
-                                  ) : currentData.map((u: any, i: number) => (
+                      </tr>
+                    ) : currentData.map((u: any, i: number) => (
                       <tr key={u.id} className="group hover:bg-[#F8F9FA] transition-all cursor-pointer">
                         <td className="px-8 py-5">
                            <div className="flex items-center space-x-4">
@@ -292,7 +293,6 @@ export default function HRReportsPage() {
                   />
                 </div>
               )}
-       </div>
            </Card>
         </div>
       </div>

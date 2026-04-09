@@ -12,7 +12,7 @@ export class StatsController {
   constructor(private readonly statsService: StatsService) {}
 
   @Get('overview')
-  @Roles('SUPER_ADMIN', 'HR', 'SECURITY')
+  @Roles('SUPER_ADMIN', 'HR', 'SECURITY', 'EMPLOYEE')
   async getOverview() {
     return this.statsService.getOverview();
   }

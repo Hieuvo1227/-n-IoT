@@ -134,19 +134,24 @@ export class MqttService implements OnModuleInit {
       });
 
       if (!device) {
-        this.logger.warn(`[MQTT] Device with MAC ${macFromTopic} not found.`);
+        this.logger.warn(`[MQTT] Device with MAC ${macFromTopic} not found in DB — sending DENIED`);
+        // Gửi DENIED về ESP32 để tránh treo màn hình chờ vô hạn
+        this.respond(macFromTopic, 'DENIED', 'UNKNOWN DEVICE', 'Thiet bi chua dang ky');
         return;
       }
 
-      // Find User by UID
+      // Normalize UID to uppercase (ESP32 sends uppercase, but DB may have legacy lowercase data)
+      const normalizedUid = uid.toUpperCase();
+
+      // Find User by UID — dùng ILike để tương thích với dữ liệu cũ có thể là lowercase
       const credential = await this.credentialRepository.findOne({
-        where: { cred_value: uid, is_active: true },
+        where: { cred_value: ILike(normalizedUid), is_active: true },
         relations: ['user', 'user.roles', 'user.access_profile'],
       });
 
       if (!credential || !credential.user) {
         this.respond(macFromTopic, 'DENIED', 'KHONG XAC DINH', 'The chua dang ky');
-        await this.auditAccess(device, null, 'DENIED', `Unknown UID: ${uid}`);
+        await this.auditAccess(device, null, 'DENIED', `Unknown UID: ${normalizedUid}`);
         return;
       }
 

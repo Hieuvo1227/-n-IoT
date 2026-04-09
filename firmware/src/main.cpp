@@ -50,7 +50,7 @@
 #define TRIGGER_PIN  0
 
 // ================= 2. BIẾN TOÀN CỤC =================
-char mqtt_server[40] = "192.168.1.10"; // IP của máy chạy EMQX Docker
+char mqtt_server[40] = "192.168.1.185"; // IP của máy chạy EMQX Docker (WiFi adapter)
 char mqtt_port[6]    = "1883";
 char mqtt_user[32]   = "sams_node";
 char mqtt_pass[32]   = "wEK9A_RWwSqejpz76qhf-w";
@@ -185,8 +185,19 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     }
   } else if (String(topic) == topic_response) {
     const char* status = doc["status"];
-    const char* msg    = doc["message"];
+    const char* name   = doc["name"]   | "UNKNOWN";
+    const char* msg    = doc["message"] | "---";
+
     if (String(status) == "GRANTED") {
+      // ═══════════════════════════════════════════════════
+      Serial.println("\n╔══════════════════════════════════╗");
+      Serial.println("║  ✔  KET QUA: GRANTED            ║");
+      Serial.println("╠══════════════════════════════════╣");
+      Serial.println("║  Nhan vien : " + String(name));
+      Serial.println("║  Thong bao : " + String(msg));
+      Serial.println("║  CUA: DA MO (3 giay)            ║");
+      Serial.println("╚══════════════════════════════════╝\n");
+      // ═══════════════════════════════════════════════════
       showStatus("XAC NHAN", msg);
       digitalWrite(RELAY_PIN, HIGH);
       digitalWrite(BUZZER_PIN, HIGH); delay(100); digitalWrite(BUZZER_PIN, LOW);
@@ -194,6 +205,14 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
       digitalWrite(RELAY_PIN, LOW);
       showStatus("SAMS v2.1", "SAN SANG");
     } else {
+      // ═══════════════════════════════════════════════════
+      Serial.println("\n╔══════════════════════════════════╗");
+      Serial.println("║  ✘  KET QUA: DENIED             ║");
+      Serial.println("╠══════════════════════════════════╣");
+      Serial.println("║  Nhan vien : " + String(name));
+      Serial.println("║  Ly do     : " + String(msg));
+      Serial.println("╚══════════════════════════════════╝\n");
+      // ═══════════════════════════════════════════════════
       showStatus("TU CHOI", msg);
       for(int i=0; i<3; i++) { digitalWrite(BUZZER_PIN, HIGH); delay(80); digitalWrite(BUZZER_PIN, LOW); delay(80); }
       delay(2000);
@@ -296,6 +315,18 @@ void loop() {
         uid += String(rfid.uid.uidByte[i], HEX);
       }
       uid.toUpperCase();
+
+      // ═══════════════════════════════════════════════════
+      //  THẺ VỪA QUÉT — THÔNG TIN CẤP PHÁT
+      // ═══════════════════════════════════════════════════
+      Serial.println("\n╔══════════════════════════════════╗");
+      Serial.println("║        THẺ VỪA ĐƯỢC QUÉT        ║");
+      Serial.println("╠══════════════════════════════════╣");
+      Serial.println("║  UID  : " + uid);
+      Serial.println("║  MAC  : " + mac_address);
+      Serial.println("╠══════════════════════════════════╣");
+      Serial.println("║  >> Copy UID vao Dashboard <<    ║");
+      Serial.println("╚══════════════════════════════════╝\n");
 
       // Nếu có WiFi -> Gửi API như bình thường
       if (WiFi.status() == WL_CONNECTED && mqttClient.connected()) {

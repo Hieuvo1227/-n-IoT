@@ -275,6 +275,7 @@ export default function HRUsersPage() {
                 <thead className="bg-[#F8F9FA] sticky top-0 z-20">
                   <tr>
                     <th className="px-8 py-5 text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Thông tin Nhân sự</th>
+                    <th className="px-8 py-5 text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Email</th>
                     <th className="px-8 py-5 text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Quyền hạn Truy cập</th>
                     <th className="px-8 py-5 text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Trạng thái</th>
                     <th className="px-8 py-5 text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Mã thẻ UID</th>
@@ -286,6 +287,7 @@ export default function HRUsersPage() {
                     [...Array(5)].map((_, i) => (
                       <tr key={i}>
                         <td className="px-8 py-5"><Skeleton className="h-10 w-48" /></td>
+                        <td className="px-8 py-5"><Skeleton className="h-4 w-36" /></td>
                         <td className="px-8 py-5"><Skeleton className="h-4 w-24" /></td>
                         <td className="px-8 py-5"><Skeleton className="h-6 w-16" /></td>
                         <td className="px-8 py-5"><Skeleton className="h-4 w-20" /></td>
@@ -311,6 +313,9 @@ export default function HRUsersPage() {
                                 <p className="text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest mt-0.5">{user.employee_code || user.id.split('-')[0]}</p>
                               </div>
                             </div>
+                          </td>
+                          <td className="px-8 py-5">
+                            <p className="text-[12px] text-[#4680FF] font-medium">{user.email}</p>
                           </td>
                           <td className="px-8 py-5">
                              <div className="flex items-center space-x-2 text-[#8C8C8C]">
@@ -351,8 +356,8 @@ export default function HRUsersPage() {
                                 <Plus size={16} />
                               </button>
                               <Link href={`/hr/users/${user.id}`} onClick={(e) => e.stopPropagation()}>
-                                <button className="text-[9px] font-bold uppercase tracking-widest text-[#4680FF] hover:bg-white px-3 py-2 border border-transparent hover:border-[#4680FF] transition-all">
-                                  LỊCH SỬ
+                                <button className="text-[9px] font-bold uppercase tracking-widest text-[#4680FF] bg-[#F0F4FF] hover:bg-[#4680FF] hover:text-white px-3 py-2 rounded-lg border border-[#4680FF]/20 transition-all">
+                                  HỒ SƠ &amp; SỬA
                                 </button>
                               </Link>
                             </div>

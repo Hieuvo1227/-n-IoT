@@ -31,14 +31,13 @@ export class HttpExceptionFilter implements ExceptionFilter {
       this.logger.error(`[${request.method}] ${request.url} - Error: ${exception.message}`, exception.stack);
     }
 
-    if (exception instanceof ForbiddenException) {
+    if (status === 403) {
       const user = (request as any).user;
       const roles = user?.roles || (user?.role ? [user.role] : ['UNAUTHENTICATED']);
       const url = request.url;
       
       this.logger.error(
-        `FORBIDDEN ACCESS ATTEMPT: User Role ${JSON.stringify(roles)} accessing URL [${url}]. ` +
-        `Trace ID: ${Date.now()}`
+        `[DEBUG 403 FIRED] URL: [${url}]. User: ${JSON.stringify(user)}. Extracted Roles: ${JSON.stringify(roles)}. Message: ${message}`
       );
     }
 

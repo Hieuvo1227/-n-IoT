@@ -167,17 +167,18 @@ export class UsersService implements OnModuleInit {
 
       // 2. Provision RFID if included in wizard
       if (createUserDto.rfid_uid) {
+        const normalizedUid = createUserDto.rfid_uid.trim().toUpperCase(); // always store uppercase
         const existingRfid = await transactionalEntityManager.findOne(Credential, {
-          where: { cred_value: createUserDto.rfid_uid, is_active: true }
+          where: { cred_value: normalizedUid, is_active: true }
         });
         if (existingRfid) {
-          throw new Error(`RFID ${createUserDto.rfid_uid} is already active for another user.`);
+          throw new Error(`RFID ${normalizedUid} is already active for another user.`);
         }
 
         const cred = transactionalEntityManager.create(Credential, {
           user: savedUser,
           cred_type: 'RFID',
-          cred_value: createUserDto.rfid_uid,
+          cred_value: normalizedUid,
           is_active: true
         });
         await transactionalEntityManager.save(cred);
@@ -491,6 +492,9 @@ export class UsersService implements OnModuleInit {
     rfidUid: string,
     requesterRoles?: string[],
   ): Promise<Credential> {
+    // Normalize to uppercase — ESP32 always sends hex UIDs in uppercase
+    rfidUid = rfidUid.trim().toUpperCase();
+
     const user = await this.userRepo.findOne({ where: { id: userId }, relations: ['roles'] });
     if (!user) throw new NotFoundException('User not found');
 

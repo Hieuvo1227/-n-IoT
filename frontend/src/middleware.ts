@@ -32,14 +32,14 @@ export function middleware(request: NextRequest) {
 
     // 1. Handle root or login redirection
     if (pathname === '/login' || pathname === '/') {
-      const priorityOrder = ['SUPER_ADMIN', 'HR', 'SECURITY', 'USER'];
+      const priorityOrder = ['SUPER_ADMIN', 'HR', 'SECURITY', 'USER', 'EMPLOYEE'];
       const primaryRole = priorityOrder.find(r => roles.includes(r));
 
       if (primaryRole) {
         let targetPath = '/';
         if (primaryRole === 'SUPER_ADMIN') targetPath = '/sysadmin/dashboard';
         else if (primaryRole === 'HR') targetPath = '/hr/dashboard';
-        else if (primaryRole === 'SECURITY') targetPath = '/security/dashboard';
+        else if (primaryRole === 'SECURITY') targetPath = '/security/live-monitor';
         else targetPath = '/user/dashboard';
 
         if (pathname !== targetPath) {
@@ -60,7 +60,7 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/403', request.url));
     }
 
-    const allRoles = ['SUPER_ADMIN', 'HR', 'SECURITY', 'USER'];
+    const allRoles = ['SUPER_ADMIN', 'HR', 'SECURITY', 'USER', 'EMPLOYEE'];
     if (pathname.startsWith('/user') && !roles.some(r => allRoles.includes(r))) {
       return NextResponse.redirect(new URL('/403', request.url));
     }

@@ -61,6 +61,18 @@ classDiagram
 - **Logic-Based Differentiation:** Access rules govern logic based on Device MAC mapped to specific Zones inside PostgreSQL instead of hardcoded strings in the ESP32 code.
 - **Real-time Zero-Trust Analysis:** Denying access instantly for disabled accounts despite physical card presence.
 
+### Deployment & ESP32 Initialization Guide
+1. **Physical Connection:** Connect the ESP32 board to your computer via a Micro-USB or Type-C cable (ensure it supports data transfer, not just charging).
+2. **Firmware Upload:** Mở Terminal tại thư mục `firmware/`, cài đặt PlatformIO nếu chưa có, và chạy lệnh nạp code: 
+   ```bash
+   pio run --target upload
+   ```
+3. **Network Configuration (WiFiManager):** 
+   - Lần đầu tiên khởi động, nếu ESP32 chưa có WiFi, nó sẽ phát ra một điểm truy cập (Access Point) có tên là **`SAMS_Setup`**.
+   - Dùng điện thoại/máy tính kết nối vào WiFi đó, một trang đăng nhập sẽ tự động bật lên (hoặc truy cập `192.168.4.1`).
+   - Nhập tên WiFi và Mật khẩu của tòa nhà để ESP32 lưu lại và tự động kết nối vào các lần sau.
+4. **Broker Connection:** Sau khi kết nối WiFi, màn hình OLED (hoặc Serial Monitor) sẽ báo kết nối tới Broker MQTT và sẵn sàng đọc thẻ.
+
 ---
 
 ## 3. Operations Portals (UI Breakdown)

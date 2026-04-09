@@ -227,7 +227,7 @@ export default function RfidManagementPage() {
             <label className="text-[10px] font-bold text-[#8C8C8C] uppercase tracking-widest">{t('new_rfid_uid')}</label>
             <input
               value={rfidInput}
-              onChange={e => setRfidInput(e.target.value)}
+              onChange={e => setRfidInput(e.target.value.toUpperCase().replace(/[^0-9A-F]/g, ''))}
               placeholder={t('rfid_uid_placeholder' as any)}
               className="w-full p-4 bg-[#F8F9FA] border-none text-sm font-bold text-[#262626] focus:ring-2 focus:ring-[#4680FF]/20 outline-none"
             />

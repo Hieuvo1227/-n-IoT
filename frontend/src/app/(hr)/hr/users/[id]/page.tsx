@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ChevronLeft, History, ShieldAlert, CheckCircle2, ShieldOff, Loader2 } from 'lucide-react';
+import { ChevronLeft, History, ShieldAlert, CheckCircle2, ShieldOff, Loader2, Edit3, Save, X } from 'lucide-react';
 import { Card } from '@/components/shared/Card';
+import { FormField, Input, Select } from '@/components/shared/FormPrimitives';
 import apiClient from '@/lib/api-client';
 import { useTranslation } from '@/modules/i18n/LanguageContext';
 
@@ -15,6 +16,13 @@ export default function HrUserHistoryPage() {
   const [user, setUser] = useState<any>(null);
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [formData, setFormData] = useState({
+    full_name: '',
+    department: '',
+    status: '',
+  });
 
   useEffect(() => {
     if (!id) return;
@@ -26,7 +34,13 @@ export default function HrUserHistoryPage() {
           apiClient.get(`/users/${id}`),
           apiClient.get(`/access-logs/user/${id}`)
         ]);
-        setUser(userRes.data);
+        const userData = userRes.data;
+        setUser(userData);
+        setFormData({
+          full_name: userData.full_name || '',
+          department: userData.department || '',
+          status: userData.status || 'ACTIVE'
+        });
         setLogs(logsRes.data || []);
       } catch (e) {
         console.error('Failed to fetch user details', e);
@@ -36,6 +50,20 @@ export default function HrUserHistoryPage() {
     };
     fetchData();
   }, [id]);
+
+  const handleSave = async () => {
+    try {
+      setIsSaving(true);
+      const res = await apiClient.patch(`/users/${id}`, formData);
+      setUser(res.data);
+      setIsEditing(false);
+    } catch (error) {
+      console.error('Failed to update user', error);
+      alert('Cập nhật thất bại. Vui lòng thử lại.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -76,28 +104,71 @@ export default function HrUserHistoryPage() {
         {/* User Info Column */}
         <div className="lg:col-span-1 space-y-6">
           <Card className="p-6 border-none shadow-sm space-y-6">
-            <h2 className="text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest border-b border-[#F0F0F0] pb-2">Thông tin chung</h2>
+            <div className="flex items-center justify-between border-b border-[#F0F0F0] pb-2">
+               <h2 className="text-[10px] font-bold font-sans text-[#BFBFBF] uppercase tracking-widest">Thông tin chung</h2>
+               {!isEditing ? (
+                 <button onClick={() => setIsEditing(true)} className="text-[#4680FF] bg-blue-50 hover:bg-blue-100 p-1.5 rounded-lg transition-colors flex items-center gap-1">
+                   <Edit3 size={12} /> <span className="text-[9px] uppercase font-bold tracking-widest">Sửa</span>
+                 </button>
+               ) : (
+                 <div className="flex items-center gap-2">
+                   <button onClick={() => setIsEditing(false)} className="text-[#BFBFBF] bg-gray-50 hover:bg-gray-100 p-1.5 rounded-lg transition-colors flex items-center gap-1">
+                     <X size={12} />
+                   </button>
+                   <button onClick={handleSave} disabled={isSaving} className="text-white bg-[#4680FF] hover:bg-blue-600 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                     {isSaving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
+                     <span className="text-[9px] uppercase font-bold tracking-widest">Lưu</span>
+                   </button>
+                 </div>
+               )}
+            </div>
+            
             <div className="space-y-4">
-              <div>
-                <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest">Họ & Tên</p>
-                <p className="text-sm font-bold text-[#262626] mt-1">{user.full_name}</p>
-              </div>
-              <div>
-                <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest">Phòng ban</p>
-                <p className="text-sm font-bold text-[#262626] mt-1">{user.department || 'Chưa cập nhật'}</p>
-              </div>
-              <div>
-                <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest">Vị trí / Vai trò</p>
-                <p className="text-sm font-bold text-[#262626] mt-1">{user.role}</p>
-              </div>
-              <div>
-                <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest">Trạng thái</p>
-                <span className={`inline-block mt-1 px-3 py-1 rounded-sm text-[9px] font-bold uppercase tracking-widest ${
-                  user.status === 'ACTIVE' ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'
-                }`}>
-                  {user.status}
-                </span>
-              </div>
+              {isEditing ? (
+                <>
+                  <FormField label="Họ & Tên">
+                    <Input value={formData.full_name} onChange={(e) => setFormData({...formData, full_name: e.target.value})} className="bg-[#F8F9FA] border-transparent hover:border-[#F0F0F0]" />
+                  </FormField>
+                  <FormField label="Phòng ban">
+                    <Input value={formData.department} onChange={(e) => setFormData({...formData, department: e.target.value})} className="bg-[#F8F9FA] border-transparent hover:border-[#F0F0F0]" />
+                  </FormField>
+                  <FormField label="Trạng thái">
+                    <Select value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})} className="bg-[#F8F9FA] border-transparent hover:border-[#F0F0F0]">
+                      <option value="ACTIVE">ACTIVE</option>
+                      <option value="INACTIVE">INACTIVE</option>
+                      <option value="SUSPENDED">SUSPENDED</option>
+                    </Select>
+                  </FormField>
+                  <div>
+                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest mb-2">Vị trí / Vai trò (Không cho phép sửa)</p>
+                    <p className="text-sm font-bold text-[#BFBFBF]">{user.roles?.map((r: any) => r.role_name).join(', ') || 'Chưa có'}</p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest">Họ & Tên</p>
+                    <p className="text-sm font-bold text-[#262626] mt-1">{user.full_name}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest">Phòng ban</p>
+                    <p className="text-sm font-bold text-[#262626] mt-1">{user.department || 'Chưa cập nhật'}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest">Vị trí / Vai trò</p>
+                    <p className="text-sm font-bold text-[#262626] mt-1">{user.roles?.map((r: any) => r.role_name).join(', ') || 'Chưa có'}</p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] font-bold text-[#8C8C8C] uppercase tracking-widest">Trạng thái</p>
+                    <span className={`inline-block mt-1 px-3 py-1 rounded-sm text-[9px] font-bold uppercase tracking-widest ${
+                      user.status === 'ACTIVE' ? 'bg-green-50 text-green-600' : 
+                      user.status === 'SUSPENDED' ? 'bg-orange-50 text-orange-600' : 'bg-red-50 text-red-600'
+                    }`}>
+                      {user.status}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
           </Card>
 
